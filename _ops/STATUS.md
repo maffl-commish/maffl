@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-02 by Claude (chat), postseason scheduling: schedule peek + 🗓️ desk editor
+**Last updated:** 2026-12-02 by Claude (chat), headline pick clears off the desk once done
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-02 · REEL · 📰 Headline pick clears itself (commish: picked it, move on): once you pick or keep a week's headline, its card leaves the desk To do (it used to linger as "You picked headline N"); the desk Log keeps the record. App only. No version bump.
 - 2026-12-02 · REEL · 🗓️ **Schedule on the desk** (backend v0.76, new part `mod_sched.js`, ported from SPL HQ): desk → ESPN → 🗓️ Schedule shows any week of the test league, Upper or Lower from ESPN; tap a team, then the one to swap with, 🤖 Set Week N on ESPN (confirm, one write, read back, logged + desk note). Writes: test league only (`SCHED_WRITE`) until a playoff-week edit is proven. Regression +9 sched checks; mock takes LM schedule writes. APP_DESIGN §10h. No version bump (app has no pill).
 - 2026-12-02 · REEL · 🗓️ Schedule peek (backend v0.75): public read-only `?action=schedpeek` shows how ESPN has Weeks 12+ set up in the test league, Upper and Lower (schedule settings, playoff games, team ids; cached 10 min). First step of postseason scheduling from the desk (commish: app drafts the week, I approve). Regression: version only.
 - 2026-11-25 · REEL · 👻 **Send to ESPN** (backend v0.74 + desk): each Lower Ghost step on the desk has 🤖 Send to ESPN; one tap (with a confirm) sets the Ghost's score to the par on ESPN, reads it back, ticks the step off and logs ✓ on the desk (or an alert to do it by hand; no retries). Real-league writes are limited to this. First live use: Week 12. Ghost email mentions the button. Regression: version only. No version bump (app has no pill).

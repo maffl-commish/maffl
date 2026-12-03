@@ -3557,7 +3557,7 @@
     document.body.classList.toggle("resting", DESKMODE && !(ME && ME.commish));
     if (DESKMODE && ME && ME.commish && !DK.open) { openDesk(); DK.secs.pulse = DK.secs.espn = true; drawDesk(); } }
   function pulseOpen(d) { var p = (d || {}).pulse; return p && p.status === "open" && Date.now() - new Date(p.at).getTime() < 3 * 864e5 ? p : null; }
-  function pulseHTML(d) { var p = (d || {}).pulse; if (!p || !p.options) return "";
+  function pulseHTML(d) { var p = (d || {}).pulse; if (!p || !p.options || !pulseOpen(d)) return ""; // commish 12/2: once picked or kept it's done; the Log keeps the record
     var waiting = !!pulseOpen(d), title = "📰 Week " + p.week + " headline" + (waiting ? ": keep it or pick another" : "");
     var inner = '<p class="meta" style="margin-top:6px">' + (waiting ? 'Headline ' + (p.live + 1) + ' is live. Do nothing and it stays.' : p.status === "picked" ? 'You picked headline ' + (p.live + 1) + '.' : 'You kept headline ' + (p.live + 1) + '.') + '</p>' +
       p.options.map(function (o, i) { return '<div class="hlo' + (i === p.live ? ' live' : '') + '"><b>' + esc(o.headline) + '</b>' + (o.subhead ? '<small>' + esc(o.subhead) + '</small>' : '') +
