@@ -126,4 +126,11 @@ setTimeout(() => {
   out("sched dup team", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: swk + 2, games: sr.games.filter((g) => g.wk === swk + 2).map((g, i, a) => ({ id: g.id, home: g.home, away: a[0].home })), base: sr.games.filter((g) => g.wk === swk + 2).map((g) => g.id + ":" + g.home + ":" + g.away) }, me)));
   out("sched log", P(Object.assign({ action: "deskact", op: "sched", league: "test" }, me)).log.map((l) => [l.week, l.res, l.msg, l.note]));
   out("sched writes", m.writes().length);
+  // 🏁 Postseason plan + 🏈 ESPN hub (read-only; the mock has no Week 15–17 games, so every week is "none")
+  const pu = P(Object.assign({ action: "deskact", op: "plan", tier: "U" }, me)), pl = P(Object.assign({ action: "deskact", op: "plan", tier: "L" }, me));
+  out("plan U", { ok: pu.ok, final: pu.final, last: pu.last, write: pu.write, seeds: pu.seeds.map((x) => x.seed + ":" + x.owner + ":" + x.why), weeks: pu.weeks.map((w) => w.wk + ":" + w.state + ":" + w.games.length) });
+  out("plan L", { ok: pl.ok, seeds: pl.seeds.length, weeks: pl.weeks.map((w) => w.wk + ":" + w.state + ":" + w.games.map((g) => g.label).join("|")) });
+  out("planwrite off", P(Object.assign({ action: "deskact", op: "planwrite", tier: "U", week: 15, base: "" }, me)));
+  const hub = P(Object.assign({ action: "deskact", op: "espnhub" }, me));
+  out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
 }, 2200);

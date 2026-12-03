@@ -106,6 +106,7 @@ function deskAct_(me, b) {
   if (b.op === "ghostwrite") return ghostWrite_(me, String(b.perk_id || "")); // 👻 Send to ESPN (APP_DESIGN §10b)
   if (b.op === "sched") return sched_(me, b); // 🗓️ Schedule: a league's weeks from ESPN (APP_DESIGN §10h)
   if (b.op === "schedsave") return schedSave_(me, b); // 🗓️ one week's pairings → ESPN, read back
+  if (b.op === "planwrite") return planWrite_(me, b); // 🏁 one postseason week → ESPN (server recomputes the plan)
   if (b.op === "espn") { if (!b.perk_id) return { ok: false, error: "Which perk?" }; log_(me.owner, "espn_done", b.perk_id, "Y", "", "Y"); return { ok: true }; }
   if (b.op === "tour" && b.target === "*") { var n = 0; owners_().forEach(function (x) { if (!/ghost/i.test(String(x.team || "") + String(x.owner || ""))) { tourStamp_(x); n++; } });
     deskPost_("note", "👋 Welcome tour reset for everyone (" + n + " owners; replays on their next open).", "", "TOUR"); return { ok: true, n: n }; }

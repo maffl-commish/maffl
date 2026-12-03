@@ -531,7 +531,20 @@ final guards; 1-min per league-week guard set before the write; min → full bod
 `SCHED_WRITE = { test: true, U: false, L: false }`; `espnW_` allows a real league only when that switch is on. App: desk → ESPN → 🗓️ Schedule
 (Test · Upper · Lower, week chips, tap a team then the one to swap with, 🤖 Set Week N on ESPN with a confirm, last saves).
 
-**Next:** (1) prove a **playoff-week** edit on the test league (commish shortens its regular season to 12 so ESPN seeds the bracket now);
+**🏁 Postseason plan (v0.77, commish 12/2: "you know exactly what needs to change, I hit the button"; no free-form editing as the main path).**
+Desk → ESPN → 🏁 Postseason plan (Upper · Lower): seeds from ESPN's final regular-season games (Upper: division winners 1–4 by the Division
+tiebreak, then 2 Wild Cards; General tiebreak = record, credit balance from Credit_Log, points; Relegation Insurance from Credit_Log rows or
+`INSURED` takes #7), "if the season ended today" until Week 14 is final. Weeks 15–17: Upper #3v6, #4v5 (1–2 bye) → Semis (#1 v W4/5, #2 v W3/6)
+→ Championship + 3rd place; 3-game series #7v8, #9v10 (Relegation Showdown), #11v12; Lower #1v2 (Promotion Consolation), #3v4 (Promotion
+Showdown); higher seed home; series tracked first-to-2 from ESPN results. Per week vs ESPN: none / wait / ✅ ok / ✏️ change (exact
+slot-by-slot changes; ESPN slots MAFFL doesn't need get the leftover teams as "no-stakes" games) / short (ESPN made fewer games than MAFFL
+needs: by hand) / locked (started). `planwrite` recomputes on the server, checks ESPN hasn't moved, one write, read back, logged.
+🏈 ESPN controls + write log (capability list, every ESPN write) and 💰 FAAB budgets (read: budget − spent per team; Reset all to $100 and
++$N wait for the FAAB capture). The hand editor stays as "✏️ Fix a week by hand".
+**Lost 12/2:** the test league's season closed when its regular season was set to 11 weeks (ESPN played out a 2-team final at once); real
+leagues untouched. Lesson: never change Schedule Settings on a live league. Playoff-week edits now get proven live on Dec 15.
+
+**Next:** (1) prove a **playoff-week** edit (commish shortens its regular season to 12 so ESPN seeds the bracket now);
 (2) flip `SCHED_WRITE.U/L`; (3) 🏁 postseason planner: after Week 14 goes final the app computes MAFFL seeds (division winners top 4, Wild
 Cards, credit tiebreak, Relegation Insurance) and drafts the Week 15 slate for both tiers → commish approves → one tap; each Tuesday a series
 tracker (first to 2) drafts the next week. Off-season: 2027 season schedule builder (SPL's SchedPlans).

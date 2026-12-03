@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "0.76";
+var VERSION = "0.77";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -110,7 +110,7 @@ function doPost(e) {
   // Reads and appends that never read-modify-write a row skip the lock too (review F2: one lock serialized everything).
   if (NO_LOCK[b.action]) { try { return json(route_(b)); } catch (err) { return json({ ok: false, error: String(err) }); } }
   // "Run daily now" can take minutes of ESPN calls: run it outside the lock (it only writes its own tabs), like the tick does.
-  if (b.action === "deskact" && b.op === "sched") return json(withAuth_(b, function (o) { return o.commish ? sched_(o, b) : { ok: false, error: "Commish only" }; })); // 🗓️ read-only ESPN pull: no lock
+  if (b.action === "deskact" && (b.op === "sched" || b.op === "plan" || b.op === "espnhub")) return json(withAuth_(b, function (o) { return !o.commish ? { ok: false, error: "Commish only" } : b.op === "plan" ? plan_(o, b) : b.op === "espnhub" ? espnHub_(o) : sched_(o, b); })); // 🗓️🏁🏈 read-only ESPN pulls: no lock
   if (b.action === "deskact" && b.op === "daily") return json(withAuth_(b, function (o) { return o.commish ? dailyOnce_("button") : { ok: false, error: "Commish only" }; }));
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (err) { return json({ ok: false, busy: true, error: "The league server is busy. Try again in a few seconds." }); }

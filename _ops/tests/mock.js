@@ -193,7 +193,8 @@ function rawStats(pos, pts, r) {
 function espnPayload(L, D, tier, query, T0) {
   const T = L[tier], q = new URLSearchParams(query), views = q.getAll("view"), spq = +q.get("scoringPeriodId") || 0, CUR = D.lastWeek + 1;
   const out = { id: tier === "U" ? 34467 : 1587593698, seasonId: 2026, scoringPeriodId: CUR, status: { currentMatchupPeriod: CUR, latestScoringPeriod: CUR },
-    settings: { name: "MAFFL " + (tier === "U" ? "Upper" : "Lower"), rosterSettings: { lineupSlotCounts: SLOT_COUNTS } } };
+    settings: { name: "MAFFL " + (tier === "U" ? "Upper" : "Lower"), rosterSettings: { lineupSlotCounts: SLOT_COUNTS },
+      scheduleSettings: { matchupPeriodCount: 14, playoffTeamCount: 6, divisions: tier === "U" ? [0, 1, 2, 3].map((i) => ({ id: i, name: "ABCD"[i] })) : [{ id: 0, name: "Lower" }] }, acquisitionSettings: { acquisitionBudget: 100 } } };
   const entry = (p, sp) => {
     const stats = [], season = Object.values(p.wk).reduce((a, x) => a + x, 0), n = Object.keys(p.wk).length;
     if (!sp) {
@@ -213,7 +214,7 @@ function espnPayload(L, D, tier, query, T0) {
   // positional rank by season points within the tier
   const byPos = {}; Object.values(T.players).forEach((p) => { (byPos[p.pos] = byPos[p.pos] || []).push(p); });
   Object.values(byPos).forEach((arr) => arr.sort((a, b) => Object.values(b.wk).reduce((x, y) => x + y, 0) - Object.values(a.wk).reduce((x, y) => x + y, 0)).forEach((p, i) => { p.prk = i + 1; }));
-  out.teams = T.teams.map((t) => ({ id: t.id, name: t.team, abbrev: t.team.replace(/[^A-Z]/g, "").slice(0, 4) || "TM", divisionId: t.div,
+  out.teams = T.teams.map((t) => ({ id: t.id, name: t.team, abbrev: t.team.replace(/[^A-Z]/g, "").slice(0, 4) || "TM", divisionId: t.div, transactionCounter: { acquisitionBudgetSpent: (t.id * 7) % 60 },
     roster: views.indexOf("mRoster") >= 0 ? { entries: (T.roster[t.id] || []).map((p) => entry(p, 0)) } : undefined }));
   if (views.indexOf("mMatchupScore") >= 0 || views.indexOf("mBoxscore") >= 0) {
     out.schedule = T.games.map((g, i) => {

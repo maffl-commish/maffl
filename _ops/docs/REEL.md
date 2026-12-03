@@ -121,6 +121,7 @@ Lab: `lab/index.html` (hidden, noindex). Backend: Apps Script loader `Code.gs` +
 - Perk ESPN to-do list for the commish (until ESPN writes exist).
 - Robot writes weekly-high credit + season awards to the ledger.
 - Nightly reconciliation; email only on mismatch.
+- 🏁 Postseason plan + 🏈 ESPN controls hub + 💰 FAAB read-out on the desk (§10h, v0.77). FAAB writes wait for one Chrome capture.
 - 🗓️ Schedule from the desk (APP_DESIGN §10h, backend v0.76): week editor → ESPN, test league only; next: prove a playoff-week edit, switch on Upper/Lower, then the 🏁 postseason planner (seeds → Week 15 slate → one tap; series tracker each Tuesday).
 - ESPN writes experiment (§10b): exp. 1 ✅ in Chrome (11/25); exp. 2 = same calls from Apps Script, test league only (backend v0.73). 👻 Send to ESPN on the desk for Lower Ghost steps (v0.74, first live: Week 12). Then approved trades.
 - Approved trade → commish "Do on ESPN" step (owners stop re-proposing on ESPN); then the ESPN trade write (§10b), found via Claude in Chrome's network log.

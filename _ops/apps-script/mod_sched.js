@@ -20,7 +20,7 @@ function schedGames_(d) {
   return (d.schedule || []).map(function (g) {
     var side = function (x) { return x && x.teamId != null ? { t: Number(x.teamId), pts: Number(x.totalPoints) || 0, adj: Number(x.adjustment) || 0, why: String(x.adjustmentReason || "") } : null; };
     return { id: Number(g.id), wk: Number(g.matchupPeriodId), tier: String(g.playoffTierType || "NONE"), home: side(g.home), away: side(g.away),
-      final: !!g.winner && g.winner !== "UNDECIDED" };
+      final: !!g.winner && g.winner !== "UNDECIDED", win: String(g.winner || "") };
   }).filter(function (g) { return g.wk > 0 && (g.home || g.away); });
 }
 function schedLoad_(k) {
@@ -28,9 +28,11 @@ function schedLoad_(k) {
   var d = espn_(lid, "view=mMatchupScore&view=mTeam&view=mSettings&view=mStatus"), ss = (d.settings || {}).scheduleSettings || {}, byTeam = {};
   owners_().forEach(function (o) { if (o.team) byTeam[norm_(o.team)] = o.owner; });
   var teams = (d.teams || []).slice().sort(function (a, b) { return a.id - b.id; }).map(function (t) {
-    var name = t.name || ((t.location || "") + " " + (t.nickname || "")).trim(); return { id: t.id, team: name, abbrev: t.abbrev || "", owner: k === "test" ? "" : (byTeam[norm_(name)] || ""), seed: t.playoffSeed || 0 }; });
+    var name = t.name || ((t.location || "") + " " + (t.nickname || "")).trim(); return { id: t.id, team: name, abbrev: t.abbrev || "", owner: k === "test" ? "" : (byTeam[norm_(name)] || ""), seed: t.playoffSeed || 0, div: t.divisionId, ghost: /ghost/i.test(name),
+      faab: { spent: Number((t.transactionCounter || {}).acquisitionBudgetSpent) || 0 } }; });
   return { k: k, lid: lid, d: d, games: schedGames_(d), teams: teams, cur: Number((d.status || {}).currentMatchupPeriod) || 1,
-    reg: Number(ss.matchupPeriodCount) || 14, poTeams: Number(ss.playoffTeamCount) || 0 };
+    reg: Number(ss.matchupPeriodCount) || 14, poTeams: Number(ss.playoffTeamCount) || 0, divNames: (ss.divisions || []).reduce(function (m, x) { m[x.id] = x.name; return m; }, {}),
+    budget: Number((((d.settings || {}).acquisitionSettings) || {}).acquisitionBudget) || 0 };
 }
 // A week's state: locked (has a final game or is behind the current week), live (in progress), open.
 function schedWeekState_(L, wk) {
@@ -116,4 +118,172 @@ function schedSave_(me, b) {
   if (res === "done") return { ok: true, week: wk, after: after, used: used, games: back.map(function (g) { return { id: g.id, home: g.home ? g.home.t : null, away: g.away ? g.away.t : null }; }) };
   return { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but Week " + wk + " reads back different. Check ESPN (LM Tools → Edit Schedule) and fix it there." :
     "ESPN refused the change (" + w.code + "). Nothing changed on ESPN. Set it there by hand: LM Tools → Edit Schedule → Week " + wk + "." };
+}
+
+// ================================================================ 🏁 Postseason plan (commish 12/2: "you tell me exactly what needs to
+// change, I hit the button"). The app works out MAFFL's seeds from ESPN's regular-season results (rules.html: Upper = division winners
+// seeds 1–4, then two Wild Cards; General tiebreak = record, credit balance, points for; Division tiebreak = record, credit balance,
+// division record, points for; Relegation Insurance = a non-playoff insured team takes #7, others shift down) and builds Weeks 15–17:
+//   Upper  Wk15: #3 v #6 and #4 v #5 (Wild Card; #1, #2 bye) · Wk16: #1 v W(4/5), #2 v W(3/6) (Semis) · Wk17: Championship + 3rd place
+//          3-game series Wks 15–17 (first to 2): #7 v #8 (Consolation), #9 v #10 (Relegation Showdown), #11 v #12 (Consolation)
+//   Lower  3-game series Wks 15–17: #1 v #2 (Promotion Consolation), #3 v #4 (Promotion Showdown)
+// Then it compares each week with what ESPN shows and, when they differ, lists the exact changes for one tap (planwrite).
+// Before Week 14 is final it's a projection ("if the season ended today"). Higher seed is home.
+var INSURED = []; // owners with 2026 Relegation Insurance, if the Credit_Log doesn't show it (canonical names). None recorded as of 12/2.
+var PO_WEEKS = [15, 16, 17];
+
+function poInsured_() {
+  var out = INSURED.slice();
+  try { var c = CacheService.getScriptCache(), hit = c.get("po_ins"); if (hit) return JSON.parse(hit).concat(out);
+    var res = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/data/Credit_Log.csv?t=" + Date.now(), { muteHttpExceptions: true }), list = [];
+    if (res.getResponseCode() === 200) { var rows = Utilities.parseCsv(res.getContentText()), h = rows[0] || [], iS = h.indexOf("Season"), iO = h.indexOf("Owner"), iT = h.indexOf("Credit Type"), iN = h.indexOf("Notes"), iY = h.indexOf("Approved?");
+      rows.slice(1).forEach(function (r) { if (String(r[iS]) === String(SEASON) && String(r[iY] || "").trim() === "Y" && /insurance/i.test(String(r[iT] || "") + " " + String(r[iN] || ""))) list.push(String(r[iO]).replace(/\s+/g, " ").trim()); }); }
+    c.put("po_ins", JSON.stringify(list), 600); return list.concat(out); } catch (e) { return out; }
+}
+// Regular-season table from ESPN's own games (final weeks only).
+function poTable_(L) {
+  var off = null; try { off = officialCredits_(); } catch (e) {}
+  var ins = {}; poInsured_().forEach(function (o) { ins[norm_(o)] = 1; });
+  var T = {}; L.teams.forEach(function (t) { if (!t.ghost) T[t.id] = { id: t.id, owner: t.owner, team: t.team, div: t.div, w: 0, l: 0, t: 0, pf: 0, dw: 0, dl: 0, dt: 0,
+    cr: off && t.owner ? (off.bal[norm_(t.owner)] || 0) : 0, ins: !!(t.owner && ins[norm_(t.owner)]) }; });
+  var divOf = {}; L.teams.forEach(function (t) { divOf[t.id] = t.div; });
+  var last = 0;
+  L.games.forEach(function (g) {
+    if (g.tier !== "NONE" || !g.final || g.wk > L.reg || !g.home || !g.away) return; last = Math.max(last, g.wk);
+    var same = divOf[g.home.t] === divOf[g.away.t];
+    [[g.home, g.away, "HOME"], [g.away, g.home, "AWAY"]].forEach(function (x) { var r = T[x[0].t]; if (!r) return; r.pf += x[0].pts;
+      var res = g.win === "TIE" ? "t" : g.win === x[2] ? "w" : "l"; r[res]++; if (same) r["d" + res]++; });
+  });
+  var rows = Object.keys(T).map(function (k) { var r = T[k], n = r.w + r.l + r.t, dn = r.dw + r.dl + r.dt; r.pct = n ? (r.w + r.t / 2) / n : 0; r.dpct = dn ? (r.dw + r.dt / 2) / dn : 0; r.pf = Math.round(r.pf * 100) / 100; return r; });
+  return { rows: rows, last: last };
+}
+function poGen_(a, b) { return (b.pct - a.pct) || (b.cr - a.cr) || (b.pf - a.pf); }
+function poDiv_(a, b) { return (b.pct - a.pct) || (b.cr - a.cr) || (b.dpct - a.dpct) || (b.pf - a.pf); }
+function poSeeds_(tier, rows, divNames) {
+  var why = {}, seeds;
+  if (tier === "U") {
+    var divs = {}; rows.forEach(function (r) { (divs[r.div] = divs[r.div] || []).push(r); });
+    var winners = Object.keys(divs).map(function (d) { var w = divs[d].slice().sort(poDiv_)[0]; why[w.id] = "Division " + (divNames[d] || d) + " winner"; return w; }).sort(poGen_);
+    var rest = rows.filter(function (r) { return winners.indexOf(r) < 0; }).sort(poGen_), wc = rest.slice(0, 2); wc.forEach(function (r) { why[r.id] = "Wild Card"; });
+    var others = rest.slice(2), insd = others.filter(function (r) { return r.ins; }), non = others.filter(function (r) { return !r.ins; }); insd.forEach(function (r) { why[r.id] = "Relegation Insurance"; });
+    seeds = winners.concat(wc, insd, non);
+  } else seeds = rows.slice().sort(poGen_);
+  return seeds.map(function (r, i) { return { seed: i + 1, id: r.id, owner: r.owner, team: r.team, w: r.w, l: r.l, t: r.t, pf: r.pf, cr: r.cr, why: why[r.id] || "" }; });
+}
+// ESPN's game between two teams in a week (either way round), or null.
+function poGame_(L, wk, a, b) { return L.games.filter(function (g) { return g.wk === wk && g.home && g.away && ((g.home.t === a && g.away.t === b) || (g.home.t === b && g.away.t === a)); })[0] || null; }
+function poWinner_(L, wk, a, b) { var g = poGame_(L, wk, a, b); if (!g || !g.final) return null; if (g.win === "TIE") return { tie: true };
+  var w = g.win === "HOME" ? g.home.t : g.away.t; return { w: w, l: w === a ? b : a }; }
+// The plan: every week's games with labels; a game whose teams aren't known yet has a/b null and a "who" text.
+function poPlan_(tier, L, S) {
+  var by = {}; S.forEach(function (s) { by[s.seed] = s; }); var id = function (n) { return by[n] ? by[n].id : null; };
+  var weeks = {}; PO_WEEKS.forEach(function (w) { weeks[w] = []; });
+  var series = tier === "U" ? [[7, 8, "Consolation series"], [9, 10, "Relegation Showdown"], [11, 12, "Consolation series"]] : [[1, 2, "Promotion Consolation"], [3, 4, "Promotion Showdown"]];
+  var out = { series: [] };
+  series.forEach(function (x) { var a = id(x[0]), b = id(x[1]); if (a == null || b == null) return; var wins = {}; wins[a] = 0; wins[b] = 0; var done = null;
+    PO_WEEKS.forEach(function (w, i) { var lbl = x[2] + " · Game " + (i + 1) + " of 3" + (done ? " (series decided)" : "");
+      weeks[w].push({ a: b, b: a, home: a, label: lbl, kind: "series" });
+      var r = poWinner_(L, w, a, b); if (r && !r.tie) { wins[r.w]++; if (!done && wins[r.w] >= 2) done = r.w; } });
+    out.series.push({ label: x[2], hi: x[0], lo: x[1], a: a, b: b, wins: [wins[a], wins[b]], winner: done }); });
+  if (tier === "U") {
+    var qf = [[4, 5, 1], [3, 6, 2]], semis = [];
+    qf.forEach(function (q) { var a = id(q[0]), b = id(q[1]); weeks[15].push({ a: b, b: a, home: a, label: "Wild Card · #" + q[0] + " v #" + q[1], kind: "playoff" });
+      var r = poWinner_(L, 15, a, b), top = id(q[2]), opp = r && !r.tie ? r.w : null;
+      weeks[16].push({ a: opp, b: top, home: top, label: "Semifinal · #" + q[2] + " v winner of #" + q[0] + "/#" + q[1], kind: "playoff", who: opp ? "" : (r && r.tie ? "Wild Card tie: decide by the playoff tiebreak" : "Winner of #" + q[0] + " v #" + q[1]) });
+      semis.push({ top: top, opp: opp }); });
+    var res = semis.map(function (sm) { return sm.opp ? poWinner_(L, 16, sm.top, sm.opp) : null; });
+    var seedOf = {}; S.forEach(function (s) { seedOf[s.id] = s.seed; });
+    var ord = function (x, y) { return x == null || y == null ? [x, y] : seedOf[x] < seedOf[y] ? [x, y] : [y, x]; };
+    var W = res.map(function (r) { return r && !r.tie ? r.w : null; }), Lz = res.map(function (r) { return r && !r.tie ? r.l : null; });
+    var f = ord(W[0], W[1]), t3 = ord(Lz[0], Lz[1]);
+    weeks[17].push({ a: f[1], b: f[0], home: f[0], label: "🏆 MAFFL Championship", kind: "playoff", who: W[0] != null && W[1] != null ? "" : "Semifinal winners" });
+    weeks[17].push({ a: t3[1], b: t3[0], home: t3[0], label: "3rd place game", kind: "playoff", who: Lz[0] != null && Lz[1] != null ? "" : "Semifinal losers" });
+  }
+  out.weeks = PO_WEEKS.map(function (w) { return { wk: w, games: weeks[w].filter(function (g) { return g.kind === "playoff"; }).concat(weeks[w].filter(function (g) { return g.kind !== "playoff"; })) }; }); // bracket first
+  return out;
+}
+// Compare one planned week with ESPN's: what's already right, and the rows to send if not. Every planned game goes into one of ESPN's
+// game slots for that week (a slot that already holds the pair keeps it); slots left over get the other teams ESPN has that week
+// (ESPN needs every slot filled; those are no-stakes games). Returns { state, rows, slots } — state: none (ESPN has no games yet),
+// wait (a team isn't known yet), ok (ESPN matches), change, short (ESPN made fewer games than MAFFL needs).
+function poDiff_(L, wk, games) {
+  var espn = L.games.filter(function (g) { return g.wk === wk; });
+  if (!espn.length) return { state: "none" };
+  if (games.some(function (g) { return g.a == null || g.b == null; })) return { state: "wait" };
+  var have = function (g) { return !!poGame_(L, wk, g.a, g.b); };
+  if (games.every(have)) return { state: "ok" };
+  if (espn.some(function (g) { return g.final || (g.home && g.home.pts > 0) || (g.away && g.away.pts > 0); })) return { state: "locked" }; // started or done: hands off
+  if (espn.length < games.length) return { state: "short", espn: espn.length, need: games.length };
+  var slots = espn.slice().sort(function (x, y) { return x.id - y.id; }), used = {}, put = {}, plan = [];
+  games.forEach(function (g) { var e = poGame_(L, wk, g.a, g.b); if (e && !put[e.id]) { put[e.id] = { home: e.home.t, away: e.away.t, label: g.label }; used[g.a] = used[g.b] = 1; } });
+  games.forEach(function (g) { if (used[g.a]) return; var s = slots.filter(function (x) { return !put[x.id]; })[0]; put[s.id] = { home: g.home, away: g.home === g.a ? g.b : g.a, label: g.label }; used[g.a] = used[g.b] = 1; });
+  var spare = []; slots.forEach(function (x) { [x.home, x.away].forEach(function (sd) { if (sd && !used[sd.t]) { spare.push(sd.t); used[sd.t] = 1; } }); });
+  var bad = "";
+  slots.forEach(function (x) { if (put[x.id]) return; var h = spare.shift(), a = spare.shift(); if (h == null || a == null) { bad = "ESPN has more Week " + wk + " games than teams left to fill them."; return; } put[x.id] = { home: h, away: a, label: "No-stakes game (ESPN needs every slot filled)" }; });
+  if (bad) return { state: "short", why: bad };
+  var was = {}; espn.forEach(function (g) { [g.home, g.away].forEach(function (sd) { if (sd) was[sd.t] = sd; }); });
+  var side = function (t) { var s = was[t]; return { teamId: t, adjustment: s ? s.adj : 0, adjustmentReason: s ? s.why : "" }; };
+  var rows = [];
+  slots.forEach(function (x) { var p = put[x.id]; plan.push({ id: x.id, home: p.home, away: p.away, label: p.label, was: [x.away ? x.away.t : null, x.home ? x.home.t : null] });
+    if ((x.home ? x.home.t : null) === p.home && (x.away ? x.away.t : null) === p.away) return;
+    rows.push({ id: x.id, home: side(p.home), away: side(p.away), _wk: wk, _tier: x.tier }); });
+  return { state: "change", rows: rows, slots: plan, base: espn.map(schedKey_).sort().join("|") };
+}
+// deskact op "plan" {tier} → seeds + the three weeks + what ESPN needs (read-only).
+function poBuild_(tier) {
+  var L = schedLoad_(tier), tb = poTable_(L), S = poSeeds_(tier, tb.rows, L.divNames), P = poPlan_(tier, L, S);
+  return { L: L, tb: tb, S: S, P: P };
+}
+function plan_(me, b) {
+  var tier = b.tier === "L" ? "L" : "U", X = poBuild_(tier), L = X.L;
+  var nm = function (t) { var x = L.teams.filter(function (y) { return y.id === t; })[0]; return x ? (x.owner || x.team) : null; };
+  return { ok: true, tier: tier, cur: L.cur, reg: L.reg, last: X.tb.last, final: X.tb.last >= L.reg, write: !!SCHED_WRITE[tier], insured: poInsured_(),
+    seeds: X.S, series: X.P.series.map(function (s) { return { label: s.label, hi: s.hi, lo: s.lo, a: nm(s.a), b: nm(s.b), wins: s.wins, winner: s.winner ? nm(s.winner) : "" }; }),
+    weeks: X.P.weeks.map(function (w) { var d = poDiff_(L, w.wk, w.games);
+      return { wk: w.wk, state: d.state, espn: d.espn || 0, need: d.need || 0, why: d.why || "", base: d.base || "", changes: (d.rows || []).length,
+        games: w.games.map(function (g) { return { away: nm(g.home === g.a ? g.b : g.a), home: nm(g.home), label: g.label, who: g.who || "" }; }),
+        slots: (d.slots || []).map(function (x) { return { id: x.id, away: nm(x.away), home: nm(x.home), label: x.label, was: [nm(x.was[0]), nm(x.was[1])] }; }) }; }) };
+}
+// deskact op "planwrite" {tier, week, base} → recomputes the plan on the server, checks ESPN hasn't changed, sends the rows, reads back.
+function planWrite_(me, b) {
+  var tier = b.tier === "L" ? "L" : "U", wk = Number(b.week), lg = tier === "U" ? "Upper" : "Lower";
+  if (PO_WEEKS.indexOf(wk) < 0) return { ok: false, error: "Pick Week 15, 16 or 17." };
+  if (!SCHED_WRITE[tier]) return { ok: false, error: lg + " ESPN writes are off until we've proven one. Set it on ESPN by hand: LM Tools → Edit Schedule → Week " + wk + "." };
+  var c = CacheService.getScriptCache(), gk = "planw:" + tier + wk; if (c.get(gk)) return { ok: false, error: "Week " + wk + " was just sent. Give it a minute, then refresh." };
+  var X = poBuild_(tier), L = X.L, w = X.P.weeks.filter(function (x) { return x.wk === wk; })[0], d = poDiff_(L, wk, w.games);
+  if (d.state === "ok") return { ok: true, same: true, msg: "ESPN already has Week " + wk + " right." };
+  if (d.state !== "change") return { ok: false, error: { none: "ESPN hasn't created Week " + wk + " yet.", wait: "Week " + wk + " depends on games that aren't final yet.", locked: "Week " + wk + " has started on ESPN.", short: d.why || ("ESPN made " + d.espn + " Week " + wk + " games; MAFFL needs " + d.need + ". Set it by hand for now.") }[d.state] };
+  if (String(b.base || "") !== d.base) return { ok: false, stale: true, error: "ESPN's Week " + wk + " changed since you opened it. Refresh and look again." };
+  c.put(gk, "1", 60);
+  var P = schedPush_(L.lid, d.rows), wr = P.w;
+  var back = [], match = false; try { var L2 = { games: schedGames_(espn_(L.lid, "view=mMatchupScore")) }; match = w.games.every(function (g) { return !!poGame_(L2, wk, g.a, g.b); }); } catch (e) {}
+  if (wr.code === 200 && match) setProp_("ESPN_SCHED_SHAPE", P.used);
+  var res = wr.code === 200 && match ? "done" : wr.code === 200 ? "mismatch" : "refused";
+  var nm = function (t) { var x = L.teams.filter(function (y) { return y.id === t; })[0]; return x ? (x.owner || x.team) : "Team " + t; };
+  var after = w.games.map(function (g) { return nm(g.home === g.a ? g.b : g.a) + " @ " + nm(g.home); }).join(" · ");
+  var msg = wr.code === 200 ? (match ? "read back ✓ (" + P.used + ")" : "ESPN said OK but shows something else") : "ESPN said " + wr.code + ": " + String(wr.text || "").slice(0, 120);
+  log_(me.owner, "schedsave", tier + " wk" + wk, res, wk, JSON.stringify({ b: "", a: after, m: msg, n: "🏁 postseason plan" }).slice(0, 1500));
+  deskPost_(res === "done" ? "note" : "alert", "🏁 " + lg + " Week " + wk + (res === "done" ? " set on ESPN ✓: " + after : res === "mismatch" ? ": ESPN took it but reads back different. Check LM Tools → Edit Schedule." : ": ESPN refused (" + wr.code + "). Nothing changed. Set it by hand: LM Tools → Edit Schedule."), "", "SCHED");
+  if (res === "done") return { ok: true, week: wk, after: after };
+  return { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but Week " + wk + " reads back different. Check ESPN (LM Tools → Edit Schedule)." : "ESPN refused (" + wr.code + "). Nothing changed. Set it by hand: LM Tools → Edit Schedule → Week " + wk + "." };
+}
+
+// ================================================================ 🏈 ESPN controls hub (desk): FAAB read-out + every ESPN write MAFFL HQ made.
+var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); status: live · built · proven · capture
+  ["👻", "Ghost score (score adjustment)", "live", "Lower, from each Ghost step"],
+  ["🗓️", "Matchups (schedule)", "built", "Test league proven path; Upper/Lower switch on Dec 15"],
+  ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
+  ["🤝", "Commish trade (executes at once)", "proven", "Wires to REEL trades next season"],
+  ["➕", "Commish add / drop", "proven", "Add proven; drop next"],
+  ["💰", "FAAB budgets (reset, +$N)", "capture", "Needs one capture in Chrome"],
+  ["✏️", "Team names", "proven", "Proven on SPL; divisions preseason only"]];
+function espnHub_(me) {
+  var faab = {}, err = {};
+  ["U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
+      return { owner: t.owner, team: t.team, spent: t.faab.spent, left: L.budget ? L.budget - t.faab.spent : null }; }).sort(function (a, b) { return (b.left || 0) - (a.left || 0); }) }; }
+    catch (e) { err[k] = String(e.message || e).slice(0, 120); } });
+  var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write"; }).slice(-20).reverse().map(function (r) {
+    var m = {}; try { m = JSON.parse(String(r.meta || "{}")); } catch (e) {}
+    return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
+  return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faab: faab, err: err, log: log };
 }

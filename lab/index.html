@@ -825,6 +825,11 @@
   .dkn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .dknt{font:inherit;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
   .dknt b{font:800 28px/1 var(--display);color:var(--navy)}.dknt span{font:600 12px/1.25 var(--body);color:var(--muted)}
+  .poseeds{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-bottom:8px}.psd{display:flex;gap:6px;align-items:baseline;font:600 13px var(--body);padding:3px 0;min-width:0}
+  .psd b{font:800 13px var(--display);color:var(--navy);min-width:28px}.psd span{min-width:0}.psd small{display:block;font-weight:500;font-size:11px;color:var(--muted)}.psd.cut{border-bottom:2px solid var(--gold)}
+  .powk{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface)}.powh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .powh b{font:800 15px var(--display);color:var(--navy)}.pog{display:flex;flex-direction:column;padding:5px 0;border-top:1px solid var(--border)}.pog:first-of-type{border-top:0}
+  .pog span{font:600 14px var(--body)}.pog small{font-size:11px;color:var(--muted)}.podt summary{font:600 13px var(--body);color:var(--navy);padding:6px 0;cursor:pointer}
   .scg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border)}.scg:first-child{border-top:0}
   .scg .at{font:600 12px var(--body);color:var(--muted)}.scg.chg{background:var(--gold-soft);border-radius:8px;padding:6px}
   .sct{font:600 14px var(--body);text-align:center;min-height:44px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
@@ -3827,6 +3832,68 @@
           toast(r.ok ? (r.same ? "No changes" : "🗓️ On ESPN ✓ Week " + w2) : (r.error || "Didn't work")); SC.note = ""; if (r.ok || r.stale || r.espn) scLoad(SC.lg); if (DK.open) loadDeskLog(); })
           .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); return; }
   });
+  // 🏁 Postseason plan (commish 12/2: "you know exactly what needs to change; I hit the button"): MAFFL seeds from ESPN's results, the
+  // Week 15–17 games (bracket + 3-game series), and per week what ESPN shows vs. what it should; one tap sends a week.
+  var PO = { tier: "U", data: {}, loading: false }, HUB = { data: null, loading: false };
+  function poLoad(t) { PO.loading = true; drawDesk(); api("deskact", Object.assign(creds(), { op: "plan", tier: t })).then(function (r) { PO.loading = false;
+      if (r && r.ok) PO.data[t] = r; else toast((r && r.error) || "Couldn't read ESPN"); drawDesk(); })
+    .catch(function () { PO.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
+  function hubLoad() { HUB.loading = true; drawDesk(); api("deskact", Object.assign(creds(), { op: "espnhub" })).then(function (r) { HUB.loading = false;
+      if (r && r.ok) HUB.data = r; else toast((r && r.error) || "Couldn't read ESPN"); drawDesk(); })
+    .catch(function () { HUB.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
+  function poShort(n) { return n ? shortOf(n) : "?"; }
+  function deskPlanHTML() {
+    var D = PO.data[PO.tier], h = '<div class="chips" style="margin:6px 0 8px">' + [["U", "Upper"], ["L", "Lower"]].map(function (k) { return '<button class="chip2' + (PO.tier === k[0] ? ' on' : '') + '" data-potier="' + k[0] + '">' + k[1] + '</button>'; }).join("") + '</div>';
+    if (!D) return h + (PO.loading ? ld("Reading ESPN, working out seeds…") : '<button class="b pri" data-poload="1">Work it out</button>');
+    h += '<p class="meta" style="margin:0 0 8px">' + (D.final ? '✅ Regular season is final: these are the real seeds.' : '🔮 <b>If the season ended today</b> (through Week ' + D.last + ' of ' + D.reg + '). Final after Week ' + D.reg + '.') +
+      (D.insured && D.insured.length ? ' 🛡️ Insured: ' + D.insured.map(esc).join(", ") + '.' : '') + '</p>';
+    h += '<div class="poseeds">' + (D.seeds || []).map(function (x) { var cut = PO.tier === "U" ? (x.seed === 6 ? ' cut' : x.seed === 8 || x.seed === 10 ? ' thin' : '') : (x.seed === 2 || x.seed === 4 ? ' cut' : '');
+      return '<div class="psd' + cut + '"><b>#' + x.seed + '</b><span>' + esc(poShort(x.owner)) + ' <small>' + x.w + '–' + x.l + (x.t ? '–' + x.t : '') + (x.why ? ' · ' + esc(x.why) : '') + '</small></span></div>'; }).join("") + '</div>';
+    (D.series || []).forEach(function (sr) { if (sr.wins[0] + sr.wins[1]) h += '<p class="meta" style="margin:4px 0">⚔️ ' + esc(sr.label) + ': ' + esc(poShort(sr.a)) + ' ' + sr.wins[0] + '–' + sr.wins[1] + ' ' + esc(poShort(sr.b)) + (sr.winner ? ' · <b>' + esc(poShort(sr.winner)) + ' wins the series</b>' : '') + '</p>'; });
+    (D.weeks || []).forEach(function (w) {
+      var ST = { none: ["⏳", "ESPN makes Week " + w.wk + " games after the week before goes final" + (w.wk === 15 ? " (Week 14 · ~Tue Dec 15)" : "") + ". Come back then."], wait: ["⏳", "Waiting on results to fill in the open spots."],
+        ok: ["✅", "ESPN already has this right. Nothing to do."], change: ["✏️", "ESPN needs " + w.changes + " change" + (w.changes === 1 ? "" : "s") + "."], locked: ["🔒", "Week " + w.wk + " has started on ESPN."],
+        short: ["⚠️", w.why || ("ESPN made " + w.espn + " games; MAFFL needs " + w.need + ". Set it by hand this week (LM Tools → Edit Schedule).")] }[w.state] || ["", ""];
+      h += '<div class="powk"><div class="powh"><b>Week ' + w.wk + '</b><span class="pst ' + w.state + '">' + ST[0] + '</span></div>' +
+        w.games.map(function (g) { return '<div class="pog"><span>' + (g.who && (!g.away || !g.home) ? esc(g.who) + (g.home ? ' @ ' + esc(poShort(g.home)) : '') : esc(poShort(g.away)) + ' @ ' + esc(poShort(g.home))) + '</span><small>' + esc(g.label) + '</small></div>'; }).join("") +
+        '<p class="meta" style="margin:6px 0 0">' + esc(ST[1]) + '</p>';
+      if (w.state === "change") {
+        h += '<details class="podt"><summary>What changes on ESPN</summary>' + (w.slots || []).map(function (x) { var same = x.was[0] === x.away && x.was[1] === x.home;
+          return '<div class="meta" style="margin:3px 0">' + (same ? '· ' : '✏️ ') + esc(poShort(x.was[0])) + ' @ ' + esc(poShort(x.was[1])) + (same ? ' (stays)' : ' → <b>' + esc(poShort(x.away)) + ' @ ' + esc(poShort(x.home)) + '</b>') + ' <small>' + esc(x.label) + '</small></div>'; }).join("") + '</details>' +
+          '<div class="btns">' + (D.write ? '<button class="b pri" data-powrite="' + w.wk + '" data-base="' + esc(w.base) + '">🤖 Set Week ' + w.wk + ' on ESPN</button>' : '<button class="b" disabled>🔒 ESPN writes switch on Dec 15</button>') + '</div>'; }
+      h += '</div>'; });
+    return h + '<p class="meta" style="margin-top:8px">Seeds: division winners take #1–4, then 2 Wild Cards; ties go to record, credit balance, then points (division: + division record). 3-game series are first to 2. <button class="b sm" data-poload="1">↻ Re-check ESPN</button></p>';
+  }
+  function deskHubHTML() {
+    var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
+    var ST = { live: ["🟢", "Live"], built: ["🔵", "Built"], proven: ["🟣", "Proven, not on the desk yet"], capture: ["🟠", "Needs a capture"] };
+    var h = '<p class="meta" style="margin:4px 0 6px"><b>What MAFFL HQ can do on ESPN</b></p>' + (H.can || []).map(function (c) { var st = ST[c[2]] || ["", c[2]];
+      return '<div class="ditem"><b>' + c[0] + ' ' + esc(c[1]) + '</b> <span class="meta">' + st[0] + ' ' + esc(st[1]) + ' · ' + esc(c[3]) + '</span></div>'; }).join("");
+    h += '<p class="meta" style="margin:10px 0 4px"><b>📜 ESPN writes</b> (newest first)</p>' + ((H.log || []).length ? H.log.map(function (l) { return '<div class="meta" style="margin:3px 0">' + (l.res === "done" || l.res === "ok" ? "✅" : "⚠️") + ' ' + esc(ago(l.ts)) + ' · ' + esc(l.what) + (l.msg ? ' · ' + esc(l.msg) : '') + '</div>'; }).join("") : '<p class="meta">None yet.</p>');
+    return h + '<p class="meta" style="margin-top:8px"><button class="b sm" data-hubload="1">↻ Re-read ESPN</button></p>';
+  }
+  function deskFaabHTML() {
+    var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
+    return ["U", "L"].map(function (k) { var F = (H.faab || {})[k]; if (!F) return '<p class="meta">' + (k === "U" ? "Upper" : "Lower") + ': ' + esc((H.err || {})[k] || "no data") + '</p>';
+      return '<p class="meta" style="margin:8px 0 4px"><b>' + (k === "U" ? "Upper" : "Lower") + '</b> · $' + F.budget + ' budget</p>' + F.teams.map(function (t) {
+        return '<div class="pog"><span>' + esc(t.owner ? shortOf(t.owner) : t.team) + '</span><small>$' + (t.left == null ? "?" : t.left) + ' left · $' + t.spent + ' spent</small></div>'; }).join(""); }).join("") +
+      '<div class="btns" style="margin-top:8px"><button class="b" disabled>🔒 Reset everyone to $100</button><button class="b" disabled>🔒 +$ to a team</button></div>' +
+      '<p class="meta">The two buttons unlock after one capture in Chrome (LM Tools → Budget Summary, save a team at the same amount while Claude watches).</p>';
+  }
+  document.addEventListener("toggle", function (e) { var x = e.target; if (!x || x.tagName !== "DETAILS" || !x.open) return;
+    if (x.dataset.sec === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
+    if ((x.dataset.sec === "faab" || x.dataset.sec === "hub") && !HUB.data && !HUB.loading) hubLoad(); }, true);
+  document.addEventListener("click", function (e) {
+    var el; if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-potier]"))) { PO.tier = el.dataset.potier; if (!PO.data[PO.tier]) poLoad(PO.tier); else drawDesk(); return; }
+    if ((el = e.target.closest("[data-poload]"))) { poLoad(PO.tier); return; }
+    if ((el = e.target.closest("[data-hubload]"))) { hubLoad(); return; }
+    if ((el = e.target.closest("[data-powrite]"))) { var wk = Number(el.dataset.powrite), base = el.dataset.base, D = PO.data[PO.tier], W = (D.weeks || []).filter(function (x) { return x.wk === wk; })[0] || { games: [] }, lg = PO.tier === "U" ? "Upper" : "Lower";
+      confirmBox("Set " + lg + " Week " + wk + " on ESPN?", '<p class="p">' + W.games.map(function (g) { return esc(poShort(g.away)) + ' @ ' + esc(poShort(g.home)) + ' · <small>' + esc(g.label) + '</small>'; }).join("<br>") + '</p><p class="p">MAFFL HQ sends these to ESPN, then reads ESPN back to check every game.</p>', "Set on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+        api("deskact", Object.assign(creds(), { op: "planwrite", tier: PO.tier, week: wk, base: base })).then(function (r) { busy(0);
+          toast(r.ok ? (r.same ? "Already right on ESPN" : "🏁 On ESPN ✓ Week " + wk) : (r.error || "Didn't work")); poLoad(PO.tier); HUB.data = null; if (DK.open) loadDeskLog(); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); return; }
+  });
   // 👋 Welcome tour: replay the first-visit tour for you (right now), one owner, or everyone (on their next open).
   function deskTourHTML() {
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && norm(t.owner) !== norm(ME.owner); }).sort(function (a, b) { return a.team.localeCompare(b.team); });
@@ -3857,12 +3924,14 @@
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     if (DESKMODE) { b.innerHTML = deskTilesLite(d) + '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>ESPN</h3></div>' + acc("sched", "🗓️ Schedule", "", deskSchedHTML()) +
+      '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
+      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
-      acc("sched", "🗓️ Schedule", "", deskSchedHTML()) +
+      '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
+      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Go-live</h3><small>Beta + launch tools</small></div>' + deskFeedbackHTML(d) + betaPanel(d) + deskTourHTML() + (STAGE === "live" || ((d.sync || {}).mode === "live") ? '' : deskSeedHTML(d)) + // seed tools vanish at go-live (review B3)
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
