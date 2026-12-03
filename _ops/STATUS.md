@@ -2,10 +2,11 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-02 by Claude (chat), postseason scheduling kickoff: schedule peek
+**Last updated:** 2026-12-02 by Claude (chat), postseason scheduling: schedule peek + 🗓️ desk editor
 
 ## Now
 
+- **🗓️ Postseason scheduling (12/2).** ESPN creates Week 15–17 games only after Week 14 is final (~Tue Dec 15; Wk 15 kicks off Thu Dec 17). Plan: prove a playoff-week edit on the test league (commish: set its regular season to 12) → switch on Upper/Lower writes → 🏁 planner drafts each postseason week for a one-tap OK. Lower ESPN has a 6-team bracket: suggest 4. APP_DESIGN §10h.
 - **💤 REEL resting until the off-season; 📥 desk-only mode (11/24).** Finish 2026 strong on classic MAFFL HQ; REEL ideas get sprinkled into the current site where they fit. `REEL_MODE = "desk"` in `logic.js`: the commish keeps the desk (👻 Ghost steps by email, 📰 Tuesday headline pick); owners see a resting screen. Test: `node _ops/tests/desk_mode.js`.
 - **ESPN history inventory ✅ (9/30).** Report: `_ops/inbox/MAFFL_ESPN_Inventory.md` (raw zip is git-ignored: private, keep local). ESPN has Upper 2005–2026 (results, drafts, weekly starters; bench only from 2018) and Lower 2025–26. Old message boards are gone (1 LM note per season survives); no Coach of the Week posts. Next, when wanted: check gold 2005–2025 against ESPN (would settle the quarantined-CSV swaps below).
 - **Coach of the Week is back (bragging rights, from Week 4).** Fewest points left on the bench, per tier; a bye, empty slot or 0-point starter knocks you out. ESPN pull v0.5.1 computes it plus 🔄 Could have won (lost by less than you left on the bench) (OUTPUT 2e), editorial §8b, recipe v0.3 (chat, 9/30). Page card ✅ (`weekly.html` v6.3).
@@ -32,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-02 · REEL · 🗓️ **Schedule on the desk** (backend v0.76, new part `mod_sched.js`, ported from SPL HQ): desk → ESPN → 🗓️ Schedule shows any week of the test league, Upper or Lower from ESPN; tap a team, then the one to swap with, 🤖 Set Week N on ESPN (confirm, one write, read back, logged + desk note). Writes: test league only (`SCHED_WRITE`) until a playoff-week edit is proven. Regression +9 sched checks; mock takes LM schedule writes. APP_DESIGN §10h. No version bump (app has no pill).
 - 2026-12-02 · REEL · 🗓️ Schedule peek (backend v0.75): public read-only `?action=schedpeek` shows how ESPN has Weeks 12+ set up in the test league, Upper and Lower (schedule settings, playoff games, team ids; cached 10 min). First step of postseason scheduling from the desk (commish: app drafts the week, I approve). Regression: version only.
 - 2026-11-25 · REEL · 👻 **Send to ESPN** (backend v0.74 + desk): each Lower Ghost step on the desk has 🤖 Send to ESPN; one tap (with a confirm) sets the Ghost's score to the par on ESPN, reads it back, ticks the step off and logs ✓ on the desk (or an alert to do it by hand; no retries). Real-league writes are limited to this. First live use: Week 12. Ghost email mentions the button. Regression: version only. No version bump (app has no pill).
 - 2026-11-25 · REEL · ✅ ESPN writes experiment 2 passed: Apps Script set a score adjustment and executed a commish trade in the test league, both read back (no browser). Next: Tuesday Ghost write on MAFFL Lower with read-back. Docs only.

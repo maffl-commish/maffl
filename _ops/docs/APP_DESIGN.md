@@ -515,6 +515,27 @@ main, cached 5 min, evaluated in logic's scope; no Code.gs change; pushing daily
 - **Not yet:** credits from the daily run (still the last Pulse's numbers + the app ledger), Elite 5 / credit-award races / news
   reel (Pulse-only today), offseason mode, the official gold history append (stays the Tuesday GitHub robot, self-merging).
 
+### 10h. 🗓️ Schedule from the desk (12/2, backend v0.75–0.76)
+
+**Why.** Commish 12/2: "I don't want to do administration of ESPN anymore." The postseason is 3-game series (first to 2) plus the Upper
+bracket, Promotion/Relegation Showdowns and consolation series; ESPN's bracket can't express that, so the commish re-sets pairings every week.
+Ported from SPL HQ's `mod_sched` (SPL proved the `/schedule` team-swap write on its test league 11/29).
+
+**What ESPN shows (peek 12/2, `?action=schedpeek`):** both leagues: 14-week regular season, Week 15–17 games **don't exist yet** (ESPN creates
+them when Week 14 goes final, ~Tue Dec 15; Week 15 kicks off Thu Dec 17). Upper: 6-team bracket, H2H-record seeding (not MAFFL's division-winner
+rule). Lower: 6-team bracket, total-points seeding (#1–2 would get a Week 15 bye; MAFFL needs 1v2 + 3v4 → suggest 4 playoff teams on ESPN).
+Test league: 4 teams, 14 weeks, 4-team playoff.
+
+**Built (v0.76):** `mod_sched.js`: desk ops `sched` (read, no lock) and `schedsave` (one week: same games, same teams, each once; stale / live /
+final guards; 1-min per league-week guard set before the write; min → full body shape on a 400/409; read back; Events `schedsave` + desk note).
+`SCHED_WRITE = { test: true, U: false, L: false }`; `espnW_` allows a real league only when that switch is on. App: desk → ESPN → 🗓️ Schedule
+(Test · Upper · Lower, week chips, tap a team then the one to swap with, 🤖 Set Week N on ESPN with a confirm, last saves).
+
+**Next:** (1) prove a **playoff-week** edit on the test league (commish shortens its regular season to 12 so ESPN seeds the bracket now);
+(2) flip `SCHED_WRITE.U/L`; (3) 🏁 postseason planner: after Week 14 goes final the app computes MAFFL seeds (division winners top 4, Wild
+Cards, credit tiebreak, Relegation Insurance) and drafts the Week 15 slate for both tiers → commish approves → one tap; each Tuesday a series
+tracker (first to 2) drafts the next week. Off-season: 2027 season schedule builder (SPL's SchedPlans).
+
 ### 10c. Other jobs to automate (queue)
 
 - Approved trade → player side reminder until ESPN shows the move (backend checks rosters in the 30-min refresh, §6b).

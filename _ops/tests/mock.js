@@ -290,7 +290,7 @@ function create(opts) {
   opts = opts || {};
   const log = opts.quiet || process.env.MOCK_QUIET ? () => {} : (...a) => console.error("[mock]", ...a);
   const T0 = Date.now(), D = loadData(), LG = buildLeague(D, T0);
-  const sheets = {}, cache = {}, props = {}, mail = [];
+  const sheets = {}, cache = {}, props = {}, mail = [], writes = [];
   const SS = { getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = new Sheet(n)), getUrl: () => "https://docs.google.com/spreadsheets/d/MOCK", getActiveSheet: () => sheets.Requests };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Boolean, RegExp, Error, Infinity, NaN, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
@@ -318,6 +318,10 @@ function create(opts) {
   function fetchFake(url, o) {
     let m;
     if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0));
+    if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/schedule$/.exec(url))) { // 🗓️ LM schedule write: new team ids per game id
+      const T = LG[m[1] === "34467" ? "U" : "L"]; let rows = []; try { rows = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
+      rows.forEach((r) => { const g = T.games[r.id - 1]; if (!g) return; if (r.home) g.h = r.home.teamId; if (r.away) g.a = r.away.teamId; });
+      writes.push({ url, rows }); log("ESPN write →", url, JSON.stringify(rows).slice(0, 200)); return resp(200, ""); }
     if (/fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/players\?/.test(url)) { // public players lookup (X-Fantasy-Filter ids)
       let ids = []; try { ids = JSON.parse((o.headers || {})["X-Fantasy-Filter"]).filterIds.value; } catch (e) {}
       return resp(200, ids.filter((id) => id === 9999901).map((id) => ({ id: id, fullName: "Waiver Wanderer", defaultPositionId: 3, proTeamId: 23 }))); }
@@ -483,7 +487,7 @@ function create(opts) {
   return {
     get(params) { const t = Date.now(), out = bodyOf(logic().doGet({ parameter: params || {} })); log("GET", params.action || "(version)", params.tier || "", Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
     post(body) { const t = Date.now(), out = bodyOf(logic().doPost({ postData: { contents: JSON.stringify(body || {}) } })); if (body.action !== "taplog") log("POST", body.action, Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
-    reset: seed, pins: () => PINS, tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail,
+    reset: seed, pins: () => PINS, tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail, writes: () => writes,
   };
 }
 

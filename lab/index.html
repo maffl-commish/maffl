@@ -825,6 +825,12 @@
   .dkn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .dknt{font:inherit;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
   .dknt b{font:800 28px/1 var(--display);color:var(--navy)}.dknt span{font:600 12px/1.25 var(--body);color:var(--muted)}
+  .scg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border)}.scg:first-child{border-top:0}
+  .scg .at{font:600 12px var(--body);color:var(--muted)}.scg.chg{background:var(--gold-soft);border-radius:8px;padding:6px}
+  .sct{font:600 14px var(--body);text-align:center;min-height:44px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+  .sct small{display:block;font-size:11px;color:var(--muted);font-weight:500}.sct.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:var(--gold-soft)}.sct[disabled]{opacity:.7}
+  .scpo{grid-column:1/-1;font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#9a6200}
+  .scwk{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.scwk .chip2{flex:none}.scwk .chip2.lk{opacity:.5}
   .dknt.hot{background:var(--gold-soft);border-color:var(--gold)}.dknt.hot b{color:#9a6200}.dknt.zero b{color:var(--border)}
   .dknm{font:600 12px var(--body);color:var(--muted);margin:8px 2px 0}
   .dkrb{font:inherit;width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:10px 2px}
@@ -3768,6 +3774,59 @@
           (lock[norm(o)] ? deskBtn("unlock", o, "Unlock") : '') + deskBtn("issue", o, no[norm(o)] ? "🔑 Issue passphrase" : "New passphrase", no[norm(o)] ? 1 : 0) + '</div></div>'; }).join("") +
       '<p class="meta">New passphrase replaces the old one; you see it once, with a button to text it.</p></details></div>';
   }
+  // 🗓️ Schedule (commish 12/2, ported from SPL HQ): any league's weeks from ESPN; tap a team, then the team to swap with (same game =
+  // flip home/away), Save → one ESPN write, read back. Real leagues stay read-only until the test league proves playoff-week edits.
+  var SC = { lg: "test", data: {}, wk: {}, edit: null, pick: null, loading: false };
+  var SCL = { test: "🧪 Test league", U: "Upper", L: "Lower" };
+  function scName(D, t) { var x = (D.teams || []).filter(function (y) { return y.id === t; })[0]; return x ? (x.owner ? shortOf(x.owner) : x.team) : "Team " + t; }
+  function scSub(D, t) { var x = (D.teams || []).filter(function (y) { return y.id === t; })[0]; return x ? (x.owner ? x.team : x.abbrev) : ""; }
+  function scWeek(D) { var w = SC.wk[SC.lg]; if (w) return w; var open = (D.weeks || []).filter(function (x) { return x.state !== "locked"; }); return (open[0] || (D.weeks || [])[D.weeks.length - 1] || {}).wk; }
+  function scGames(D, wk) { return (D.games || []).filter(function (g) { return g.wk === wk; }); }
+  function scLoad(lg) { SC.loading = true; drawDesk(); api("deskact", Object.assign(creds(), { op: "sched", league: lg })).then(function (r) { SC.loading = false;
+      if (r && r.ok) { SC.data[lg] = r; SC.edit = null; SC.pick = null; } else toast((r && r.error) || "Couldn't read ESPN"); drawDesk(); })
+    .catch(function () { SC.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
+  function deskSchedHTML() {
+    var D = SC.data[SC.lg], h = '<div class="chips" style="margin:6px 0 8px">' + ["test", "U", "L"].map(function (k) { return '<button class="chip2' + (SC.lg === k ? ' on' : '') + '" data-sclg="' + k + '">' + SCL[k] + '</button>'; }).join("") + '</div>';
+    if (!D) return h + (SC.loading ? ld("Reading ESPN…") : '<button class="b pri" data-scload="1">Load from ESPN</button>');
+    var wk = scWeek(D), st = ((D.weeks || []).filter(function (x) { return x.wk === wk; })[0] || {}).state, gs = SC.edit || scGames(D, wk).map(function (g) { return { id: g.id, home: g.home, away: g.away, tier: g.tier, final: g.final }; });
+    var orig = {}; scGames(D, wk).forEach(function (g) { orig[g.id] = g.home + ":" + g.away; });
+    var can = D.write && st !== "locked", changed = gs.filter(function (g) { return orig[g.id] !== g.home + ":" + g.away; }).length;
+    h += '<p class="meta" style="margin:0 0 6px">' + esc(D.name || SCL[SC.lg]) + ' · Week ' + D.cur + ' is current · regular season ' + D.reg + ' weeks' + (D.poTeams ? ' · ' + D.poTeams + '-team ESPN playoff' : '') + (D.write ? '' : ' · <b>read-only</b> (writes switch on once the test league proves them)') + '</p>' +
+      '<div class="scwk">' + (D.weeks || []).map(function (x) { return '<button class="chip2' + (x.wk === wk ? ' on' : '') + (x.state === "locked" ? ' lk' : '') + '" data-scwk="' + x.wk + '">' + (x.state === "live" ? '● ' : '') + 'Wk ' + x.wk + '</button>'; }).join("") + '</div>';
+    if (!gs.length) h += '<p class="meta">No games on ESPN for this week yet.</p>';
+    var tb = function (g, side) { var t = g[side], key = g.id + ":" + side; if (t == null) return '<span class="sct" style="opacity:.5">bye</span>';
+      return '<button class="sct' + (SC.pick === key ? ' sel' : '') + '" data-scteam="' + key + '"' + (can ? '' : ' disabled') + '>' + esc(scName(D, t)) + '<small>' + esc(scSub(D, t)) + '</small></button>'; };
+    h += '<div>' + gs.map(function (g) { return '<div class="scg' + (orig[g.id] !== g.home + ":" + g.away ? ' chg' : '') + '">' + (g.tier && g.tier !== "NONE" ? '<span class="scpo">' + esc(g.tier.replace(/_/g, " ").toLowerCase()) + '</span>' : '') + tb(g, "away") + '<span class="at">@</span>' + tb(g, "home") + '</div>'; }).join("") + '</div>';
+    if (can) h += '<p class="meta" style="margin:6px 0">' + (SC.pick ? 'Now tap the team to swap with (same game flips home/away).' : 'Tap a team, then the team to swap with.') + (st === "live" ? ' ⚠️ This week is being played: saving moves live scores with the teams.' : '') + '</p>' +
+      '<input class="field" id="scnote" maxlength="200" placeholder="Note for the log (optional)" value="' + esc(SC.note || "") + '">' +
+      '<div class="btns">' + (changed ? '<button class="b" data-scundo="1">Undo</button>' : '') + '<button class="b pri" data-scsave="1"' + (changed ? '' : ' disabled') + '>🤖 Set Week ' + wk + ' on ESPN' + (changed ? ' (' + changed + ')' : '') + '</button></div>';
+    else if (st === "locked") h += '<p class="meta">Week ' + wk + ' is in the books.</p>';
+    var lg = (D.log || []).slice(0, 5);
+    if (lg.length) h += '<p class="meta" style="margin-top:10px"><b>Last saves</b></p>' + lg.map(function (l) { return '<div class="meta" style="margin:3px 0">' + (l.res === "done" ? "✅" : "⚠️") + ' Wk ' + l.week + ' · ' + esc(ago(l.ts)) + ' · ' + esc(l.msg) + (l.note ? ' · ' + esc(l.note) : '') + '</div>'; }).join("");
+    return h + '<p class="meta" style="margin-top:8px"><button class="b sm" data-scload="1">↻ Re-read ESPN</button></p>';
+  }
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "scnote") SC.note = e.target.value; });
+  document.addEventListener("toggle", function (e) { var x = e.target; if (x && x.tagName === "DETAILS" && x.dataset.sec === "sched" && x.open && !SC.data[SC.lg] && !SC.loading) scLoad(SC.lg); }, true);
+  document.addEventListener("click", function (e) {
+    var el; if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-sclg]"))) { SC.lg = el.dataset.sclg; SC.edit = null; SC.pick = null; if (!SC.data[SC.lg]) scLoad(SC.lg); else drawDesk(); return; }
+    if ((el = e.target.closest("[data-scload]"))) { scLoad(SC.lg); return; }
+    if ((el = e.target.closest("[data-scwk]"))) { SC.wk[SC.lg] = Number(el.dataset.scwk); SC.edit = null; SC.pick = null; drawDesk(); return; }
+    if ((el = e.target.closest("[data-scundo]"))) { SC.edit = null; SC.pick = null; drawDesk(); return; }
+    if ((el = e.target.closest("[data-scteam]"))) { var D = SC.data[SC.lg], wk = scWeek(D);
+      if (!SC.edit) SC.edit = scGames(D, wk).map(function (g) { return { id: g.id, home: g.home, away: g.away, tier: g.tier }; });
+      var k = el.dataset.scteam; if (!SC.pick) { SC.pick = k; drawDesk(); return; } if (SC.pick === k) { SC.pick = null; drawDesk(); return; }
+      var A = SC.pick.split(":"), B = k.split(":"), ga = SC.edit.filter(function (g) { return String(g.id) === A[0]; })[0], gb = SC.edit.filter(function (g) { return String(g.id) === B[0]; })[0];
+      var t = ga[A[1]]; ga[A[1]] = gb[B[1]]; gb[B[1]] = t; SC.pick = null; drawDesk(); return; }
+    if ((el = e.target.closest("[data-scsave]"))) { var D2 = SC.data[SC.lg], w2 = scWeek(D2), base = scGames(D2, w2).map(function (g) { return g.id + ":" + (g.home == null ? "-" : g.home) + ":" + (g.away == null ? "-" : g.away); });
+      var games = (SC.edit || []).map(function (g) { return { id: g.id, home: g.home, away: g.away }; }), note = ($("scnote") || {}).value || "", st2 = ((D2.weeks || []).filter(function (x) { return x.wk === w2; })[0] || {}).state;
+      var orig2 = {}; scGames(D2, w2).forEach(function (g) { orig2[g.id] = g.home + ":" + g.away; });
+      var list = games.filter(function (g) { return orig2[g.id] !== g.home + ":" + g.away; }).map(function (g) { return esc(scName(D2, g.away)) + ' @ ' + esc(scName(D2, g.home)); }).join("<br>");
+      confirmBox("Set " + SCL[SC.lg] + " Week " + w2 + " on ESPN?", '<p class="p">' + list + '</p><p class="p">MAFFL HQ sends these games to ESPN, then reads ESPN back to check them.' + (st2 === "live" ? ' <b>This week is being played:</b> live scores move with the teams.' : '') + '</p>', "Set on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+        api("deskact", Object.assign(creds(), { op: "schedsave", league: SC.lg, week: w2, games: games, base: base, note: note, live: st2 === "live" })).then(function (r) { busy(0);
+          toast(r.ok ? (r.same ? "No changes" : "🗓️ On ESPN ✓ Week " + w2) : (r.error || "Didn't work")); SC.note = ""; if (r.ok || r.stale || r.espn) scLoad(SC.lg); if (DK.open) loadDeskLog(); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); return; }
+  });
   // 👋 Welcome tour: replay the first-visit tour for you (right now), one owner, or everyone (on their next open).
   function deskTourHTML() {
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && norm(t.owner) !== norm(ME.owner); }).sort(function (a, b) { return a.team.localeCompare(b.team); });
@@ -3798,15 +3857,18 @@
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     if (DESKMODE) { b.innerHTML = deskTilesLite(d) + '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
+      '<div class="dkh"><h3>ESPN</h3></div>' + acc("sched", "🗓️ Schedule", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
+      acc("sched", "🗓️ Schedule", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Go-live</h3><small>Beta + launch tools</small></div>' + deskFeedbackHTML(d) + betaPanel(d) + deskTourHTML() + (STAGE === "live" || ((d.sync || {}).mode === "live") ? '' : deskSeedHTML(d)) + // seed tools vanish at go-live (review B3)
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
+    var scOn = b.querySelector(".scwk .chip2.on"); if (scOn) scOn.parentNode.scrollLeft = scOn.offsetLeft - 60; // 🗓️ keep the picked week in view
     var dq = $("dkq"); if (dq) dq.oninput = function () { var at = dq.selectionStart; DK.q = dq.value; drawDesk(); var d2 = $("dkq"); if (d2) { d2.focus(); d2.setSelectionRange(at, at); } };
     var mo = $("dkmore"); if (mo) mo.onclick = function () { DK.days = (DK.days || 2) + 7; drawDesk(); };
     if (DESKMODE && DESK && DK.log) try { var hh = b.innerHTML; if (hh.length < 300000) localStorage.setItem("maffl_lab_deskhtml", hh); } catch (e) {}

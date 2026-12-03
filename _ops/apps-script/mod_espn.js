@@ -175,9 +175,11 @@ function rosters_(tier) {
 // ESPN_WTEST = tag, set BEFORE any write, so a crash never repeats a write), from the tick. Result: GET ?action=espntest.
 var TEST_LEAGUE = 1722387564, WTEST = "t1";
 function espnW_(lid, path, body) {
-  // Real leagues: only the 👻 Ghost score adjustment on MAFFL Lower (ghostWrite_), nothing else (APP_DESIGN §10b).
-  if (lid !== TEST_LEAGUE && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, or the test league");
-  if (body && body.ghost === true) body = body.rows;
+  // Real leagues: the 👻 Ghost score adjustment on MAFFL Lower (ghostWrite_) and schedule edits SCHED_WRITE allows (APP_DESIGN §10b, §10h).
+  // 🗓️ Schedule edits (mod_sched): a real league only when SCHED_WRITE has it on (test league proves it first).
+  var schedOk = body && body.sched === true && path === "/schedule" && typeof SCHED_WRITE !== "undefined" && ((lid === LEAGUES.U && SCHED_WRITE.U === true) || (lid === LEAGUES.L && SCHED_WRITE.L === true));
+  if (lid !== TEST_LEAGUE && !schedOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, schedule edits switched on, or the test league");
+  if (body && (body.ghost === true || body.sched === true)) body = body.rows;
   var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
   if (!s2 || !swid) throw new Error("SETUP: no ESPN cookies");
   var r = UrlFetchApp.fetch("https://lm-api-writes.fantasy.espn.com/apis/v3/games/ffl/seasons/" + SEASON + "/segments/0/leagues/" + lid + path,

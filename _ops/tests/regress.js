@@ -113,4 +113,17 @@ setTimeout(() => {
   out("unseed", (() => { const r = P(Object.assign({ action: "deskact", op: "unseed", target: "" }, me)); return { ok: r.ok, all: r.offers > 0 && r.perks > 0 && r.msgs > 0 }; })());
   out("unseed desk", P(Object.assign({ action: "desk" }, me)).seed);
   out("seed mail", m.mail().length - mail0);
+  // 🗓️ Schedule (mod_sched): read, save a swap on the test league (mock maps it to Lower), guards, the log
+  const sr = P(Object.assign({ action: "deskact", op: "sched", league: "test" }, me));
+  out("sched read", { ok: sr.ok, write: sr.write, cur: sr.cur, weeks: sr.weeks.map((w) => w.wk + ":" + w.state).join(" "), teams: sr.teams.length, games: sr.games.length });
+  const swk = sr.weeks.filter((w) => w.state === "open")[0].wk, sgs = sr.games.filter((g) => g.wk === swk), want = sgs.map((g) => ({ id: g.id, home: g.home, away: g.away })), sb = sgs.map((g) => g.id + ":" + g.home + ":" + g.away);
+  const tmp = want[0].away; want[0].away = want[1].away; want[1].away = tmp;
+  out("sched save", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: swk, games: want, base: sb, note: "regress" }, me)));
+  out("sched again", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: swk, games: want, base: sb }, me)));
+  out("sched stale", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: swk + 1, games: [], base: [] }, me)));
+  out("sched live", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: sr.cur, games: [], base: [] }, me)));
+  out("sched upper off", P(Object.assign({ action: "deskact", op: "schedsave", league: "U", week: swk, games: want, base: sb }, me)));
+  out("sched dup team", P(Object.assign({ action: "deskact", op: "schedsave", league: "test", week: swk + 2, games: sr.games.filter((g) => g.wk === swk + 2).map((g, i, a) => ({ id: g.id, home: g.home, away: a[0].home })), base: sr.games.filter((g) => g.wk === swk + 2).map((g) => g.id + ":" + g.home + ":" + g.away) }, me)));
+  out("sched log", P(Object.assign({ action: "deskact", op: "sched", league: "test" }, me)).log.map((l) => [l.week, l.res, l.msg, l.note]));
+  out("sched writes", m.writes().length);
 }, 2200);
