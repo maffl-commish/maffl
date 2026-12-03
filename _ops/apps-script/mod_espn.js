@@ -251,3 +251,24 @@ function ghostWrite_(me, stepId) {
   deskPost_("alert", "👻 Week " + wk + ": sending the Ghost score to ESPN didn't check out (ESPN said " + w.code + ", shows " + (isNaN(now) ? "?" : now.toFixed(2)) + ", par " + par.toFixed(2) + "). Please set it by hand.", "", "GHOSTFAIL");
   return { ok: false, error: "ESPN didn't take it (" + w.code + "). Set it by hand; the desk has the details." };
 }
+
+// ---------------------------------------------------------------- 🗓️ Schedule peek (read-only, public)
+// How ESPN has the postseason set up in each league (test, Upper, Lower): schedule settings + every game from Week 12 on
+// (id, week, playoffTierType, team ids). Read-only; cached 10 min. Feeds the postseason scheduling plan (APP_DESIGN §10h).
+function schedPeek_() {
+  var c = CacheService.getScriptCache(), hit = c.get("schedpeek"); if (hit) return JSON.parse(hit);
+  var out = { ok: true, at: new Date().toISOString(), leagues: {} };
+  [["test", TEST_LEAGUE], ["U", LEAGUES.U], ["L", LEAGUES.L]].forEach(function (x) {
+    try {
+      var d = espn_(x[1], "view=mSettings&view=mMatchupScore&view=mTeam&view=mStatus"), ss = ((d.settings || {}).scheduleSettings) || {};
+      out.leagues[x[0]] = { id: x[1], cur: (d.status || {}).currentMatchupPeriod, final: (d.status || {}).finalScoringPeriod,
+        sched: { reg: ss.matchupPeriodCount, poTeams: ss.playoffTeamCount, poLen: ss.playoffMatchupPeriodLength, seed: ss.playoffSeedingRule,
+          reseed: ss.playoffReseed, consol: ss.playoffHasConsolation, periods: ss.matchupPeriodLength, divs: (ss.divisions || []).length },
+        teams: (d.teams || []).map(function (t) { return [t.id, t.abbrev, t.playoffSeed || 0, t.rankCalculatedFinal || 0]; }),
+        games: (d.schedule || []).filter(function (g) { return g.matchupPeriodId >= 12; }).map(function (g) {
+          return [g.id, g.matchupPeriodId, g.playoffTierType || "NONE", g.away ? g.away.teamId : null, g.home ? g.home.teamId : null, g.winner || ""]; }) };
+    } catch (e) { out.leagues[x[0]] = { id: x[1], error: String(e.message || e).slice(0, 160) }; }
+  });
+  try { c.put("schedpeek", JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
