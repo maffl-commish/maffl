@@ -273,10 +273,10 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["👻", "Ghost score (score adjustment)", "live", "Lower, from each Ghost step"],
   ["🗓️", "Matchups (schedule)", "built", "Test league proven path; Upper/Lower switch on Dec 15"],
   ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
-  ["🤝", "Commish trade (executes at once)", "proven", "Wires to REEL trades next season"],
-  ["➕", "Commish add / drop", "proven", "Add proven; drop next"],
-  ["💰", "FAAB budgets (reset, +$N)", "built", "Captured 12/3; test league on, Upper/Lower after a test-league run"],
-  ["✏️", "Team names", "proven", "Proven on SPL; divisions preseason only"]];
+  ["🤝", "Commish trade (executes at once)", "proven", "Off-season: an approved REEL trade goes to ESPN by itself"],
+  ["➕", "Commish add / drop", "proven", "Only as a To-do when a ruling needs it; otherwise on ESPN"],
+  ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
+  ["✏️", "Team names", "proven", "Do on ESPN; the desk flags a rename it doesn't recognise"]];
 function espnHub_(me) {
   var faab = {}, err = {};
   ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
@@ -293,7 +293,7 @@ function espnHub_(me) {
 // league budget − spent, so "$150 left" = spent −50). Reset sets everyone back to the league budget (spent 0, e.g. the Week 15 reset to $100);
 // add gives one team +$N (Extra FAAB perk). Guards like the schedule: FAAB_WRITE per league; the phone's view must match ESPN; 1-min guard;
 // one write, read back team by team, Events faab_write + desk note.
-var FAAB_WRITE = { test: true, U: false, L: false };
+var FAAB_WRITE = { test: true, U: true, L: true }; // Upper/Lower on 12/4 after the commish ran reset + ±$ on the test league
 function faabSet_(me, b) {
   var k = String(b.league || ""), op = String(b.op2 || ""), lg = k === "test" ? "Test league" : k === "U" ? "Upper" : k === "L" ? "Lower" : "";
   if (!schedLid_(k)) return { ok: false, error: "Pick a league first." };
