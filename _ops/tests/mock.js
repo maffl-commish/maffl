@@ -214,7 +214,7 @@ function espnPayload(L, D, tier, query, T0) {
   // positional rank by season points within the tier
   const byPos = {}; Object.values(T.players).forEach((p) => { (byPos[p.pos] = byPos[p.pos] || []).push(p); });
   Object.values(byPos).forEach((arr) => arr.sort((a, b) => Object.values(b.wk).reduce((x, y) => x + y, 0) - Object.values(a.wk).reduce((x, y) => x + y, 0)).forEach((p, i) => { p.prk = i + 1; }));
-  out.teams = T.teams.map((t) => ({ id: t.id, name: t.team, abbrev: t.team.replace(/[^A-Z]/g, "").slice(0, 4) || "TM", divisionId: t.div, transactionCounter: { acquisitionBudgetSpent: (t.id * 7) % 60 },
+  out.teams = T.teams.map((t) => ({ id: t.id, name: t.team, abbrev: t.team.replace(/[^A-Z]/g, "").slice(0, 4) || "TM", divisionId: t.div, transactionCounter: { acquisitionBudgetSpent: t.spent != null ? t.spent : (t.id * 7) % 60 },
     roster: views.indexOf("mRoster") >= 0 ? { entries: (T.roster[t.id] || []).map((p) => entry(p, 0)) } : undefined }));
   if (views.indexOf("mMatchupScore") >= 0 || views.indexOf("mBoxscore") >= 0) {
     out.schedule = T.games.map((g, i) => {
@@ -319,6 +319,10 @@ function create(opts) {
   function fetchFake(url, o) {
     let m;
     if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0));
+    if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/teams\?scoringPeriodId=0$/.exec(url))) { // 💰 LM FAAB write
+      const T = LG[m[1] === "34467" ? "U" : "L"]; let rows = []; try { rows = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
+      rows.forEach((r) => { const t = T.teams.find((x) => x.id === r.id); if (t) t.spent = r.transactionCounter.acquisitionBudgetSpent; });
+      writes.push({ url, rows }); return resp(200, ""); }
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/schedule$/.exec(url))) { // 🗓️ LM schedule write: new team ids per game id
       const T = LG[m[1] === "34467" ? "U" : "L"]; let rows = []; try { rows = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
       rows.forEach((r) => { const g = T.games[r.id - 1]; if (!g) return; if (r.home) g.h = r.home.teamId; if (r.away) g.a = r.away.teamId; });

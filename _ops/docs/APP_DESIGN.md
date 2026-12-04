@@ -544,6 +544,13 @@ needs: by hand) / locked (started). `planwrite` recomputes on the server, checks
 **Lost 12/2:** the test league's season closed when its regular season was set to 11 weeks (ESPN played out a 2-team final at once); real
 leagues untouched. Lesson: never change Schedule Settings on a live league. Playoff-week edits now get proven live on Dec 15.
 
+**💰 FAAB writes (v0.79, captured 12/3 on test league 1115796811):** LM Tools → Budget Summary → Edit → Save sends
+`POST …/teams?scoringPeriodId=0` with `[{"id":6,"transactionCounter":{"acquisitionBudgetSpent":1}}]` (changed teams only). Budget left =
+league `acquisitionBudget` − spent, so a $150 budget is spent −50. Desk 💰 FAAB budgets: ↺ Reset everyone to the league budget (the Week 15
+reset to $100) and + / − $ per team (Extra FAAB perk); `FAAB_WRITE = { test: true, U: false, L: false }`, read back per team, Events
+`faab_write`. Same `/teams` endpoint as SPL's team rename.
+**Offline draft:** the commish entered the new test league's draft as an ESPN offline draft (the plan for SPL's offline draft too).
+
 **Next:** (1) prove a **playoff-week** edit (commish shortens its regular season to 12 so ESPN seeds the bracket now);
 (2) flip `SCHED_WRITE.U/L`; (3) 🏁 postseason planner: after Week 14 goes final the app computes MAFFL seeds (division winners top 4, Wild
 Cards, credit tiebreak, Relegation Insurance) and drafts the Week 15 slate for both tiers → commish approves → one tap; each Tuesday a series

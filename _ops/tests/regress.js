@@ -132,5 +132,9 @@ setTimeout(() => {
   out("plan L", { ok: pl.ok, seeds: pl.seeds.length, weeks: pl.weeks.map((w) => w.wk + ":" + w.state + ":" + w.games.map((g) => g.label).join("|")) });
   out("planwrite off", P(Object.assign({ action: "deskact", op: "planwrite", tier: "U", week: 15, base: "" }, me)));
   const hub = P(Object.assign({ action: "deskact", op: "espnhub" }, me));
+  const fb = P(Object.assign({ action: "deskact", op: "espnhub" }, me)).faab.test, fbase = {}; fb.teams.forEach((t) => { fbase[t.id] = t.left; });
+  out("faab add", P(Object.assign({ action: "deskact", op: "faab", op2: "add", league: "test", teamId: fb.teams[0].id, amount: 15, base: fbase }, me)));
+  out("faab guard", P(Object.assign({ action: "deskact", op: "faab", op2: "reset", league: "test", base: fbase }, me)));
+  out("faab upper off", P(Object.assign({ action: "deskact", op: "faab", op2: "reset", league: "U", base: {} }, me)));
   out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
 }, 2200);

@@ -275,15 +275,48 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
   ["🤝", "Commish trade (executes at once)", "proven", "Wires to REEL trades next season"],
   ["➕", "Commish add / drop", "proven", "Add proven; drop next"],
-  ["💰", "FAAB budgets (reset, +$N)", "capture", "Needs one capture in Chrome"],
+  ["💰", "FAAB budgets (reset, +$N)", "built", "Captured 12/3; test league on, Upper/Lower after a test-league run"],
   ["✏️", "Team names", "proven", "Proven on SPL; divisions preseason only"]];
 function espnHub_(me) {
   var faab = {}, err = {};
-  ["U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
-      return { owner: t.owner, team: t.team, spent: t.faab.spent, left: L.budget ? L.budget - t.faab.spent : null }; }).sort(function (a, b) { return (b.left || 0) - (a.left || 0); }) }; }
+  ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
+      return { id: t.id, owner: t.owner, team: t.team, spent: t.faab.spent, left: L.budget ? L.budget - t.faab.spent : null }; }).sort(function (a, b) { return (b.left || 0) - (a.left || 0); }) }; }
     catch (e) { err[k] = String(e.message || e).slice(0, 120); } });
-  var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write"; }).slice(-20).reverse().map(function (r) {
+  var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write" || r.type === "faab_write"; }).slice(-20).reverse().map(function (r) {
     var m = {}; try { m = JSON.parse(String(r.meta || "{}")); } catch (e) {}
-    return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
-  return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faab: faab, err: err, log: log };
+    return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : r.type === "faab_write" ? "💰 " + String(r.ref) : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
+  return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faabWrite: FAAB_WRITE, faab: faab, err: err, log: log };
+}
+
+// ================================================================ 💰 FAAB budgets → ESPN (captured 12/3 on the test league: LM Tools → Budget Summary → Save sends
+// POST …/teams?scoringPeriodId=0 [{id, transactionCounter:{acquisitionBudgetSpent}}] for the changed teams; a team's budget left =
+// league budget − spent, so "$150 left" = spent −50). Reset sets everyone back to the league budget (spent 0, e.g. the Week 15 reset to $100);
+// add gives one team +$N (Extra FAAB perk). Guards like the schedule: FAAB_WRITE per league; the phone's view must match ESPN; 1-min guard;
+// one write, read back team by team, Events faab_write + desk note.
+var FAAB_WRITE = { test: true, U: false, L: false };
+function faabSet_(me, b) {
+  var k = String(b.league || ""), op = String(b.op2 || ""), lg = k === "test" ? "Test league" : k === "U" ? "Upper" : k === "L" ? "Lower" : "";
+  if (!schedLid_(k)) return { ok: false, error: "Pick a league first." };
+  if (!FAAB_WRITE[k]) return { ok: false, error: lg + " FAAB writes are off until the test league proves them. Set it on ESPN: League → Budget Summary → Edit." };
+  var c = CacheService.getScriptCache(), gk = "faabw:" + k; if (c.get(gk)) return { ok: false, error: lg + " budgets were just saved. Give it a minute, then refresh." };
+  var L = schedLoad_(k), bud = L.budget; if (!bud) return { ok: false, error: "ESPN shows no FAAB budget for " + lg + "." };
+  var base = b.base || {}, stale = L.teams.some(function (t) { return base[t.id] != null && Number(base[t.id]) !== bud - t.faab.spent; });
+  if (stale) return { ok: false, stale: true, error: "ESPN's budgets changed since you opened them. Refresh and try again." };
+  var want = {}, note = "";
+  if (op === "reset") { L.teams.forEach(function (t) { if (!t.ghost && t.faab.spent !== 0) want[t.id] = 0; }); note = "everyone reset to $" + bud; }
+  else if (op === "add") { var amt = Math.round(Number(b.amount)), t = L.teams.filter(function (x) { return x.id === Number(b.teamId); })[0];
+    if (!t) return { ok: false, error: "Pick a team." }; if (!(amt >= -500 && amt <= 500 && amt !== 0)) return { ok: false, error: "Enter an amount between -$500 and $500." };
+    if (bud - t.faab.spent + amt < 0) return { ok: false, error: "That would leave " + (t.owner || t.team) + " below $0." };
+    want[t.id] = t.faab.spent - amt; note = (amt > 0 ? "+$" : "−$") + Math.abs(amt) + " to " + (t.owner || t.team) + " ($" + (bud - t.faab.spent + amt) + " left)"; }
+  else return { ok: false, error: "Unknown FAAB action." };
+  var ids = Object.keys(want); if (!ids.length) return { ok: true, same: true, msg: "ESPN already has that." };
+  c.put(gk, "1", 60);
+  var rows = ids.map(function (id) { return { id: Number(id), transactionCounter: { acquisitionBudgetSpent: want[id] } }; });
+  var w = espnW_(L.lid, "/teams?scoringPeriodId=0", { faab: true, rows: rows }), match = false;
+  try { var L2 = schedLoad_(k), now = {}; L2.teams.forEach(function (t) { now[t.id] = t.faab.spent; }); match = ids.every(function (id) { return now[id] === want[id]; }); } catch (e) {}
+  var res = w.code === 200 && match ? "done" : w.code === 200 ? "mismatch" : "refused";
+  var msg = w.code === 200 ? (match ? "read back ✓" : "ESPN said OK but shows something else") : "ESPN said " + w.code + ": " + String(w.text || "").slice(0, 120);
+  log_(me.owner, "faab_write", k + " " + op, res, 0, JSON.stringify({ m: msg, n: note, rows: rows }).slice(0, 1500));
+  deskPost_(res === "done" ? "note" : "alert", "💰 " + lg + " FAAB" + (res === "done" ? " on ESPN ✓: " + note : res === "mismatch" ? ": ESPN took it but reads back different. Check League → Budget Summary." : ": ESPN refused (" + w.code + "). Nothing changed."), "", "FAAB");
+  return res === "done" ? { ok: true, msg: note } : { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but reads back different. Check League → Budget Summary." : "ESPN refused (" + w.code + "). Nothing changed. Do it on ESPN: League → Budget Summary → Edit." };
 }

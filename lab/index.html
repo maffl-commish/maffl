@@ -3874,12 +3874,25 @@
   }
   function deskFaabHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
-    return ["U", "L"].map(function (k) { var F = (H.faab || {})[k]; if (!F) return '<p class="meta">' + (k === "U" ? "Upper" : "Lower") + ': ' + esc((H.err || {})[k] || "no data") + '</p>';
-      return '<p class="meta" style="margin:8px 0 4px"><b>' + (k === "U" ? "Upper" : "Lower") + '</b> · $' + F.budget + ' budget</p>' + F.teams.map(function (t) {
-        return '<div class="pog"><span>' + esc(t.owner ? shortOf(t.owner) : t.team) + '</span><small>$' + (t.left == null ? "?" : t.left) + ' left · $' + t.spent + ' spent</small></div>'; }).join(""); }).join("") +
-      '<div class="btns" style="margin-top:8px"><button class="b" disabled>🔒 Reset everyone to $100</button><button class="b" disabled>🔒 +$ to a team</button></div>' +
-      '<p class="meta">The two buttons unlock after one capture in Chrome (LM Tools → Budget Summary, save a team at the same amount while Claude watches).</p>';
+    var NM = { test: "🧪 Test league", U: "Upper", L: "Lower" };
+    return ["U", "L", "test"].map(function (k) { var F = (H.faab || {})[k], on = !!(H.faabWrite || {})[k]; if (!F) return '<p class="meta">' + NM[k] + ': ' + esc((H.err || {})[k] || "no data") + '</p>';
+      return '<p class="meta" style="margin:10px 0 4px"><b>' + NM[k] + '</b> · $' + F.budget + ' budget' + (on ? '' : ' · read-only') + '</p>' + F.teams.map(function (t) {
+        return '<div class="pog" style="flex-direction:row;align-items:center;justify-content:space-between"><span>' + esc(t.owner ? shortOf(t.owner) : t.team) + ' <small style="display:block">$' + (t.left == null ? "?" : t.left) + ' left · $' + t.spent + ' spent</small></span>' +
+          (on ? '<button class="b sm" data-faadd="' + k + ':' + t.id + '">+ / − $</button>' : '') + '</div>'; }).join("") +
+        '<div class="btns" style="margin-top:6px">' + (on ? '<button class="b" data-fareset="' + k + '">↺ Reset everyone to $' + F.budget + '</button>' : '<button class="b" disabled>🔒 Writes switch on after a test-league run</button>') + '</div>'; }).join("");
   }
+  function faabBase(k) { var m = {}; (((HUB.data || {}).faab || {})[k] || { teams: [] }).teams.forEach(function (t) { m[t.id] = t.left; }); return m; }
+  function faabSend(body, done) { busy(1); api("deskact", Object.assign(creds(), body)).then(function (r) { busy(0); toast(r.ok ? (r.same ? "Already right on ESPN" : "💰 On ESPN ✓ " + (r.msg || "")) : (r.error || "Didn't work")); hubLoad(); if (DK.open) loadDeskLog(); })
+    .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }
+  document.addEventListener("click", function (e) {
+    var el; if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-fareset]"))) { var k = el.dataset.fareset, F = HUB.data.faab[k];
+      confirmBox("Reset every " + (k === "test" ? "test league" : k === "U" ? "Upper" : "Lower") + " budget to $" + F.budget + "?", '<p class="p">Every team gets $' + F.budget + ' to spend, whatever they spent so far. MAFFL HQ saves it on ESPN and reads it back.</p>', "Reset on ESPN", false)
+        .then(function (yes) { if (yes) faabSend({ op: "faab", op2: "reset", league: k, base: faabBase(k) }); }); return; }
+    if ((el = e.target.closest("[data-faadd]"))) { var p2 = el.dataset.faadd.split(":"), k2 = p2[0], t = HUB.data.faab[k2].teams.filter(function (x) { return String(x.id) === p2[1]; })[0];
+      confirmBox("Change " + (t.owner ? shortOf(t.owner) : t.team) + "'s FAAB", '<p class="p">$' + t.left + ' left now. Amount to add (use a minus sign to take away):</p><input class="field" id="faamt" type="number" inputmode="numeric" value="10">', "Save on ESPN", false)
+        .then(function (yes) { var amt = Number((document.getElementById("faamt") || {}).value || 0); if (yes && amt) faabSend({ op: "faab", op2: "add", league: k2, teamId: t.id, amount: amt, base: faabBase(k2) }); }); return; }
+  });
   document.addEventListener("toggle", function (e) { var x = e.target; if (!x || x.tagName !== "DETAILS" || !x.open) return;
     if (x.dataset.sec === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
     if ((x.dataset.sec === "faab" || x.dataset.sec === "hub") && !HUB.data && !HUB.loading) hubLoad(); }, true);
