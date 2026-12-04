@@ -173,7 +173,7 @@ function rosters_(tier) {
 // Proves the commish writes captured in Chrome (11/25) also work from Apps Script with the stored espn_s2 / SWID.
 // HARD-LIMITED to the throwaway "Testing MAFFL HQ" league: espnW_ refuses any other league id. Runs ONCE (Script property
 // ESPN_WTEST = tag, set BEFORE any write, so a crash never repeats a write), from the tick. Result: GET ?action=espntest.
-var TEST_LEAGUE = 1722387564, WTEST = "t1";
+var TEST_LEAGUE = 1115796811, WTEST = "t1"; // 12/3: new 6-team test league "My 2026 League" (the old one, 1722387564, closed 12/2)
 function espnW_(lid, path, body) {
   // Real leagues: the 👻 Ghost score adjustment on MAFFL Lower (ghostWrite_) and schedule edits SCHED_WRITE allows (APP_DESIGN §10b, §10h).
   // 🗓️ Schedule edits (mod_sched): a real league only when SCHED_WRITE has it on (test league proves it first).
