@@ -276,7 +276,7 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["🤝", "Commish trade (executes at once)", "proven", "Off-season: an approved REEL trade goes to ESPN by itself"],
   ["➕", "Commish add / drop", "proven", "Only as a To-do when a ruling needs it; otherwise on ESPN"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
-  ["✏️", "Team names", "proven", "Do on ESPN; the desk flags a rename it doesn't recognise"]];
+  ["✏️", "Team names", "proven", "Do on ESPN, then tell Claude (owners are matched by team name)"]];
 function espnHub_(me) {
   var faab = {}, err = {};
   ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
