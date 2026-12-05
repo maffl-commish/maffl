@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · 🩺 Push check (commish: the test alert never arrived, though Apple accepted it): the service worker now records each push it gets (Cache Storage), and desk → 🔔 shows "Last alert reached this phone … and was shown" or "No alert has reached this phone yet". App only. No version bump.
 - 2026-12-05 · REEL · 🔔 **Push alerts to the commish** (backend v0.89 + new `push.yml` / `_ops/scripts/push_send.js`): desk → 🔔 Icon badge → Turn on alerts subscribes your phone; every 15 min the robot counts the desk and, when it goes up, pushes "📥 N on your desk" with the icon number. First tap makes the push keys (workflow, ~1 min; tap again). 🧪 Send a test alert. Keys + subscriptions only in Script properties. Regression: version only. App: no version bump.
 - 2026-12-05 · REEL · 🧪 Test to-do buttons shrunk to a small text line under 🔔 Icon badge ("Add a test to-do · clear tests") (commish: the button was massive). App only. No version bump.
 - 2026-12-05 · REEL · 🧪 **Test to-dos** for trying the 🔔 icon badge (commish): desk → 🔔 Icon badge → ＋ Test to-do adds one to To do (✓ Done removes it; Clear tests empties them). Kept on the phone only (`maffl_lab_testtodo`), never sent to the server, but counted in the desk number and the icon. App only. No version bump.

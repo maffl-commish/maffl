@@ -4059,6 +4059,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var dq = $("dkq"); if (dq) dq.oninput = function () { var at = dq.selectionStart; DK.q = dq.value; drawDesk(); var d2 = $("dkq"); if (d2) { d2.focus(); d2.setSelectionRange(at, at); } };
     var ib = $("dkicon"); if (ib) ib.onclick = deskIconOn;
     var pb = $("dkpush"); if (pb) pb.onclick = pushOn;
+    if ($("dkplast")) pushLastCheck();
     var pt = $("dkptest"); if (pt) pt.onclick = function (e) { e.preventDefault(); pushTest(); };
     var ta = $("dktt"); if (ta) ta.onclick = function (e) { e.preventDefault(); setTestTodos(testTodos() + 1); toast("🧪 Test to-do added"); };
     var tx = $("dkttx"); if (tx) tx.onclick = function (e) { e.preventDefault(); setTestTodos(0); toast("Test to-dos cleared"); };
@@ -4126,8 +4127,14 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         : "Badge on ✓ · the icon shows " + (n || "no number") + ". It updates only when the app opens. Turn on alerts to get the number and an alert while it's closed.",
       denied: "Blocked on this phone. Turn it back on in iPhone Settings → Notifications → MAFFL HQ." }[st] || "";
     return '<div class="dsk"><div class="dkpoll"><span>🔔 Icon badge</span>' + (st === "default" ? '<button class="b sm pri" id="dkicon">Turn on</button>' : st === "granted" && !pushIsOn() ? '<button class="b sm pri" id="dkpush">Turn on alerts</button>' : '') + '</div><div class="meta">' + msg + '</div>' +
+      (st === "granted" && pushIsOn() ? '<div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' : '') +
       '<div class="meta" style="margin-top:6px">🧪 ' + (st === "granted" && pushIsOn() ? '<a href="#" id="dkptest" style="color:inherit">Send a test alert</a> · ' : '') + '<a href="#" id="dktt" style="color:inherit">Add a test to-do</a>' + (testTodos() ? ' · <a href="#" id="dkttx" style="color:inherit">clear tests</a>' : '') + '</div></div>'; }
   // 🔔 Alerts (push, commish 12/5): subscribe this phone; the backend's 15-min robot pushes when the desk count goes up.
+  // 🩺 Last alert this phone's service worker got (it records each push in Cache Storage).
+  var PUSHLAST = "";
+  function pushLastCheck() { if (!window.caches) return; caches.open("maffl-push").then(function (c) { return c.match("last"); }).then(function (r) { return r ? r.json() : null; }).then(function (j) {
+    var t = j ? "🩺 Last alert reached this phone " + new Date(j.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + (j.ok ? " and was shown." : " but didn't show: " + j.err) : "🩺 No alert has reached this phone yet.";
+    if (t !== PUSHLAST) { PUSHLAST = t; var el = $("dkplast"); if (el) el.textContent = t; } }).catch(function () {}); }
   function pushIsOn() { return store("maffl_lab_push") === "on"; }
   function b64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushOn() {

@@ -16,8 +16,12 @@ self.addEventListener("push", function (e) {
     data: { url: d.url || "./index.html" }
   })];
   if (typeof d.badge === "number" && self.navigator.setAppBadge)
-    jobs.push(d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge());
-  e.waitUntil(Promise.all(jobs).catch(function () {}));
+    jobs.push((d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(function () {}));
+  // 🩺 Remember the last push this phone got (desk → 🔔 shows it), so "it never arrived" can be told apart from
+  // "it arrived but iPhone didn't show it" (Focus, notification settings).
+  var rec = function (ok, err) { return caches.open("maffl-push").then(function (c) {
+    return c.put("last", new Response(JSON.stringify({ at: new Date().toISOString(), title: d.title || "", ok: ok, err: err || "" }))); }).catch(function () {}); };
+  e.waitUntil(Promise.all(jobs).then(function () { return rec(true); }, function (x) { return rec(false, String((x && x.message) || x)); }));
 });
 
 self.addEventListener("notificationclick", function (e) {
