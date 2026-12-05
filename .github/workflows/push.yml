@@ -1,0 +1,38 @@
+# 🔔 Push notifications (commish 12/5, _ops/docs/PUSH_PLAN.md). The app backend sends repository_dispatch:
+#   "push"       {to: [owners], title, body, badge, url, tag} → send to those owners' phones
+#   "push-setup" {}                                          → make the VAPID key pair once, store it in the backend
+# Keys and subscriptions live only in the backend's Script properties; this job fetches them with DESK_KEY and never logs them.
+name: Push
+
+on:
+  repository_dispatch:
+    types: [push, push-setup]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: _ops/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install web-push
+        run: cd _ops/scripts && npm init -y >/dev/null && npm i web-push@3 --no-audit --no-fund --silent
+      - name: Send
+        env:
+          DESK_KEY: ${{ secrets.DESK_KEY }}
+          APP_API: https://script.google.com/macros/s/AKfycbx4FPhfh6Gyn8Uh06idINdn-r_0tgXcd7ypwH7NpTA29zCAK-sWhjV8V7qGBJri-6fnvQ/exec
+          EVENT: ${{ github.event.action }}
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+        run: node _ops/scripts/push_send.js

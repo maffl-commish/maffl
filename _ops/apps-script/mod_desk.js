@@ -95,6 +95,7 @@ function deskAct_(me, b) {
   if (b.op === "pulsepick") return pulsePickAct_(me, b);
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
     pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }
+  if (b.op === "pushtest") return pushSend_([me.owner], { title: "🔔 Test push", body: "It works. Your icon shows " + (Number(b.badge) || 0) + ".", badge: b.badge, hash: "#desk", tag: "test" });
   if (b.op === "tick") return REEL_MODE === "desk" ? deskTick_() : tickRun_(); // "Run the robot now" button (doPost already holds the lock)
   if (b.op === "daily") return dailyOnce_("button"); // "Run daily now" (doPost runs this one outside the lock)
   if (b.op === "award" || b.op === "awardall") return awardAct_(b);
@@ -242,6 +243,7 @@ function tick() {
   // In-season daily run, 5 AM + 5 PM ET (daily.js). Outside the lock: it only writes its own tabs, and can take a minute.
   try { r.espntest = espnWriteTest_(); } catch (e) {} // one-shot, test league only (APP_DESIGN §10b)
   try { need_("daily"); if (DAILY.due()) { r.daily = dailyOnce_("tick"); if (REEL_MODE === "desk") deskGhostMail_(); } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
+  try { r.push = pushCheck_(); } catch (e) { r.push = "ERROR " + String(e.message || e).slice(0, 80); } // 🔔 after the daily run, so new Ghost steps count
   return r;
 }
 // ---------------------------------------------------------------- ⏱️ tick jobs
@@ -569,4 +571,82 @@ function seedBuild_(me) {
   var out = { ok: true, offers: offers.length, perks: perks.length, msgs: chat.length, block: block.length, skipped: skipped, wiped: wiped };
   deskPost_("note", "🎭 Seed data built: " + out.offers + " offers, " + out.perks + " perk requests, " + out.msgs + " messages, " + out.block + " trade-block listings" + (skipped.length ? ". Skipped: " + skipped.join(", ") : "") + ".", "", "SEED");
   return out;
+}
+
+// ---------------------------------------------------------------- 🔔 push (commish 12/5, _ops/docs/PUSH_PLAN.md phase 2)
+// The Home-Screen app subscribes (pushkey → pushsub); subscriptions live in Script property PUSH_SUBS {owner: [sub]}.
+// Sending needs VAPID signing + payload encryption, which Apps Script can't do, so the backend sends repository_dispatch
+// "push" {to, title, body, badge, url, tag} and push.yml (Node web-push) fetches keys + subscriptions here (pushcfg, DESK_KEY)
+// and sends. The VAPID key pair is made once by push.yml ("push-setup") and stored here; it is never in the repo or a log.
+// Phase 2 = commish only: the tick pushes when the desk To do count goes up.
+var PUSH_HOSTS_ = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//i;
+function pushSubs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("PUSH_SUBS") || "{}"); } catch (e) { return {}; } }
+function pushSaveSubs_(s) { PropertiesService.getScriptProperties().setProperty("PUSH_SUBS", JSON.stringify(s)); }
+function pushDispatch_(type, payload) {
+  var token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN"); if (!token) return { ok: false, error: "GITHUB_TOKEN Script property is missing" };
+  var r = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + "/dispatches", { method: "post", contentType: "application/json", muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }, payload: JSON.stringify({ event_type: type, client_payload: payload || {} }) });
+  return r.getResponseCode() < 300 ? { ok: true } : { ok: false, error: "GitHub said " + r.getResponseCode() };
+}
+function pushKey_(me) {
+  if (!me.commish) return { ok: false, error: "Push is commish-only for now" };
+  var pub = PropertiesService.getScriptProperties().getProperty("VAPID_PUBLIC"); if (pub) return { ok: true, pub: pub };
+  var c = CacheService.getScriptCache(); if (!c.get("push_setup")) { c.put("push_setup", "1", 600); pushDispatch_("push-setup", {}); }
+  return { ok: false, pending: true, error: "Setting up push. Try again in a minute." };
+}
+function pushSub_(me, b) {
+  if (!me.commish) return { ok: false, error: "Push is commish-only for now" };
+  var s = b.sub || {}, k = s.keys || {}, ep = String(s.endpoint || "");
+  if (!PUSH_HOSTS_.test(ep) || ep.length > 600 || !/^[\w-]{20,200}$/.test(String(k.p256dh || "")) || !/^[\w-]{8,60}$/.test(String(k.auth || ""))) return { ok: false, error: "That subscription doesn't look right" };
+  var all = pushSubs_(), mine = (all[me.owner] || []).filter(function (x) { return x.endpoint !== ep; });
+  mine.unshift({ endpoint: ep, keys: { p256dh: String(k.p256dh), auth: String(k.auth) }, at: new Date().toISOString() });
+  all[me.owner] = mine.slice(0, 3); pushSaveSubs_(all);
+  log_(me.owner, "push", "sub", "on", "", ep.replace(/^https:\/\/([^/]+).*/, "$1"));
+  return { ok: true, phones: all[me.owner].length };
+}
+function pushCfg_(b) {
+  var props = PropertiesService.getScriptProperties(), key = props.getProperty("DESK_KEY");
+  if (!key || String(b.key || "") !== key) return { ok: false, error: "bad key" };
+  if (b.set) { if (props.getProperty("VAPID_PUBLIC")) return { ok: true, kept: true };
+    var pub = String(b.set.pub || ""), priv = String(b.set.priv || "");
+    if (!/^[\w-]{80,100}$/.test(pub) || !/^[\w-]{40,50}$/.test(priv)) return { ok: false, error: "bad keys" };
+    props.setProperty("VAPID_PUBLIC", pub); props.setProperty("VAPID_PRIVATE", priv); deskPost_("note", "🔔 Push is set up. Desk → 🔔 Icon badge → Turn on alerts.", "", "PUSHSETUP"); return { ok: true, set: true }; }
+  if (Array.isArray(b.dead) && b.dead.length) { var all = pushSubs_(), n = 0;
+    Object.keys(all).forEach(function (o) { var k2 = all[o].filter(function (x) { return b.dead.indexOf(x.endpoint) < 0; }); n += all[o].length - k2.length; if (k2.length) all[o] = k2; else delete all[o]; });
+    pushSaveSubs_(all); return { ok: true, removed: n }; }
+  var subs = pushSubs_(), to = Array.isArray(b.to) ? b.to : Object.keys(subs), out = [];
+  to.forEach(function (o) { (subs[o] || []).forEach(function (x) { out.push({ endpoint: x.endpoint, keys: x.keys }); }); });
+  return { ok: true, pub: props.getProperty("VAPID_PUBLIC") || "", priv: props.getProperty("VAPID_PRIVATE") || "", subs: out };
+}
+function pushSend_(owners, msg) {
+  var subs = pushSubs_(); owners = (owners || []).filter(function (o) { return (subs[o] || []).length; });
+  if (!owners.length) return { ok: false, error: "No phone has alerts on yet" };
+  return pushDispatch_("push", { to: owners, title: String(msg.title || "MAFFL HQ").slice(0, 80), body: String(msg.body || "").slice(0, 200),
+    badge: Math.max(0, Math.round(Number(msg.badge) || 0)), url: "./index.html" + (msg.hash || ""), tag: String(msg.tag || "maffl").slice(0, 30) });
+}
+// Server copy of the app's deskTodo() (keep the two in step): perks REQUESTED, trades ACCEPTED, passphrase requests,
+// lockouts, ESPN steps due today or earlier, a failed credit sync, credit awards PENDING, an open headline pick (3 days).
+function deskCount_() {
+  var d = desk_({}), today = etDay_(new Date()), out = [];
+  var tue = function (w) { return new Date(Date.UTC(2026, 8, 15 + 7 * (w - 1))).toISOString().slice(0, 10); };
+  var due = function (p) { return p.when || ((p.perk === "double" || p.perk === "ghost") && p.week ? tue(p.week) : p.perk === "swap" && p.week ? tue(p.week - 1) : etDay_(new Date(p.approved || Date.now()))); };
+  rows_("Perks").forEach(function (r) { if (r.status === "REQUESTED" && !isSeedRow_(r)) out.push("🎟️ Perk to approve"); });
+  if (sheetGet_("Offers")) rows_("Offers").forEach(function (r) { if (r.status === "ACCEPTED" && !isSeedRow_(r)) out.push("🤝 Trade to approve"); });
+  (d.access || []).forEach(function () { out.push("🔑 Passphrase request"); });
+  (d.locked || []).forEach(function () { out.push("🔒 Owner locked out"); });
+  (d.espn || []).forEach(function (p) { if (due(p) <= today) out.push(p.perk === "ghost" ? "👻 Week " + p.week + " Ghost score" : "🏈 Step on ESPN"); });
+  if (d.sync && d.sync.last && d.sync.last.ok === false) out.push("💳 Credit sync failed");
+  (d.awards || []).forEach(function (a) { if (a.status === "PENDING") out.push("🏅 Credit award to issue"); });
+  var p = d.pulse; if (p && p.status === "open" && Date.now() - new Date(p.at).getTime() < 3 * 864e5) out.push("📰 Week " + p.week + " headline pick");
+  return out;
+}
+// Each tick: push the commish when the count goes up (never on the way down: doing a to-do in the app resets the icon).
+function pushCheck_() {
+  var subs = pushSubs_(), cm = owners_().filter(function (o) { return String(o.is_commish) === "Y" && (subs[o.owner] || []).length; }).map(function (o) { return o.owner; });
+  if (!cm.length) return "";
+  var props = PropertiesService.getScriptProperties(), items = deskCount_(), n = items.length, last = Number(props.getProperty("PUSH_LAST")) || 0;
+  props.setProperty("PUSH_LAST", String(n));
+  if (n <= last) return "";
+  var r = pushSend_(cm, { title: "📥 " + n + " on your desk", body: items.slice(0, 3).join(" · ") + (n > 3 ? " · +" + (n - 3) + " more" : ""), badge: n, hash: "#desk", tag: "desk" });
+  return "push " + n + (r.ok ? "" : " ERROR " + r.error);
 }
