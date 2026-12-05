@@ -440,7 +440,8 @@ function fixDo_(me, b) {
   var why = (String(w.text || "").match(/"message"\s*:\s*"([^"]{1,140})/) || [])[1];
   // Past the trade deadline ESPN refuses a trade even from the LM. The desk then offers the rare override: the same players moved as
   // League Manager drops + adds (ESPN's activity shows drops/adds, not a trade, so the commish gives the reason for the log).
-  var dl = act === "trade" && res === "refused" && /deadline/i.test(String(w.text || "") + " " + (why || ""));
+  var tdl = Number((((F.d.settings || {}).tradeSettings) || {}).deadlineDate) || 0;
+  var dl = act === "trade" && res === "refused" && (/deadline/i.test(String(w.text || "") + " " + (why || "")) || (tdl > 0 && Date.now() > tdl));
   return { ok: false, espn: res, deadline: dl, error: res === "mismatch" ? "ESPN took it but reads back different. Check the team on ESPN." : "ESPN refused (" + w.code + ")" + (why ? ": " + why : "") + ". Nothing changed." };
 }
 // deskact op "fixdo" act "tradeover" {team, other, give, get, sig, osig, note (required)}: past-deadline override. Checks every player can be
