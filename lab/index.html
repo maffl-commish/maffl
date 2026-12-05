@@ -4060,6 +4060,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var ib = $("dkicon"); if (ib) ib.onclick = deskIconOn;
     var pb = $("dkpush"); if (pb) pb.onclick = pushOn;
     if ($("dkplast")) pushLastCheck();
+    var pc = $("dkpchk"); if (pc) pc.onclick = function (e) { e.preventDefault(); pushDiag(); };
+    var pr = $("dkpreset"); if (pr) pr.onclick = function (e) { e.preventDefault(); pushReset(); };
     var pt = $("dkptest"); if (pt) pt.onclick = function (e) { e.preventDefault(); pushTest(); };
     var ta = $("dktt"); if (ta) ta.onclick = function (e) { e.preventDefault(); setTestTodos(testTodos() + 1); toast("🧪 Test to-do added"); };
     var tx = $("dkttx"); if (tx) tx.onclick = function (e) { e.preventDefault(); setTestTodos(0); toast("Test to-dos cleared"); };
@@ -4128,6 +4130,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       denied: "Blocked on this phone. Turn it back on in iPhone Settings → Notifications → MAFFL HQ." }[st] || "";
     return '<div class="dsk"><div class="dkpoll"><span>🔔 Icon badge</span>' + (st === "default" ? '<button class="b sm pri" id="dkicon">Turn on</button>' : st === "granted" && !pushIsOn() ? '<button class="b sm pri" id="dkpush">Turn on alerts</button>' : '') + '</div><div class="meta">' + msg + '</div>' +
       (st === "granted" && pushIsOn() ? '<div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' : '') +
+      (st === "granted" ? '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a>' + (pushIsOn() ? ' · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a>' : '') + '</div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' : '') +
       '<div class="meta" style="margin-top:6px">🧪 ' + (st === "granted" && pushIsOn() ? '<a href="#" id="dkptest" style="color:inherit">Send a test alert</a> · ' : '') + '<a href="#" id="dktt" style="color:inherit">Add a test to-do</a>' + (testTodos() ? ' · <a href="#" id="dkttx" style="color:inherit">clear tests</a>' : '') + '</div></div>'; }
   // 🔔 Alerts (push, commish 12/5): subscribe this phone; the backend's 15-min robot pushes when the desk count goes up.
   // 🩺 Last alert this phone's service worker got (it records each push in Cache Storage).
@@ -4135,6 +4138,30 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function pushLastCheck() { if (!window.caches) return; caches.open("maffl-push").then(function (c) { return c.match("last"); }).then(function (r) { return r ? r.json() : null; }).then(function (j) {
     var t = j ? "🩺 Last alert reached this phone " + new Date(j.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) + (j.ok ? " and was shown." : " but didn't show: " + j.err) : "🩺 No alert has reached this phone yet.";
     if (t !== PUSHLAST) { PUSHLAST = t; var el = $("dkplast"); if (el) el.textContent = t; } }).catch(function () {}); }
+  // 🩺 Check this phone (commish 12/5: Apple took the alerts, the phone never ran them). One tap lists each link in the chain.
+  var PUSHDIAG = "";
+  function pushDiag() {
+    var out = [], say = function (x) { out.push(x); PUSHDIAG = out.join("\n"); var el = $("dkpdiag"); if (el) el.textContent = PUSHDIAG; };
+    say((navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "✅" : "❌") + " Opened from the Home Screen icon");
+    say("• Page: " + location.pathname);
+    say((typeof Notification !== "undefined" && Notification.permission === "granted" ? "✅" : "❌") + " Notifications allowed");
+    if (!("serviceWorker" in navigator)) { say("❌ No service worker support"); return; }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { say("❌ No service worker registered"); return; }
+      say("• Worker scope: " + reg.scope.replace(location.origin, ""));
+      say((reg.active ? "✅ Worker running" : "❌ Worker not running") + (reg.waiting ? " (an update is waiting)" : ""));
+      var ver = new Promise(function (ok) { if (!reg.active) return ok("?"); var ch = new MessageChannel(); ch.port1.onmessage = function (e) { ok(e.data); }; reg.active.postMessage("ver", [ch.port2]); setTimeout(function () { ok("old (no version)"); }, 1500); });
+      return ver.then(function (v) { say("• Worker version: " + v); return reg.pushManager ? reg.pushManager.permissionState({ userVisibleOnly: true }) : "none"; }).then(function (ps) {
+        say((ps === "granted" ? "✅" : "❌") + " Push permission: " + ps);
+        return reg.pushManager.getSubscription(); }).then(function (sub) {
+        say(sub ? "✅ Subscribed (" + sub.endpoint.replace(/^https:\/\/([^/]+).*/, "$1") + ")" : "❌ Not subscribed on this phone");
+        return reg.showNotification("🩺 MAFFL HQ local test", { body: "If you see this, the phone can show MAFFL HQ alerts.", tag: "diag" }).then(function () { say("✅ Local test alert sent (did a banner appear?)"); }, function (e) { say("❌ Local alert failed: " + ((e && e.message) || e)); });
+      });
+    }).catch(function (e) { say("❌ " + ((e && e.message) || e)); });
+  }
+  function pushReset() { if (!("serviceWorker" in navigator)) return; busy(1);
+    navigator.serviceWorker.getRegistration().then(function (reg) { return reg && reg.update().catch(function () {}).then(function () { return reg.pushManager.getSubscription(); }); })
+      .then(function (sub) { return sub && sub.unsubscribe(); }).then(function () { busy(0); store("maffl_lab_push", ""); pushOn(); }).catch(function (e) { busy(0); toast(String((e && e.message) || e).slice(0, 90)); }); }
   function pushIsOn() { return store("maffl_lab_push") === "on"; }
   function b64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushOn() {

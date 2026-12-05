@@ -3,6 +3,8 @@
    Phase 1 (now): exists so the installed app can hold notification permission (iOS needs it for the badge).
    Phase 2 (planned, _ops/docs/PUSH_PLAN.md): a push carries {title, body, badge, url}; iOS requires every push
    to show a notification, so this always shows one. */
+var SW_VER = "2026-12-05b";
+self.addEventListener("message", function (e) { if (e.data === "ver" && e.ports && e.ports[0]) e.ports[0].postMessage(SW_VER); });
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
 
