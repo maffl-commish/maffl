@@ -273,7 +273,7 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["👻", "Ghost score (score adjustment)", "live", "Lower, from each Ghost step"],
   ["🗓️", "Matchups (schedule)", "built", "Test league proven path; Upper/Lower switch on Dec 15"],
   ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
-  ["🤝", "Commish trade (executes at once)", "proven", "Off-season: an approved REEL trade goes to ESPN by itself"],
+  ["🤝", "Commish trade (executes at once)", "built", "🛠️ Fix a team → Trade; REEL trades later"],
   ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
   ["✏️", "Team names", "proven", "Do on ESPN, then tell Claude (owners are matched by team name)"]];
@@ -402,6 +402,18 @@ function fixDo_(me, b) {
     if (F.teams.some(function (x) { return x.entries.some(function (e) { return e.playerId === pid; }); })) return { ok: false, error: "That player is already on a roster." };
     tx.type = "FREEAGENT"; tx.items = [{ playerId: pid, type: "ADD", toTeamId: t.id }]; what = "add " + String(b.name || ("player " + pid)).slice(0, 60);
     check = function (r2) { return r2.some(function (x) { return x.pid === pid; }); };
+  } else if (act === "trade") { // 🤝 commish trade: goes through at once (proven 11/25 on the test league: TRADE_PROPOSAL + EXECUTE)
+    var o = F.teams.filter(function (x) { return x.id === Number(b.other); })[0]; if (!o || o.id === t.id) return { ok: false, error: "Pick the other team." };
+    var oros = fixRoster_(F, o.id), oby = {}; oros.forEach(function (r) { oby[r.pid] = r; });
+    if (String(b.osig || "") !== fixSig_(oros)) return { ok: false, stale: true, error: "The other roster changed on ESPN since you opened it. Refresh and try again." };
+    var give = (Array.isArray(b.give) ? b.give : []).map(Number), get = (Array.isArray(b.get) ? b.get : []).map(Number);
+    if (!give.length && !get.length) return { ok: false, error: "Pick at least one player." };
+    if (give.some(function (p) { return !by[p]; }) || get.some(function (p) { return !oby[p]; })) return { ok: false, error: "A player isn't on the roster he's traded from." };
+    var ow = o.owner || o.team;
+    tx.type = "TRADE_PROPOSAL"; tx.memberId = "SWID"; tx.expirationDate = null; tx.comment = "MAFFL HQ commish" + (note ? ": " + note : "");
+    tx.items = give.map(function (p) { return { playerId: p, type: "TRADE", fromTeamId: t.id, toTeamId: o.id }; }).concat(get.map(function (p) { return { playerId: p, type: "TRADE", fromTeamId: o.id, toTeamId: t.id }; }));
+    what = "trade with " + ow + ": " + (give.map(function (p) { return by[p].name; }).join(", ") || "nothing") + " ⇄ " + (get.map(function (p) { return oby[p].name; }).join(", ") || "nothing");
+    check = function (r2) { var mine = {}; r2.forEach(function (x) { mine[x.pid] = 1; }); return get.every(function (p) { return mine[p]; }) && give.every(function (p) { return !mine[p]; }); };
   } else return { ok: false, error: "Unknown move." };
   var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + t.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." };
   c.put(gk, "1", 8); // before the write: a double tap never sends twice

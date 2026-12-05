@@ -186,7 +186,7 @@ function espnW_(lid, path, body) {
   if (body && (body.ghost === true || body.sched === true || body.faab === true || body.roster === true)) body = body.rows;
   var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
   if (!s2 || !swid) throw new Error("SETUP: no ESPN cookies");
-  if (body && body.memberId === "SWID") body.memberId = swid; // LM roster moves carry the acting member (the commish)
+  if (body && body.memberId === "SWID") body.memberId = swid.charAt(0) === "{" ? swid : "{" + swid + "}"; // LM roster moves carry the acting member (the commish)
   var r = UrlFetchApp.fetch("https://lm-api-writes.fantasy.espn.com/apis/v3/games/ffl/seasons/" + SEASON + "/segments/0/leagues/" + lid + path,
     { method: "post", contentType: "application/json", payload: JSON.stringify(body), headers: { Cookie: "espn_s2=" + s2 + "; SWID=" + swid }, muteHttpExceptions: true });
   return { code: r.getResponseCode(), text: String(r.getContentText()).slice(0, 300) };

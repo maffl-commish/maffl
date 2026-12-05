@@ -322,7 +322,9 @@ function create(opts) {
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/transactions\/$/.exec(url))) { // 🛠️ LM roster move (lineup / drop; add has no FA pool here)
       const T = LG[m[1] === "34467" ? "U" : "L"]; let tx = {}; try { tx = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
       const list = T.roster[tx.teamId] || [];
-      (tx.items || []).forEach((it) => { const i = list.findIndex((p) => p.id === it.playerId); if (i < 0) return;
+      (tx.items || []).filter((it) => it.type === "TRADE").forEach((it) => { const fl = T.roster[it.fromTeamId] || [], i = fl.findIndex((p) => p.id === it.playerId); if (i < 0) return;
+        const p = fl.splice(i, 1)[0]; p.slot = 20; (T.roster[it.toTeamId] = T.roster[it.toTeamId] || []).push(p); });
+      (tx.items || []).forEach((it) => { const i = list.findIndex((p) => p.id === it.playerId); if (i < 0 || it.type === "TRADE") return;
         if (it.type === "LINEUP") list[i].slot = it.toLineupSlotId; if (it.type === "DROP") list.splice(i, 1); });
       writes.push({ url, rows: tx }); return resp(200, "");
     }

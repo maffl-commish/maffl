@@ -145,5 +145,7 @@ setTimeout(() => {
   out("fix stale", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx.sp, act: "drop", pid: fbn.pid, sig: fx.sig }, me)));
   const fx2 = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: ftm }, me)), fqb = fx2.roster.filter((r) => r.elig.indexOf(0) < 0 && r.slot === 20)[0];
   out("fix elig", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx2.sp, act: "move", items: [{ pid: fqb.pid, to: 0 }], sig: fx2.sig }, me)));
+  const ft = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[3].id }, me)), fm = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[2].id }, me));
+  out("fix trade", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: fx0.teams[2].id, sp: fm.sp, act: "trade", other: fx0.teams[3].id, give: [fm.roster[fm.roster.length - 1].pid], get: [ft.roster[ft.roster.length - 1].pid], sig: fm.sig, osig: ft.sig, note: "regress" }, me)));
   out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
 }, 2200);

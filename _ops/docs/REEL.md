@@ -121,7 +121,7 @@ Lab: `lab/index.html` (hidden, noindex). Backend: Apps Script loader `Code.gs` +
 - Perk ESPN to-do list for the commish (until ESPN writes exist).
 - Robot writes weekly-high credit + season awards to the ledger.
 - Nightly reconciliation; email only on mismatch.
-- 🛠️ Fix a team on the desk (§10h, v0.82): LM lineup move (locked week too), add, drop for rulings; all leagues.
+- 🛠️ Fix a team on the desk (§10h, v0.82–0.83): LM lineup move (locked week too), add, drop, 🤝 commish trade; all leagues.
 - 🏁 Postseason plan + 🏈 ESPN controls hub on the desk (§10h, v0.77). 💰 FAAB writes captured 12/3 and built (v0.79): reset everyone / ± $ per team; on for all leagues 12/4. Decided 12/4: no general ESPN control panel; commish trade/add-drop only where the app knows the move (REEL trades off-season, ruling To-dos); team names stay on ESPN.
 - 🗓️ Schedule from the desk (APP_DESIGN §10h, backend v0.76): week editor → ESPN, test league only; next: prove a playoff-week edit, switch on Upper/Lower, then the 🏁 postseason planner (seeds → Week 15 slate → one tap; series tracker each Tuesday).
 - ESPN writes experiment (§10b): exp. 1 ✅ in Chrome (11/25); exp. 2 = same calls from Apps Script, test league only (backend v0.73). 👻 Send to ESPN on the desk for Lower Ghost steps (v0.74, first live: Week 12). Then approved trades.
