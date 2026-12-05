@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · 📥 Desk re-order (commish): To do is first; the 🏈 Do on ESPN / 📰 Headline pick count tiles are gone (To do already lists both); new "Desk" group holds 🤖 Robots + 🔔 Alerts + icon badge, then ESPN, then Log. Desk mode only. App only. No version bump.
 - 2026-12-05 · REEL · 🔔 Desk: once alerts are on, the badge/alerts row folds into one closed accordion "🔔 Alerts + icon badge · On" (commish: the testing section was too big); status, 🩺 check/reset and 🧪 tests live inside. Not yet on = the card with its Turn on button, as before. App only. No version bump.
 - 2026-12-05 · REEL · ✅ Push verified on the commish's iPhone (test alert + icon number). Lesson: an iPhone Focus (Personal) silences alerts from apps it doesn't allow, so they land quietly in Notification Center. Docs only.
 - 2026-12-05 · REEL · 🩺 **Check this phone** + **Reset alerts** under desk → 🔔 (commish: Apple accepted every alert, the phone never ran one): lists Home-Screen mode, page, permission, worker scope/version, push permission, subscription, then fires a local test alert; Reset re-subscribes. Service worker gets a version (`SW_VER`). App only. No version bump.

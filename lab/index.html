@@ -3687,6 +3687,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
       '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + '.</p></details></div>';
   }
+  // Desk mode (commish 12/5): To do sits on top and is the only "what's waiting" list (the count tiles repeated it);
+  // the robots + 🔔 alerts rows sit together under "Desk".
+  function deskRobotsLite(d) { var h = deskTilesLite(d); return h.slice(h.indexOf('<div class="dsk acc"><details data-sec="robots">')); }
   function deskTiles(d) {
     var oc = d.offers || {}, crew = (d.beta && d.beta.crew) || [], fb = fbRecent(d) != null ? fbRecent(d) : crew.reduce(function (n, c) { return n + (Number(c.fb) || 0); }, 0);
     var N = [["review", "⏳", deskReview().length, "Trades to approve", 1], ["perks", "🎟️", deskOpenPerks().length, "Perks to approve", 1], ["espn", "🏈", espnNow().length, "Do on ESPN", 1],
@@ -4041,10 +4044,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var todo = deskTodoHTML(d) + awardsPanel(d, "todo");
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
-    if (DESKMODE) { b.innerHTML = deskTilesLite(d) + '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
+    if (DESKMODE) { b.innerHTML = '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
+      '<div class="dkh"><h3>Desk</h3><small>Robots + alerts</small></div>' + deskRobotsLite(d) + deskIconHTML() +
       '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
       acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
-      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
+      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
