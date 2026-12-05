@@ -324,8 +324,10 @@ function create(opts) {
       const list = T.roster[tx.teamId] || [];
       (tx.items || []).filter((it) => it.type === "TRADE").forEach((it) => { const fl = T.roster[it.fromTeamId] || [], i = fl.findIndex((p) => p.id === it.playerId); if (i < 0) return;
         const p = fl.splice(i, 1)[0]; p.slot = 20; (T.roster[it.toTeamId] = T.roster[it.toTeamId] || []).push(p); });
+      T.fa = T.fa || {};
+      (tx.items || []).filter((it) => it.type === "ADD" && T.fa[it.playerId]).forEach((it) => { const p = T.fa[it.playerId]; delete T.fa[it.playerId]; p.slot = 20; (T.roster[it.toTeamId] = T.roster[it.toTeamId] || []).push(p); });
       (tx.items || []).forEach((it) => { const i = list.findIndex((p) => p.id === it.playerId); if (i < 0 || it.type === "TRADE") return;
-        if (it.type === "LINEUP") list[i].slot = it.toLineupSlotId; if (it.type === "DROP") list.splice(i, 1); });
+        if (it.type === "LINEUP") list[i].slot = it.toLineupSlotId; if (it.type === "DROP") T.fa[it.playerId] = list.splice(i, 1)[0]; });
       writes.push({ url, rows: tx }); return resp(200, "");
     }
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/teams$/.exec(url))) { // ✏️ LM team rename (abbrev only here; a name change would unlink owners)

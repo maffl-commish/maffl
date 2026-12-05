@@ -147,6 +147,12 @@ setTimeout(() => {
   out("fix elig", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx2.sp, act: "move", items: [{ pid: fqb.pid, to: 0 }], sig: fx2.sig }, me)));
   const ft = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[3].id }, me)), fm = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[2].id }, me));
   out("fix trade", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: fx0.teams[2].id, sp: fm.sp, act: "trade", other: fx0.teams[3].id, give: [fm.roster[fm.roster.length - 1].pid], get: [ft.roster[ft.roster.length - 1].pid], sig: fm.sig, osig: ft.sig, note: "regress" }, me)));
+  const fo1 = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[5].id }, me)), fo2 = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[6].id }, me));
+  const fover = { action: "deskact", op: "fixdo", act: "tradeover", league: "U", team: fx0.teams[5].id, other: fx0.teams[6].id, sp: fo1.sp, give: [fo1.roster[fo1.roster.length - 1].pid], get: [fo2.roster[fo2.roster.length - 1].pid], sig: fo1.sig, osig: fo2.sig };
+  out("fix override no reason", P(Object.assign({}, fover, me)));
+  out("fix override", P(Object.assign({}, fover, { note: "regress: past the deadline" }, me)));
+  const fo3 = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[6].id }, me));
+  out("fix override moved", fo3.roster.some((r) => r.pid === fover.give[0]));
   out("fix rename", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: fx0.teams[4].id, act: "rename", abbrev: "ZZ", sig: P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[4].id }, me)).sig }, me)));
   out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
 }, 2200);

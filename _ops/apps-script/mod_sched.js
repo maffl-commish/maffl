@@ -12,7 +12,7 @@
  * and is refused if ESPN changed since; one save per league-week per minute (set before the write); no retries (a 400/409 = refused,
  * nothing changed, so the second body shape below is not a retry of a write that landed).
  */
-var SCHED_WRITE = { test: true, U: false, L: false }; // real leagues: flip after the test league proves playoff-week edits (APP_DESIGN §10h)
+var SCHED_WRITE = { test: true, U: true, L: true }; // Upper/Lower on 12/5 after the commish swapped test-league Week 14 from the desk // real leagues: flip after the test league proves playoff-week edits (APP_DESIGN §10h)
 var SCHED_SHAPES = ["min", "full"]; // min: {id, home, away} · full: + matchupPeriodId + playoffTierType
 
 function schedLid_(k) { return k === "test" ? TEST_LEAGUE : k === "U" ? LEAGUES.U : k === "L" ? LEAGUES.L : null; }
@@ -271,8 +271,8 @@ function planWrite_(me, b) {
 // ================================================================ 🏈 ESPN controls hub (desk): FAAB read-out + every ESPN write MAFFL HQ made.
 var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); status: live · built · proven · capture
   ["👻", "Ghost score (score adjustment)", "live", "Lower, from each Ghost step"],
-  ["🗓️", "Matchups (schedule)", "built", "Test league proven path; Upper/Lower switch on Dec 15"],
-  ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
+  ["🗓️", "Matchups (schedule)", "live", "All leagues (test-league Week 14 swap 12/5)"],
+  ["🏁", "Postseason plan → ESPN", "built", "Goes green Dec 15 with the first Set Week 15"],
   ["🤝", "Commish trade (executes at once)", "built", "🛠️ Fix a team → Trade; REEL trades later"],
   ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
@@ -438,5 +438,37 @@ function fixDo_(me, b) {
   deskPost_(res === "done" ? "note" : "alert", "🛠️ " + lg + " · " + who + " · Week " + F.sp + ": " + what + (res === "done" ? " ✓" : res === "mismatch" ? " (ESPN reads back different, check it)" : " (ESPN refused, nothing changed)") + (note ? " · " + note : ""), "", "FIX");
   if (res === "done") return { ok: true, msg: what };
   var why = (String(w.text || "").match(/"message"\s*:\s*"([^"]{1,140})/) || [])[1];
-  return { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but reads back different. Check the team on ESPN." : "ESPN refused (" + w.code + ")" + (why ? ": " + why : "") + ". Nothing changed." };
+  // Past the trade deadline ESPN refuses a trade even from the LM. The desk then offers the rare override: the same players moved as
+  // League Manager drops + adds (ESPN's activity shows drops/adds, not a trade, so the commish gives the reason for the log).
+  var dl = act === "trade" && res === "refused" && /deadline/i.test(String(w.text || "") + " " + (why || ""));
+  return { ok: false, espn: res, deadline: dl, error: res === "mismatch" ? "ESPN took it but reads back different. Check the team on ESPN." : "ESPN refused (" + w.code + ")" + (why ? ": " + why : "") + ". Nothing changed." };
+}
+// deskact op "fixdo" act "tradeover" {team, other, give, get, sig, osig, note (required)}: past-deadline override. Checks every player can be
+// dropped (game not started) first, then: drop each from his team, add each to the other (LM moves, no waivers). Stops at the first refusal
+// and says exactly what is done and what isn't.
+function fixTradeOver_(me, b) {
+  var k = String(b.league || ""), lg = k === "test" ? "Test league" : k === "U" ? "Upper" : "Lower", note = String(b.note || "").slice(0, 200).trim();
+  if (!ROSTER_WRITE[k]) return { ok: false, error: "Roster moves are off for " + lg + "." };
+  if (!note) return { ok: false, error: "Give the reason: ESPN will show drops and adds, not a trade, so the log has to say why." };
+  var F = fixLoad_(k, Number(b.sp) || 0), A = F.teams.filter(function (x) { return x.id === Number(b.team); })[0], O = F.teams.filter(function (x) { return x.id === Number(b.other); })[0];
+  if (!A || !O || A.id === O.id) return { ok: false, error: "Pick both teams." };
+  var ra = fixRoster_(F, A.id), ro = fixRoster_(F, O.id);
+  if (String(b.sig || "") !== fixSig_(ra) || String(b.osig || "") !== fixSig_(ro)) return { ok: false, stale: true, error: "A roster changed on ESPN since you opened it. Refresh and try again." };
+  var ba = {}, bo = {}; ra.forEach(function (r) { ba[r.pid] = r; }); ro.forEach(function (r) { bo[r.pid] = r; });
+  var give = (b.give || []).map(Number), get = (b.get || []).map(Number);
+  if (give.some(function (p) { return !ba[p]; }) || get.some(function (p) { return !bo[p]; })) return { ok: false, error: "A player isn't on the roster he's moving from." };
+  var locked = give.map(function (p) { return ba[p]; }).concat(get.map(function (p) { return bo[p]; })).filter(function (r) { return r.rlocked; });
+  if (locked.length) return { ok: false, error: "ESPN won't drop " + locked.map(function (r) { return r.name; }).join(", ") + " until his game is over this week. Try again after." };
+  var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + A.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." }; c.put(gk, "1", 30);
+  var base = { isLeagueManager: true, scoringPeriodId: F.sp, executionType: "EXECUTE", isActingAsTeamOwner: false, skipTransactionCounters: false };
+  var steps = [], fail = "";
+  var run = function (label, tx) { if (fail) return; var w = espnW_(F.lid, "/transactions/", { roster: true, rows: Object.assign({}, base, tx) }); if (w.code === 200) steps.push(label); else fail = label + " (ESPN " + w.code + ")"; };
+  give.forEach(function (p) { run("drop " + ba[p].name, { teamId: A.id, type: "ROSTER", memberId: "SWID", items: [{ playerId: p, type: "DROP", fromTeamId: A.id }] }); });
+  get.forEach(function (p) { run("drop " + bo[p].name, { teamId: O.id, type: "ROSTER", memberId: "SWID", items: [{ playerId: p, type: "DROP", fromTeamId: O.id }] }); });
+  give.forEach(function (p) { run("add " + ba[p].name + " to " + (O.owner || O.team), { teamId: O.id, type: "FREEAGENT", items: [{ playerId: p, type: "ADD", toTeamId: O.id }] }); });
+  get.forEach(function (p) { run("add " + bo[p].name + " to " + (A.owner || A.team), { teamId: A.id, type: "FREEAGENT", items: [{ playerId: p, type: "ADD", toTeamId: A.id }] }); });
+  var what = "deadline override (drops + adds) " + (A.owner || A.team) + " ⇄ " + (O.owner || O.team) + ": " + steps.join(", ");
+  log_(me.owner, "roster_write", k + " " + what, fail ? "partial" : "done", F.sp, JSON.stringify({ m: fail ? "stopped at " + fail : "all steps ✓", n: note }).slice(0, 1500));
+  deskPost_("alert", "🛠️ " + lg + " · " + what + (fail ? " · ⚠️ STOPPED at " + fail + ": finish it on ESPN (LM Tools → Roster Moves)" : " ✓") + " · " + note, "", "FIX");
+  return fail ? { ok: false, partial: true, error: "Stopped at " + fail + ". Done so far: " + (steps.join(", ") || "nothing") + ". Finish the rest on ESPN: LM Tools → Roster Moves." } : { ok: true, msg: "moved as drops + adds" };
 }

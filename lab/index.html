@@ -3952,7 +3952,17 @@
     if ($("creason")) $("creason").placeholder = "Why (for the log, optional)";
     cb.then(function (why) { if (!why) return; busy(1);
       api("deskact", Object.assign(creds(), body, { op: "fixdo", league: FX.lg, team: FX.team[FX.lg], sp: FX.ros.sp, sig: FX.ros.sig, note: why === true ? "" : why })).then(function (r) { busy(0);
+        if (!r.ok && r.deadline && body.act === "trade") { fxOverride(body); return; }
         toast(r.ok ? "🛠️ On ESPN ✓ " + (r.msg || "") : (r.error || "Didn't work")); FX.pick = null; FX.found = null; if (r.ok) FX.tr = null; fxLoad(true); if (DK.open) loadDeskLog(); })
+        .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); }
+  // Past the trade deadline: the rare override moves the same players as LM drops + adds. ESPN's activity shows drops/adds, not a trade,
+  // so a reason is required (it goes to the write log and the desk note).
+  function fxOverride(body) {
+    var cb = confirmBox("Past the trade deadline", '<p class="p">ESPN won\'t process a trade after the deadline, even from the League Manager.</p><p class="p">Rare exception: move the same players as <b>League Manager drops + adds</b>. ESPN\'s Recent Activity will show them as drops and adds, <b>not a trade</b>. Dropped players skip waivers and go straight to the other team.</p>', "Move them anyway", true, true);
+    if ($("creason")) $("creason").placeholder = "Why (required: ESPN won't call it a trade)";
+    cb.then(function (why) { if (!why) return; if (why === true || !String(why).trim()) { toast("Give the reason first"); return; } busy(1);
+      api("deskact", Object.assign(creds(), body, { op: "fixdo", act: "tradeover", league: FX.lg, team: FX.team[FX.lg], sp: FX.ros.sp, sig: FX.ros.sig, note: why })).then(function (r) { busy(0);
+        toast(r.ok ? "🛠️ Moved on ESPN ✓ (drops + adds)" : (r.error || "Didn't work")); if (r.ok) FX.tr = null; fxLoad(true); if (DK.open) loadDeskLog(); })
         .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); }
   document.addEventListener("toggle", function (e) { var x = e.target; if (x && x.tagName === "DETAILS" && x.dataset.sec === "fix" && x.open && !FX.base[FX.lg] && !FX.loading) fxLoad(false); }, true);
   document.addEventListener("change", function (e) { var t = e.target; if (!t) return;
