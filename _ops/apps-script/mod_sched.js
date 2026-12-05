@@ -279,8 +279,8 @@ function planWrite_(me, b) {
 var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); status: live · built · proven · capture
   ["👻", "Ghost score (score adjustment)", "live", "Lower, from each Ghost step"],
   ["🗓️", "Matchups (schedule)", "live", "All leagues (test-league Week 14 swap 12/5)"],
-  ["🏁", "Postseason plan → ESPN", "built", "Goes green Dec 15 with the first Set Week 15"],
-  ["🤝", "Commish trade (executes at once)", "built", "🛠️ Fix a team → Trade; REEL trades later"],
+  ["🏁", "Postseason plan → ESPN", "live", "Same schedule write; first playoff-week use Dec 15 (by hand if ESPN refuses bracket games)"],
+  ["🤝", "Commish trade (executes at once)", "live", "Fix ESPN → Trade (test-league trade 12/5); past the deadline: drops + adds"],
   ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
   ["✏️", "Team names", "parked", "Captured 12/5; owners rename on ESPN (backend can, no desk button)"]];
