@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-02 by Claude (chat), headline pick clears off the desk once done
+**Last updated:** 2026-12-05 by Claude (chat), 🔔 icon badge + push plan
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · 🔔 **Icon badge** (commish: a number on the Home-Screen tile): desk → 🔔 Icon badge → Turn on → Allow puts the desk To do count on the MAFFL HQ icon (updates while the app is open). New `lab/sw.js` (no fetch handler, so no caching; push handler ready) + `lab/manifest.json`. Plan for push (commish first, then owners): `_ops/docs/PUSH_PLAN.md`. App only. No version bump (app has no pill).
 - 2026-12-05 · REEL · Removed the ✏️ Rename section from 🛠️ Fix a team (commish: rare, owners rename on ESPN). The backend can still do it (backend v0.87, capability list says so).
 - 2026-12-05 · REEL · 🗓️ Matchup writes **on for Upper and Lower** (backend v0.85) after the test-league Week 14 swap from the desk; 🏁 Postseason plan's Set Week N button now works (first real use Dec 15). Past-deadline trade override: when ESPN refuses a trade for the deadline, the desk offers LM drops + adds with a required reason (ESPN shows drops/adds, not a trade). Rule: ESPN's Recent Activity must match what happened (APP_DESIGN §10h). Regression +3.
 - 2026-12-05 · REEL · ✏️ **Rename** in 🛠️ Fix a team (backend v0.84): captured ESPN's team rename on the test league (`POST /teams`, name/abbrev), then built it (read back + log; a real-league rename alerts that the Owners tab needs the new name). Test-league Week 14 schedule swap landed on ESPN 12/5. Regression +1.

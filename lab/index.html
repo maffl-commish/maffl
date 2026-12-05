@@ -9,6 +9,7 @@
 <title>MAFFL HQ</title>
 <link rel="icon" href="../maffl-logo-180.png">
 <link rel="apple-touch-icon" href="../maffl-logo-180.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -926,6 +927,10 @@
 <div class="dk" id="desk"><div class="dkhead"><div><div class="ct">Commish desk</div><small id="dkupd"></small></div><button class="cb" id="dkref" aria-label="Refresh">↻</button><button class="cb dkx" id="dkclose" aria-label="Close">✕</button></div><div class="dkbody" id="dkbody"></div></div>
 <div class="fbnudge" id="fbnudge" role="dialog" aria-live="polite"></div>
 
+<script>/* 🔔 Service worker (commish 12/5): lets the Home-Screen app hold notification permission for the icon badge
+   and, later, push. No fetch handler, so it never caches pages. */
+if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+</script>
 <script>/* 📥 Desk fast start (commish 11/24: the desk took a while behind the reel). In desk-only mode this runs before the
    league data scripts: it asks the server for the summary + desk at once and paints this phone's last desk right away. */
 (function () { try {
@@ -4030,19 +4035,20 @@
     if (DESKMODE) { b.innerHTML = deskTilesLite(d) + '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
       acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
-      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
+      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
       '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
       acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Go-live</h3><small>Beta + launch tools</small></div>' + deskFeedbackHTML(d) + betaPanel(d) + deskTourHTML() + (STAGE === "live" || ((d.sync || {}).mode === "live") ? '' : deskSeedHTML(d)) + // seed tools vanish at go-live (review B3)
-      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
+      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
     var scOn = b.querySelector(".scwk .chip2.on"); if (scOn) scOn.parentNode.scrollLeft = scOn.offsetLeft - 60; // 🗓️ keep the picked week in view
     var dq = $("dkq"); if (dq) dq.oninput = function () { var at = dq.selectionStart; DK.q = dq.value; drawDesk(); var d2 = $("dkq"); if (d2) { d2.focus(); d2.setSelectionRange(at, at); } };
+    var ib = $("dkicon"); if (ib) ib.onclick = deskIconOn;
     var mo = $("dkmore"); if (mo) mo.onclick = function () { DK.days = (DK.days || 2) + 7; drawDesk(); };
     if (DESKMODE && DESK && DK.log) try { var hh = b.innerHTML; if (hh.length < 300000) localStorage.setItem("maffl_lab_deskhtml", hh); } catch (e) {}
   }
@@ -4091,7 +4097,22 @@
   }
   function closeDesk() { DK.open = false; $("desk").classList.remove("on"); document.body.style.overflow = ""; deskBadge(); }
   function deskBadge() { var b = $("dkbtn"); if (!b) return; var on = !!(ME && ME.commish); b.classList.toggle("on", on); document.body.classList.toggle("commish", on);
-    var n = on ? deskTodo() : 0; $("dkn").textContent = n || ""; $("dkn").style.display = n ? "" : "none"; }
+    var n = on ? deskTodo() : 0; $("dkn").textContent = n || ""; $("dkn").style.display = n ? "" : "none"; iconBadge(on, n); }
+  // 🔔 Number on the Home-Screen icon (commish 12/5): the desk to-do count, set whenever the desk count changes.
+  // iOS shows it only in the Home-Screen app and only after notifications are allowed (desk → 🔔 Icon badge).
+  // It updates while the app is open; push (phase 2, _ops/docs/PUSH_PLAN.md) will update it while closed.
+  function iconCan() { return "setAppBadge" in navigator && typeof Notification !== "undefined"; }
+  function iconBadge(on, n) { if (!iconCan() || Notification.permission !== "granted") return;
+    try { (on && n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) {} }
+  function deskIconHTML() {
+    var st = !iconCan() ? "na" : Notification.permission, n = deskTodo(), msg = {
+      na: "Open MAFFL HQ from its Home Screen icon to turn this on (iPhone: Share → Add to Home Screen).",
+      "default": "Shows the desk to-do count on the MAFFL HQ icon. Tap Turn on, then Allow.",
+      granted: "On ✓ · the icon shows " + (n || "no number") + " right now. It updates when the app opens; alerts while it's closed come later.",
+      denied: "Blocked on this phone. Turn it back on in iPhone Settings → Notifications → MAFFL HQ." }[st] || "";
+    return '<div class="dsk"><div class="dkpoll"><span>🔔 Icon badge</span>' + (st === "default" ? '<button class="b sm pri" id="dkicon">Turn on</button>' : '') + '</div><div class="meta">' + msg + '</div></div>'; }
+  function deskIconOn() { if (!iconCan()) return; Notification.requestPermission().then(function (p) {
+      toast(p === "granted" ? "🔔 Icon badge on" : "Not turned on"); deskBadge(); drawDesk(); }).catch(function () {}); }
   document.addEventListener("click", function (e) {
     var el;
     if ((el = e.target.closest("[data-desk-open]"))) { e.preventDefault(); openDesk(); return; }

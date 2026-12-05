@@ -12,6 +12,7 @@ VERSION: 0.26 (2026-11-09, chat) · Owner: commissioner (Mike) · Status: **prot
 
 ## 0. Journal (newest on top; one line per decision, dated)
 
+- 2026-12-05 · **🔔 Icon badge now, push next** (commish: a number on the Home-Screen icon, maybe push): reverses §4b's "no web push" for the Home-Screen app (texts stay out). Phase 1 shipped: the desk To do count on the icon (desk → 🔔 Icon badge). Phase 2: push to the commish via a GitHub Action sender. Phase 3: owners at the REEL launch. Plan: `_ops/docs/PUSH_PLAN.md`.
 - 2026-11-12 · **Beta feedback → trades leave ESPN for owners** (direction, not built). Joe (by text, not in the app): REEL still sends you to ESPN for everything, so it adds a layer; he loves the 💬 Text / ✉️ Email buttons on trade offers ("a sweet reason to use the tool"). Charlie (🧪): fine to try credits, but start small and prove the community uses them before adding more. Commish direction: (1) owners negotiate, accept and finish trades entirely in REEL; the ESPN player move becomes a commish "Do on ESPN" step after approval (like the Ghost score), and the 15-min tick's moved-on-ESPN check confirms it (today owners re-propose the trade on ESPN themselves; the reminder goes to their DM); (2) automate that ESPN step later: capture the commish trade request ESPN's own site sends (Claude in Chrome, network log) and replay it from Apps Script (§10b), or drive ESPN's site in Chrome as a fallback; manual until proven; (3) no new credit-spending options this off-season: nobody has spent a credit yet. Beta testers are hard to get time from; the beta is light.
 - 2026-11-09 · **@handles + @ Mentions** (commish): owners get @handles (registry short name by default; editable in Settings; unique, 2–20 letters/digits). Chat reads @handles in the text, cards and the Board show them tappable, and the @ Mentions tab returns to Chat (it was removed 11/3 as "too much"; now that cards tag people it earns its place). Backend v0.50.
 - 2026-11-09 · **REEL card system v2.1** (commish: "world class organization"; "proceed with build"): REEL_SERIES.md v2.1 is the card catalog (28 series, drop slots, anatomy, rules). Built: drop timing per series, newest drop first; Coach + High score → 🏅 Week awards; one quiz a week, never a fact another card shows; no "you" headlines on shared cards; 📣 Commish alerts and 💳 perk news go in the reel and chat; no Sunday Game day card for now.
@@ -200,7 +201,7 @@ More → Settings (writes need the PIN, like everything else).
    default, sent with every desk alert); All on / All off; Settings takes up to 2 emails. Sender = the Apps Script
    (MailApp, from the commish's Gmail) on the matching write; not Claude, not GitHub. Push/SMS parked.
 
-**Not doing:** robot-sent texts (paid SMS service + carrier registration) and web push. Commish: not wanted.
+**Not doing:** robot-sent texts (paid SMS service + carrier registration). Web push: back on 12/5, see `_ops/docs/PUSH_PLAN.md`.
 
 **PIN form (open, §8).** Proposal: a fun two-word passphrase per owner (e.g. `blitz-pickle`) instead of 4 digits.
 Easier to remember, far harder to guess. Not case-sensitive, dash optional. Same salted hash + 5-try lockout (§7b).
