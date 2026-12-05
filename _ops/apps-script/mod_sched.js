@@ -15,6 +15,15 @@
 var SCHED_WRITE = { test: true, U: true, L: true }; // Upper/Lower on 12/5 after the commish swapped test-league Week 14 from the desk // real leagues: flip after the test league proves playoff-week edits (APP_DESIGN §10h)
 var SCHED_SHAPES = ["min", "full"]; // min: {id, home, away} · full: + matchupPeriodId + playoffTierType
 
+// One ESPN write at a time per thing (a league-week, a team, a league's budgets): a second tap within GUARD_S seconds gets
+// { wait: n } and the app re-sends it by itself after n seconds (commish 12/5: no "give it a minute" messages to catch).
+// The real protection against doing a change twice is the "ESPN changed since you opened it" check each write makes.
+var GUARD_S = 8;
+function espnGuard_(key) {
+  var c = CacheService.getScriptCache(), until = Number(c.get("eg:" + key) || 0), now = Date.now();
+  if (until > now) { var n = Math.max(1, Math.ceil((until - now) / 1000)); return { ok: false, wait: n, error: "ESPN is still finishing the last change. Sending this one in " + n + "s." }; }
+  c.put("eg:" + key, String(now + GUARD_S * 1000), GUARD_S + 2); return null;
+}
 function schedLid_(k) { return k === "test" ? TEST_LEAGUE : k === "U" ? LEAGUES.U : k === "L" ? LEAGUES.L : null; }
 function schedGames_(d) {
   return (d.schedule || []).map(function (g) {
@@ -75,7 +84,6 @@ function schedSave_(me, b) {
   if (!schedLid_(k)) return { ok: false, error: "Pick a league first." };
   if (!(wk >= 1 && wk <= 18)) return { ok: false, error: "Pick a week first." };
   if (!SCHED_WRITE[k]) return { ok: false, error: (k === "U" ? "Upper" : "Lower") + " schedule writes are off until the test league proves them. Set it on ESPN by hand for now: LM Tools → Edit Schedule." };
-  var c = CacheService.getScriptCache(), gk = "schedsave:" + k + ":" + wk; if (c.get(gk)) return { ok: false, error: "Week " + wk + " was just saved. Give it a minute, then refresh." };
   var L = schedLoad_(k), now = L.games.filter(function (g) { return g.wk === wk; }), st = schedWeekState_(L, wk);
   if (!now.length) return { ok: false, error: "ESPN has no Week " + wk + " games yet (playoff weeks appear once ESPN seeds them)." };
   if (st === "locked") return { ok: false, error: "Week " + wk + " is in the books: a final game can't be moved." };
@@ -101,7 +109,7 @@ function schedSave_(me, b) {
   next.forEach(function (x) { var g = byId[x.id]; if ((g.home ? g.home.t : null) === x.home && (g.away ? g.away.t : null) === x.away) return;
     var r = { id: x.id }; if (x.home != null) r.home = side(x.home); if (x.away != null) r.away = side(x.away); r._wk = wk; r._tier = g.tier; rows.push(r); });
   if (!rows.length) return { ok: true, same: true, msg: "No changes to save." };
-  c.put(gk, "1", 60); // before the write: a double tap never sends twice
+  var gd = espnGuard_("sched:" + k + ":" + wk); if (gd) return gd; // before the write
   var nm = function (t) { var x = L.teams.filter(function (y) { return y.id === t; })[0]; return x ? (x.owner || x.team) : "Team " + t; };
   var pairs = function (gs) { return gs.map(function (g) { var h = g.home && g.home.t != null ? g.home.t : g.home, a = g.away && g.away.t != null ? g.away.t : g.away; return h != null && a != null ? nm(a) + " @ " + nm(h) : nm(h != null ? h : a) + " (bye)"; }).join(" · "); };
   var P = schedPush_(L.lid, rows), w = P.w, used = P.used;
@@ -249,12 +257,11 @@ function planWrite_(me, b) {
   var tier = b.tier === "L" ? "L" : "U", wk = Number(b.week), lg = tier === "U" ? "Upper" : "Lower";
   if (PO_WEEKS.indexOf(wk) < 0) return { ok: false, error: "Pick Week 15, 16 or 17." };
   if (!SCHED_WRITE[tier]) return { ok: false, error: lg + " ESPN writes are off until we've proven one. Set it on ESPN by hand: LM Tools → Edit Schedule → Week " + wk + "." };
-  var c = CacheService.getScriptCache(), gk = "planw:" + tier + wk; if (c.get(gk)) return { ok: false, error: "Week " + wk + " was just sent. Give it a minute, then refresh." };
   var X = poBuild_(tier), L = X.L, w = X.P.weeks.filter(function (x) { return x.wk === wk; })[0], d = poDiff_(L, wk, w.games);
   if (d.state === "ok") return { ok: true, same: true, msg: "ESPN already has Week " + wk + " right." };
   if (d.state !== "change") return { ok: false, error: { none: "ESPN hasn't created Week " + wk + " yet.", wait: "Week " + wk + " depends on games that aren't final yet.", locked: "Week " + wk + " has started on ESPN.", short: d.why || ("ESPN made " + d.espn + " Week " + wk + " games; MAFFL needs " + d.need + ". Set it by hand for now.") }[d.state] };
   if (String(b.base || "") !== d.base) return { ok: false, stale: true, error: "ESPN's Week " + wk + " changed since you opened it. Refresh and look again." };
-  c.put(gk, "1", 60);
+  var gd = espnGuard_("sched:" + tier + ":" + wk); if (gd) return gd;
   var P = schedPush_(L.lid, d.rows), wr = P.w;
   var back = [], match = false; try { var L2 = { games: schedGames_(espn_(L.lid, "view=mMatchupScore")) }; match = w.games.every(function (g) { return !!poGame_(L2, wk, g.a, g.b); }); } catch (e) {}
   if (wr.code === 200 && match) setProp_("ESPN_SCHED_SHAPE", P.used);
@@ -298,7 +305,6 @@ function faabSet_(me, b) {
   var k = String(b.league || ""), op = String(b.op2 || ""), lg = k === "test" ? "Test league" : k === "U" ? "Upper" : k === "L" ? "Lower" : "";
   if (!schedLid_(k)) return { ok: false, error: "Pick a league first." };
   if (!FAAB_WRITE[k]) return { ok: false, error: lg + " FAAB writes are off until the test league proves them. Set it on ESPN: League → Budget Summary → Edit." };
-  var c = CacheService.getScriptCache(), gk = "faabw:" + k; if (c.get(gk)) return { ok: false, error: lg + " budgets were just saved. Give it a minute, then refresh." };
   var L = schedLoad_(k), bud = L.budget; if (!bud) return { ok: false, error: "ESPN shows no FAAB budget for " + lg + "." };
   var base = b.base || {}, stale = L.teams.some(function (t) { return base[t.id] != null && Number(base[t.id]) !== bud - t.faab.spent; });
   if (stale) return { ok: false, stale: true, error: "ESPN's budgets changed since you opened them. Refresh and try again." };
@@ -310,7 +316,7 @@ function faabSet_(me, b) {
     want[t.id] = t.faab.spent - amt; note = (amt > 0 ? "+$" : "−$") + Math.abs(amt) + " to " + (t.owner || t.team) + " ($" + (bud - t.faab.spent + amt) + " left)"; }
   else return { ok: false, error: "Unknown FAAB action." };
   var ids = Object.keys(want); if (!ids.length) return { ok: true, same: true, msg: "ESPN already has that." };
-  c.put(gk, "1", 60);
+  var gd = espnGuard_("faab:" + k); if (gd) return gd;
   var rows = ids.map(function (id) { return { id: Number(id), transactionCounter: { acquisitionBudgetSpent: want[id] } }; });
   var w = espnW_(L.lid, "/teams?scoringPeriodId=0", { faab: true, rows: rows }), match = false;
   try { var L2 = schedLoad_(k), now = {}; L2.teams.forEach(function (t) { now[t.id] = t.faab.spent; }); match = ids.every(function (id) { return now[id] === want[id]; }); } catch (e) {}
@@ -420,7 +426,7 @@ function fixDo_(me, b) {
     if (ab && ab !== String((F.d.teams || []).filter(function (x) { return x.id === t.id; })[0].abbrev || "")) { if (!/^[A-Z0-9]{2,4}$/.test(ab)) return { ok: false, error: "Abbreviations are 2–4 letters or numbers." }; row.abbrev = ab; }
     if (!row.name && !row.abbrev) return { ok: true, same: true, msg: "Nothing changed." };
     var path = "/teams", body = [row]; what = "rename " + t.team + (row.name ? " → " + row.name : "") + (row.abbrev ? " (" + row.abbrev + ")" : "");
-    var cR = CacheService.getScriptCache(), gR = "fixw:" + k + ":" + t.id; if (cR.get(gR)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." }; cR.put(gR, "1", 8);
+    var gR = espnGuard_("fix:" + k + ":" + t.id); if (gR) return gR;
     var wR = espnW_(F.lid, path, { roster: true, rows: body }), okR = false;
     try { var Lr = fixLoad_(k, F.sp).d.teams.filter(function (x) { return x.id === t.id; })[0] || {}; okR = (!row.name || Lr.name === row.name) && (!row.abbrev || Lr.abbrev === row.abbrev); } catch (e) {}
     var resR = wR.code === 200 && okR ? "done" : wR.code === 200 ? "mismatch" : "refused";
@@ -428,8 +434,7 @@ function fixDo_(me, b) {
     deskPost_(resR === "done" ? (k === "test" ? "note" : "alert") : "alert", "✏️ " + lg + " · " + what + (resR === "done" ? " ✓" + (k === "test" || !row.name ? "" : " · MAFFL HQ matches owners by team name: ask Claude to update " + who + "'s team in the Owners list") : " (ESPN " + (resR === "refused" ? "refused, nothing changed" : "reads back different, check it") + ")"), "", "FIX");
     return resR === "done" ? { ok: true, msg: what } : { ok: false, espn: resR, error: resR === "refused" ? "ESPN refused (" + wR.code + "). Nothing changed." : "ESPN took it but reads back different. Check ESPN." };
   } else return { ok: false, error: "Unknown move." };
-  var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + t.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." };
-  c.put(gk, "1", 8); // before the write: a double tap never sends twice
+  var gd = espnGuard_("fix:" + k + ":" + t.id); if (gd) return gd; // before the write
   var w = espnW_(F.lid, "/transactions/", { roster: true, rows: tx }), match = false;
   try { match = check(fixRoster_(fixLoad_(k, F.sp), t.id) || []); } catch (e) {}
   var res = w.code === 200 && match ? "done" : w.code === 200 ? "mismatch" : "refused";
@@ -460,7 +465,7 @@ function fixTradeOver_(me, b) {
   if (give.some(function (p) { return !ba[p]; }) || get.some(function (p) { return !bo[p]; })) return { ok: false, error: "A player isn't on the roster he's moving from." };
   var locked = give.map(function (p) { return ba[p]; }).concat(get.map(function (p) { return bo[p]; })).filter(function (r) { return r.rlocked; });
   if (locked.length) return { ok: false, error: "ESPN won't drop " + locked.map(function (r) { return r.name; }).join(", ") + " until his game is over this week. Try again after." };
-  var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + A.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." }; c.put(gk, "1", 30);
+  var gd = espnGuard_("fix:" + k + ":" + A.id); if (gd) return gd;
   var base = { isLeagueManager: true, scoringPeriodId: F.sp, executionType: "EXECUTE", isActingAsTeamOwner: false, skipTransactionCounters: false };
   var steps = [], fail = "";
   var run = function (label, tx) { if (fail) return; var w = espnW_(F.lid, "/transactions/", { roster: true, rows: Object.assign({}, base, tx) }); if (w.code === 200) steps.push(label); else fail = label + " (ESPN " + w.code + ")"; };

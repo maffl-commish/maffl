@@ -563,6 +563,7 @@ is an ESPN trade, a lineup change is a lineup move, an add/drop is an add/drop, 
 stand-ins. The one exception is a trade past ESPN's trade deadline (ESPN refuses even the LM): the desk then offers to move the same players as LM
 drops + adds, says ESPN will show drops/adds not a trade, requires a reason, checks no player's game has started first, stops at the first refusal
 and says what's done (v0.85, `act:"tradeover"`). Rare, commish-only.
+**Write queue (v0.88):** one ESPN write at a time per league-week / team / budgets (`espnGuard_`, 8s); a write that arrives inside that window returns `wait: n` and `api()` re-sends it by itself (up to 3 tries) with a "⏳ Queued" toast. Doing a change twice is stopped by each write's "changed since you opened it" check, not by the timer.
 **Matchup writes on for Upper/Lower 12/5** (`SCHED_WRITE`) after the commish swapped test-league Week 14 from the desk.
 **✏️ Rename (v0.84, captured 12/5):** `POST …/teams` `[{"id":"2","name":"test team"}]` / `[{"id":"1","abbrev":"BAG"}]` (id as a string, changed fields only). Backend `act:"rename"` stays (name ≤40, abbrev 2–4; a real-league name change alerts that the Owners tab needs the new name), but the desk button was removed 12/5 (commish: rare, owners self-serve on ESPN).
 **Offline draft:** the commish entered the new test league's draft as an ESPN offline draft (the plan for SPL's offline draft too).

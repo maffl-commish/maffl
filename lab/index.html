@@ -1016,7 +1016,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function api(action, body, quiet) {
     body = Object.assign({ action: action }, body || {});
     return tracked(fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }), quiet || QUIET[action])
-      .then(function (r) { if (r && r.auth === false && action !== "login" && action !== "request") staleSignOut(r.error); if (r && r.ok && MOMENTS[action]) { var m = MOMENTS[action]; setTimeout(function () { nudge(m[0], m[1]); }, 1800); } return r; });
+      .then(function (r) { if (r && r.auth === false && action !== "login" && action !== "request") staleSignOut(r.error); if (r && r.ok && MOMENTS[action]) { var m = MOMENTS[action]; setTimeout(function () { nudge(m[0], m[1]); }, 1800); }
+        // An ESPN write that arrived while the last one was still finishing comes back { wait: n }: queue it and re-send by itself (up to 3 times).
+        if (r && r.wait && action === "deskact" && (body._tries || 0) < 3) { toast("⏳ Queued: ESPN is finishing the last change. Sending in " + r.wait + "s…");
+          return new Promise(function (res) { setTimeout(res, r.wait * 1000 + 400); }).then(function () { return api(action, Object.assign({}, body, { _tries: (body._tries || 0) + 1 }), quiet); }); }
+        return r; });
   }
   // The server says this phone's sign-in no longer works (new passphrase, or locked): stop calling, forget the
   // private copy, and ask for the passphrase again. Once, however many calls come back that way.
