@@ -276,7 +276,7 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["🤝", "Commish trade (executes at once)", "built", "🛠️ Fix a team → Trade; REEL trades later"],
   ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
-  ["✏️", "Team names", "built", "🛠️ Fix a team → Rename (captured 12/5); tell Claude after a real rename"]];
+  ["✏️", "Team names", "proven", "Captured 12/5; owners rename on ESPN (backend can, no desk button)"]];
 function espnHub_(me) {
   var faab = {}, err = {};
   ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {

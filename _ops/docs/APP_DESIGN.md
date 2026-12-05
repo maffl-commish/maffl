@@ -563,7 +563,7 @@ stand-ins. The one exception is a trade past ESPN's trade deadline (ESPN refuses
 drops + adds, says ESPN will show drops/adds not a trade, requires a reason, checks no player's game has started first, stops at the first refusal
 and says what's done (v0.85, `act:"tradeover"`). Rare, commish-only.
 **Matchup writes on for Upper/Lower 12/5** (`SCHED_WRITE`) after the commish swapped test-league Week 14 from the desk.
-**✏️ Rename (v0.84, captured 12/5):** `POST …/teams` `[{"id":"2","name":"test team"}]` / `[{"id":"1","abbrev":"BAG"}]` (id as a string, changed fields only). Fix a team → Rename (name ≤40, abbrev 2–4). A real-league name change posts a desk alert: the Owners tab matches owners by team name and needs updating.
+**✏️ Rename (v0.84, captured 12/5):** `POST …/teams` `[{"id":"2","name":"test team"}]` / `[{"id":"1","abbrev":"BAG"}]` (id as a string, changed fields only). Backend `act:"rename"` stays (name ≤40, abbrev 2–4; a real-league name change alerts that the Owners tab needs the new name), but the desk button was removed 12/5 (commish: rare, owners self-serve on ESPN).
 **Offline draft:** the commish entered the new test league's draft as an ESPN offline draft (the plan for SPL's offline draft too).
 
 **Next:** (1) prove a **playoff-week** edit (commish shortens its regular season to 12 so ESPN seeds the bracket now);

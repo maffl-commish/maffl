@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · Removed the ✏️ Rename section from 🛠️ Fix a team (commish: rare, owners rename on ESPN). The backend can still do it (backend v0.87, capability list says so).
 - 2026-12-05 · REEL · 🗓️ Matchup writes **on for Upper and Lower** (backend v0.85) after the test-league Week 14 swap from the desk; 🏁 Postseason plan's Set Week N button now works (first real use Dec 15). Past-deadline trade override: when ESPN refuses a trade for the deadline, the desk offers LM drops + adds with a required reason (ESPN shows drops/adds, not a trade). Rule: ESPN's Recent Activity must match what happened (APP_DESIGN §10h). Regression +3.
 - 2026-12-05 · REEL · ✏️ **Rename** in 🛠️ Fix a team (backend v0.84): captured ESPN's team rename on the test league (`POST /teams`, name/abbrev), then built it (read back + log; a real-league rename alerts that the Owners tab needs the new name). Test-league Week 14 schedule swap landed on ESPN 12/5. Regression +1.
 - 2026-12-05 · REEL · 🤝 **Commish trade** in 🛠️ Fix a team (backend v0.83): pick the other team, tap players each side, the trade goes through on ESPN at once (read back + log). Regression +1.
