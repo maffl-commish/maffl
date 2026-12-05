@@ -4125,9 +4125,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var st = !iconCan() ? "na" : Notification.permission, n = deskTodo(), msg = {
       na: "Open MAFFL HQ from its Home Screen icon to turn this on (iPhone: Share → Add to Home Screen).",
       "default": "Shows the desk to-do count on the MAFFL HQ icon. Tap Turn on, then Allow.",
-      granted: pushIsOn() ? "On ✓ · the icon shows " + (n || "no number") + ". 🔔 Alerts on: when something new lands on the desk you get an alert and the number (checked every 15 min)."
+      granted: pushIsOn() ? "The icon shows " + (n || "no number") + ". When something new lands on the desk you get an alert and the number (checked every 15 min)."
         : "Badge on ✓ · the icon shows " + (n || "no number") + ". It updates only when the app opens. Turn on alerts to get the number and an alert while it's closed.",
       denied: "Blocked on this phone. Turn it back on in iPhone Settings → Notifications → MAFFL HQ." }[st] || "";
+    if (st === "granted" && pushIsOn()) // all set (commish 12/5: the testing bits were too big) → one folded row
+      return acc("bell", "🔔 Alerts + icon badge", "On", '<div class="meta" style="margin-top:6px">' + msg + '</div><div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' +
+        '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a> · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a></div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' +
+        '<div class="meta" style="margin-top:6px">🧪 <a href="#" id="dkptest" style="color:inherit">Send a test alert</a> · <a href="#" id="dktt" style="color:inherit">Add a test to-do</a>' + (testTodos() ? ' · <a href="#" id="dkttx" style="color:inherit">clear tests</a>' : '') + '</div>');
     return '<div class="dsk"><div class="dkpoll"><span>🔔 Icon badge</span>' + (st === "default" ? '<button class="b sm pri" id="dkicon">Turn on</button>' : st === "granted" && !pushIsOn() ? '<button class="b sm pri" id="dkpush">Turn on alerts</button>' : '') + '</div><div class="meta">' + msg + '</div>' +
       (st === "granted" && pushIsOn() ? '<div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' : '') +
       (st === "granted" ? '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a>' + (pushIsOn() ? ' · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a>' : '') + '</div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' : '') +
