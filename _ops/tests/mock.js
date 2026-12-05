@@ -319,6 +319,13 @@ function create(opts) {
   function fetchFake(url, o) {
     let m;
     if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0));
+    if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/transactions\/$/.exec(url))) { // 🛠️ LM roster move (lineup / drop; add has no FA pool here)
+      const T = LG[m[1] === "34467" ? "U" : "L"]; let tx = {}; try { tx = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
+      const list = T.roster[tx.teamId] || [];
+      (tx.items || []).forEach((it) => { const i = list.findIndex((p) => p.id === it.playerId); if (i < 0) return;
+        if (it.type === "LINEUP") list[i].slot = it.toLineupSlotId; if (it.type === "DROP") list.splice(i, 1); });
+      writes.push({ url, rows: tx }); return resp(200, "");
+    }
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/teams\?scoringPeriodId=0$/.exec(url))) { // 💰 LM FAAB write
       const T = LG[m[1] === "34467" ? "U" : "L"]; let rows = []; try { rows = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
       rows.forEach((r) => { const t = T.teams.find((x) => x.id === r.id); if (t) t.spent = r.transactionCounter.acquisitionBudgetSpent; });

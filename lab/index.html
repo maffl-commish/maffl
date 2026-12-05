@@ -830,6 +830,8 @@
   .powk{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface)}.powh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
   .powh b{font:800 15px var(--display);color:var(--navy)}.pog{display:flex;flex-direction:column;padding:5px 0;border-top:1px solid var(--border)}.pog:first-of-type{border-top:0}
   .pog span{font:600 14px var(--body)}.pog small{font-size:11px;color:var(--muted)}.podt summary{font:600 13px var(--body);color:var(--navy);padding:6px 0;cursor:pointer}
+  .fxr{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;min-height:44px;padding:4px 6px;border-top:1px solid var(--border);border-radius:8px;cursor:pointer}
+  .fxr b{font:800 12px var(--display);color:var(--muted)}.fxr span{font:600 14px var(--body)}.fxr small{font-size:11px;color:var(--muted);font-weight:500}.fxr.sel{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
   .scg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border)}.scg:first-child{border-top:0}
   .scg .at{font:600 12px var(--body);color:var(--muted)}.scg.chg{background:var(--gold-soft);border-radius:8px;padding:6px}
   .sct{font:600 14px var(--body);text-align:center;min-height:44px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:6px 8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
@@ -3907,6 +3909,71 @@
           toast(r.ok ? (r.same ? "Already right on ESPN" : "🏁 On ESPN ✓ Week " + wk) : (r.error || "Didn't work")); poLoad(PO.tier); HUB.data = null; if (DK.open) loadDeskLog(); })
           .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); return; }
   });
+  // 🛠️ Fix a team (commish 12/4, after Braiden's hijacked roster): a team's lineup for any week; tap a player, then the player or empty
+  // slot to swap with (a locked week too), → Bench, Drop, or find and add a free agent. Each move: confirm with a reason, one ESPN write, read back.
+  var FX = { lg: "U", base: {}, team: {}, sp: {}, ros: null, pick: null, found: null, q: "", loading: false };
+  var FXL = { U: "Upper", L: "Lower", test: "🧪 Test" };
+  function fxLoad(withTeam) { var lg = FX.lg, tm = withTeam ? FX.team[lg] : null; FX.loading = true; drawDesk();
+    api("deskact", Object.assign(creds(), { op: "fix", league: lg, team: tm || undefined, sp: FX.sp[lg] || undefined })).then(function (r) { FX.loading = false;
+      if (r && r.ok) { FX.base[lg] = r; if (!FX.sp[lg]) FX.sp[lg] = r.sp; FX.ros = tm ? r : null; FX.pick = null; } else toast((r && r.error) || "Couldn't read ESPN"); drawDesk(); })
+    .catch(function () { FX.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
+  function fxName(t) { return t.owner ? shortOf(t.owner) + " · " + t.team : t.team; }
+  function deskFixHTML() {
+    var B = FX.base[FX.lg], h = '<div class="chips" style="margin:6px 0 8px">' + ["U", "L", "test"].map(function (k) { return '<button class="chip2' + (FX.lg === k ? ' on' : '') + '" data-fxlg="' + k + '">' + FXL[k] + '</button>'; }).join("") + '</div>';
+    if (!B) return h + (FX.loading ? ld("Reading ESPN…") : '<button class="b pri" data-fxload="1">Load teams</button>');
+    var wk = FX.sp[FX.lg] || B.sp, wks = []; for (var i = B.cur; i >= 1; i--) wks.push(i);
+    h += '<div style="display:flex;gap:8px"><select class="field" id="fxteam" style="flex:1"><option value="">Pick a team…</option>' + B.teams.map(function (t) { return '<option value="' + t.id + '"' + (FX.team[FX.lg] === t.id ? ' selected' : '') + '>' + esc(fxName(t)) + '</option>'; }).join("") + '</select>' +
+      '<select class="field" id="fxwk" style="width:96px">' + wks.map(function (w) { return '<option value="' + w + '"' + (w === wk ? ' selected' : '') + '>Wk ' + w + '</option>'; }).join("") + '</select></div>';
+    if (!B.write) h += '<p class="meta">Read-only for this league.</p>';
+    var R = FX.ros && FX.ros.league === FX.lg && FX.ros.team === FX.team[FX.lg] ? FX.ros : null;
+    if (!R) return h + (FX.loading ? ld("Reading the roster…") : FX.team[FX.lg] ? '<button class="b" data-fxroster="1">Show roster</button>' : '');
+    var rows = R.roster.slice(), starters = [];
+    (R.slots || []).forEach(function (sl) { var inn = rows.filter(function (r) { return r.slot === sl.id; }); for (var j = 0; j < sl.n; j++) starters.push({ slot: sl.id, name: sl.name, p: inn[j] || null }); });
+    var bench = rows.filter(function (r) { return r.slot === 20; }), ir = rows.filter(function (r) { return r.slot === 21; });
+    var row = function (lbl, p, slotId) { var k = p ? String(p.pid) : "e" + slotId, sel = FX.pick && FX.pick === p;
+      return '<div class="fxr' + (sel ? ' sel' : '') + '" data-fxrow="' + k + '" data-slot="' + slotId + '"><b>' + esc(lbl) + '</b><span>' + (p ? esc(p.name) + ' <small>' + esc(p.pos) + (p.pts != null ? ' · ' + p.pts + ' pts' : '') + (p.locked ? ' · 🔒' : '') + (p.inj ? ' · ' + esc(p.inj) : '') + '</small>' : '<small>empty</small>') + '</span></div>'; };
+    h += '<p class="meta" style="margin:8px 0 4px"><b>Starters · Week ' + R.sp + '</b>' + (B.write ? ' · tap a player, then where he goes' : '') + '</p>' + starters.map(function (x) { return row(x.name, x.p, x.slot); }).join("") +
+      '<p class="meta" style="margin:8px 0 4px"><b>Bench</b></p>' + bench.map(function (p) { return row("BE", p, 20); }).join("") + row("BE", null, 20) + (ir.length ? ir.map(function (p) { return row("IR", p, 21); }).join("") : '');
+    if (FX.pick && B.write) h += '<div class="btns" style="position:sticky;bottom:0;background:var(--surface);padding:6px 0">' + (FX.pick.slot !== 20 ? '<button class="b" data-fxbench="1">→ Bench</button>' : '') + '<button class="b danger" data-fxdrop="1">Drop ' + esc(FX.pick.name.split(" ").slice(-1)[0]) + '</button><button class="b" data-fxcancel="1">Cancel</button></div>';
+    if (B.write) h += '<p class="meta" style="margin:10px 0 4px"><b>Add a free agent</b></p><div style="display:flex;gap:8px"><input class="field" id="fxq" style="flex:1" placeholder="Player name" value="' + esc(FX.q) + '"><button class="b" data-fxfind="1">Find</button></div>' +
+      (FX.found ? (FX.found.length ? FX.found.map(function (p) { return '<div class="pog" style="flex-direction:row;justify-content:space-between;align-items:center"><span>' + esc(p.name) + ' <small style="display:block">' + esc(p.pos) + ' · ' + esc(p.status) + '</small></span><button class="b sm" data-fxadd="' + p.pid + '" data-nm="' + esc(p.name) + '">Add</button></div>'; }).join("") : '<p class="meta">No available player by that name.</p>') : '');
+    return h + '<p class="meta" style="margin-top:8px"><button class="b sm" data-fxroster="1">↻ Re-read ESPN</button></p>';
+  }
+  function fxSend(body, title, lines) {
+    var cb = confirmBox(title, '<p class="p">' + lines + '</p><p class="p">MAFFL HQ makes this move on ESPN as League Manager and reads it back.</p>', "Do it on ESPN", false, true);
+    if ($("creason")) $("creason").placeholder = "Why (for the log, optional)";
+    cb.then(function (why) { if (!why) return; busy(1);
+      api("deskact", Object.assign(creds(), body, { op: "fixdo", league: FX.lg, team: FX.team[FX.lg], sp: FX.ros.sp, sig: FX.ros.sig, note: why === true ? "" : why })).then(function (r) { busy(0);
+        toast(r.ok ? "🛠️ On ESPN ✓ " + (r.msg || "") : (r.error || "Didn't work")); FX.pick = null; FX.found = null; fxLoad(true); if (DK.open) loadDeskLog(); })
+        .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); }
+  document.addEventListener("toggle", function (e) { var x = e.target; if (x && x.tagName === "DETAILS" && x.dataset.sec === "fix" && x.open && !FX.base[FX.lg] && !FX.loading) fxLoad(false); }, true);
+  document.addEventListener("change", function (e) { var t = e.target; if (!t) return;
+    if (t.id === "fxteam") { FX.team[FX.lg] = Number(t.value) || null; FX.ros = null; FX.pick = null; FX.found = null; if (FX.team[FX.lg]) fxLoad(true); else drawDesk(); }
+    if (t.id === "fxwk") { FX.sp[FX.lg] = Number(t.value); FX.ros = null; FX.pick = null; if (FX.team[FX.lg]) fxLoad(true); else drawDesk(); } });
+  document.addEventListener("input", function (e) { if (e.target && e.target.id === "fxq") FX.q = e.target.value; });
+  document.addEventListener("click", function (e) {
+    var el; if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-fxlg]"))) { FX.lg = el.dataset.fxlg; FX.ros = null; FX.pick = null; FX.found = null; if (!FX.base[FX.lg]) fxLoad(false); else if (FX.team[FX.lg]) fxLoad(true); else drawDesk(); return; }
+    if ((el = e.target.closest("[data-fxload]"))) { fxLoad(false); return; }
+    if ((el = e.target.closest("[data-fxroster]"))) { fxLoad(!!FX.team[FX.lg]); return; }
+    if ((el = e.target.closest("[data-fxcancel]"))) { FX.pick = null; drawDesk(); return; }
+    if ((el = e.target.closest("[data-fxfind]"))) { var q = (($("fxq") || {}).value || "").trim(); FX.q = q; busy(1);
+      api("deskact", Object.assign(creds(), { op: "fixfind", league: FX.lg, q: q })).then(function (r) { busy(0); if (r.ok) FX.found = r.players; else toast(r.error || "Search failed"); drawDesk(); })
+        .catch(function () { busy(0); toast("Couldn't reach the league server"); }); return; }
+    if ((el = e.target.closest("[data-fxadd]"))) { var t = FX.base[FX.lg].teams.filter(function (x) { return x.id === FX.team[FX.lg]; })[0];
+      fxSend({ act: "add", pid: Number(el.dataset.fxadd), name: el.dataset.nm }, "Add " + el.dataset.nm + "?", 'To ' + esc(fxName(t)) + "'s bench (skips waivers)."); return; }
+    if (!FX.ros || !FX.base[FX.lg].write) return;
+    if ((el = e.target.closest("[data-fxbench]"))) { var p0 = FX.pick; fxSend({ act: "move", items: [{ pid: p0.pid, to: 20 }] }, "Bench " + p0.name + "?", esc(p0.name) + ' → bench, Week ' + FX.ros.sp + '.'); return; }
+    if ((el = e.target.closest("[data-fxdrop]"))) { var p1 = FX.pick; fxSend({ act: "drop", pid: p1.pid }, "Drop " + p1.name + "?", esc(p1.name) + ' goes to waivers/free agency.'); return; }
+    if ((el = e.target.closest("[data-fxrow]"))) { var key = el.dataset.fxrow, slot = Number(el.dataset.slot), P = key[0] === "e" ? null : FX.ros.roster.filter(function (r) { return String(r.pid) === key; })[0];
+      if (!FX.pick) { if (P) { FX.pick = P; drawDesk(); } return; }
+      var A = FX.pick; if (P === A) { FX.pick = null; drawDesk(); return; }
+      var can = function (pl, s) { return s === 20 || s === 21 || pl.elig.indexOf(s) >= 0; }, SN = function (s) { var x = (FX.ros.slots || []).filter(function (y) { return y.id === s; })[0]; return s === 20 ? "BE" : s === 21 ? "IR" : x ? x.name : s; };
+      if (!can(A, slot)) { toast(A.name + " can't play " + SN(slot)); return; }
+      var items = [{ pid: A.pid, to: slot }], lines = esc(A.name) + ' → ' + SN(slot);
+      if (P) { if (!can(P, A.slot)) { toast(P.name + " can't play " + SN(A.slot)); return; } items.push({ pid: P.pid, to: A.slot }); lines += '<br>' + esc(P.name) + ' → ' + SN(A.slot); }
+      fxSend({ act: "move", items: items }, "Change the Week " + FX.ros.sp + " lineup?", lines); return; }
+  });
   // 👋 Welcome tour: replay the first-visit tour for you (right now), one owner, or everyone (on their next open).
   function deskTourHTML() {
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && norm(t.owner) !== norm(ME.owner); }).sort(function (a, b) { return a.team.localeCompare(b.team); });
@@ -3938,13 +4005,13 @@
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     if (DESKMODE) { b.innerHTML = deskTilesLite(d) + '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
-      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
+      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
       '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
-      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
+      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
       '<div class="dkh"><h3>Go-live</h3><small>Beta + launch tools</small></div>' + deskFeedbackHTML(d) + betaPanel(d) + deskTourHTML() + (STAGE === "live" || ((d.sync || {}).mode === "live") ? '' : deskSeedHTML(d)) + // seed tools vanish at go-live (review B3)
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });

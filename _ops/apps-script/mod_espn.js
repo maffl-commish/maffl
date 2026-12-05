@@ -180,10 +180,13 @@ function espnW_(lid, path, body) {
   var schedOk = body && body.sched === true && path === "/schedule" && typeof SCHED_WRITE !== "undefined" && ((lid === LEAGUES.U && SCHED_WRITE.U === true) || (lid === LEAGUES.L && SCHED_WRITE.L === true));
   // 💰 FAAB budgets (mod_sched faabSet_): POST /teams with transactionCounter.acquisitionBudgetSpent (captured 12/3), real league only when FAAB_WRITE has it on.
   var faabOk = body && body.faab === true && path === "/teams?scoringPeriodId=0" && typeof FAAB_WRITE !== "undefined" && ((lid === LEAGUES.U && FAAB_WRITE.U === true) || (lid === LEAGUES.L && FAAB_WRITE.L === true));
-  if (lid !== TEST_LEAGUE && !schedOk && !faabOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, schedule/FAAB edits switched on, or the test league");
-  if (body && (body.ghost === true || body.sched === true || body.faab === true)) body = body.rows;
+  // 🛠️ Fix a team (mod_sched fixDo_): LM lineup move / add / drop, POST /transactions/ (captured 12/4), real league only when ROSTER_WRITE has it on.
+  var rosterOk = body && body.roster === true && path === "/transactions/" && typeof ROSTER_WRITE !== "undefined" && ((lid === LEAGUES.U && ROSTER_WRITE.U === true) || (lid === LEAGUES.L && ROSTER_WRITE.L === true));
+  if (lid !== TEST_LEAGUE && !schedOk && !faabOk && !rosterOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, schedule/FAAB/roster edits switched on, or the test league");
+  if (body && (body.ghost === true || body.sched === true || body.faab === true || body.roster === true)) body = body.rows;
   var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
   if (!s2 || !swid) throw new Error("SETUP: no ESPN cookies");
+  if (body && body.memberId === "SWID") body.memberId = swid; // LM roster moves carry the acting member (the commish)
   var r = UrlFetchApp.fetch("https://lm-api-writes.fantasy.espn.com/apis/v3/games/ffl/seasons/" + SEASON + "/segments/0/leagues/" + lid + path,
     { method: "post", contentType: "application/json", payload: JSON.stringify(body), headers: { Cookie: "espn_s2=" + s2 + "; SWID=" + swid }, muteHttpExceptions: true });
   return { code: r.getResponseCode(), text: String(r.getContentText()).slice(0, 300) };

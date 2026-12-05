@@ -549,6 +549,13 @@ leagues untouched. Lesson: never change Schedule Settings on a live league. Play
 league `acquisitionBudget` − spent, so a $150 budget is spent −50. Desk 💰 FAAB budgets: ↺ Reset everyone to the league budget (the Week 15
 reset to $100) and + / − $ per team (Extra FAAB perk); `FAAB_WRITE = { test: true, U: false, L: false }`, read back per team, Events
 `faab_write`. Same `/teams` endpoint as SPL's team rename.
+**🛠️ Fix a team (v0.82, captured 12/4 on the test league, after Braiden's hijacked roster was fixed by hand):** ESPN LM Tools → Roster Moves
+all `POST …/transactions/` with `isLeagueManager:true, executionType:"EXECUTE", isActingAsTeamOwner:false, skipTransactionCounters:false, scoringPeriodId`:
+add `type:"FREEAGENT", items:[{playerId, type:"ADD", toTeamId}]` (skips waivers, lands on bench); lineup `type:"ROSTER", memberId, items:[{playerId,
+type:"LINEUP", fromLineupSlotId, toLineupSlotId}]` (works on a locked week); drop `type:"ROSTER", memberId, items:[{playerId, type:"DROP", fromTeamId}]`
+(ESPN refuses a player whose game has started: "Can't drop"). Desk → ESPN → 🛠️ Fix a team: league, team, week; tap a player then where he goes
+(swap / empty slot / bench), → Bench, Drop, find + add a free agent (searches ESPN's 400 most-rostered available players). Confirm with a reason,
+one write, read back, Events `roster_write` + desk note. `ROSTER_WRITE` on for all leagues (commish 12/4).
 **Offline draft:** the commish entered the new test league's draft as an ESPN offline draft (the plan for SPL's offline draft too).
 
 **Next:** (1) prove a **playoff-week** edit (commish shortens its regular season to 12 so ESPN seeds the bracket now);

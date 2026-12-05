@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-04 · REEL · 🛠️ **Fix a team** on the desk (backend v0.82): captured ESPN's League Manager add / lineup / drop on the test league, then built desk → ESPN → 🛠️ Fix a team (pick league, team, week; tap to swap or bench, drop, find + add a free agent; confirm with a reason; read back + log). Works on a locked week (the Walker fix). On for all leagues. Regression +4.
 - 2026-12-04 · REEL · 💰 FAAB writes **on for Upper and Lower** (backend v0.80) after the commish ran reset + ± $ on the test league (worked). Week 15 reset to $100 = one tap on desk → ESPN → 💰 FAAB budgets. Decided: no general ESPN control panel; commish trade / add-drop only where the app knows the move (REEL trades in the off-season, ruling To-dos), team names stay on ESPN.
 - 2026-12-03 · REEL · 💰 **FAAB writes from the desk** (backend v0.79): captured ESPN's budget save on the test league (`POST /teams`, `acquisitionBudgetSpent`), then built ↺ Reset everyone to $100 and + / − $ per team on desk → ESPN → 💰 FAAB budgets, with read-back + log. Test league on; Upper/Lower stay off (`FAAB_WRITE`) until a test-league run. Regression +3.
 - 2026-12-03 · REEL · 🧪 New ESPN test league `1115796811` ("My 2026 League", 6 teams, FAAB $100, regular season Wks 13–14, 4-team playoff from Wk 15 with consolation) replaces the closed one (backend v0.78). Not drafted yet.

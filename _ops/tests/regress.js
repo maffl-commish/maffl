@@ -136,5 +136,14 @@ setTimeout(() => {
   out("faab add", P(Object.assign({ action: "deskact", op: "faab", op2: "add", league: "test", teamId: fb.teams[0].id, amount: 15, base: fbase }, me)));
   out("faab guard", P(Object.assign({ action: "deskact", op: "faab", op2: "reset", league: "test", base: fbase }, me)));
   out("faab upper off", P(Object.assign({ action: "deskact", op: "faab", op2: "reset", league: "U", base: {} }, me)));
+  // 🛠️ Fix a team: read, a lineup swap (bench ↔ starter), a drop, stale + eligibility guards
+  const fx0 = P(Object.assign({ action: "deskact", op: "fix", league: "U" }, me)), ftm = fx0.teams[0].id;
+  const fx = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: ftm }, me));
+  out("fix read", { ok: fx.ok, write: fx.write, sp: fx.sp, slots: fx.slots.map((x) => x.name + x.n).join(" "), teams: fx.teams.length, roster: fx.roster.length });
+  const fst = fx.roster.filter((r) => r.slot !== 20 && r.slot !== 21 && fx.roster.some((b) => b.slot === 20 && b.elig.indexOf(r.slot) >= 0))[0], fbn = fst && fx.roster.filter((b) => b.slot === 20 && b.elig.indexOf(fst.slot) >= 0)[0];
+  out("fix swap", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx.sp, act: "move", items: [{ pid: fbn.pid, to: fst.slot }, { pid: fst.pid, to: 20 }], sig: fx.sig, note: "regress" }, me)));
+  out("fix stale", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx.sp, act: "drop", pid: fbn.pid, sig: fx.sig }, me)));
+  const fx2 = P(Object.assign({ action: "deskact", op: "fix", league: "U", team: ftm }, me)), fqb = fx2.roster.filter((r) => r.elig.indexOf(0) < 0 && r.slot === 20)[0];
+  out("fix elig", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: ftm, sp: fx2.sp, act: "move", items: [{ pid: fqb.pid, to: 0 }], sig: fx2.sig }, me)));
   out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
 }, 2200);

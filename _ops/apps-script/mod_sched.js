@@ -274,7 +274,7 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["🗓️", "Matchups (schedule)", "built", "Test league proven path; Upper/Lower switch on Dec 15"],
   ["🏁", "Postseason plan → ESPN", "built", "Seeds + Weeks 15–17, one tap per week"],
   ["🤝", "Commish trade (executes at once)", "proven", "Off-season: an approved REEL trade goes to ESPN by itself"],
-  ["➕", "Commish add / drop", "proven", "Only as a To-do when a ruling needs it; otherwise on ESPN"],
+  ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
   ["✏️", "Team names", "proven", "Do on ESPN, then tell Claude (owners are matched by team name)"]];
 function espnHub_(me) {
@@ -282,9 +282,9 @@ function espnHub_(me) {
   ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
       return { id: t.id, owner: t.owner, team: t.team, spent: t.faab.spent, left: L.budget ? L.budget - t.faab.spent : null }; }).sort(function (a, b) { return (b.left || 0) - (a.left || 0); }) }; }
     catch (e) { err[k] = String(e.message || e).slice(0, 120); } });
-  var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write" || r.type === "faab_write"; }).slice(-20).reverse().map(function (r) {
+  var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write" || r.type === "faab_write" || r.type === "roster_write"; }).slice(-20).reverse().map(function (r) {
     var m = {}; try { m = JSON.parse(String(r.meta || "{}")); } catch (e) {}
-    return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : r.type === "faab_write" ? "💰 " + String(r.ref) : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
+    return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : r.type === "faab_write" ? "💰 " + String(r.ref) : r.type === "roster_write" ? "🛠️ " + String(r.ref) : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
   return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faabWrite: FAAB_WRITE, faab: faab, err: err, log: log };
 }
 
@@ -319,4 +319,99 @@ function faabSet_(me, b) {
   log_(me.owner, "faab_write", k + " " + op, res, 0, JSON.stringify({ m: msg, n: note, rows: rows }).slice(0, 1500));
   deskPost_(res === "done" ? "note" : "alert", "💰 " + lg + " FAAB" + (res === "done" ? " on ESPN ✓: " + note : res === "mismatch" ? ": ESPN took it but reads back different. Check League → Budget Summary." : ": ESPN refused (" + w.code + "). Nothing changed."), "", "FAAB");
   return res === "done" ? { ok: true, msg: note } : { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but reads back different. Check League → Budget Summary." : "ESPN refused (" + w.code + "). Nothing changed. Do it on ESPN: League → Budget Summary → Edit." };
+}
+
+// ================================================================ 🛠️ Fix a team (commish 12/4, after Braiden's hijacked roster): the three League Manager roster
+// moves ESPN's LM Tools → Roster Moves makes, captured 12/4 on the test league. All POST …/transactions/ with isLeagueManager true,
+// executionType EXECUTE, isActingAsTeamOwner false, skipTransactionCounters false:
+//   add     type FREEAGENT, items [{playerId, type:"ADD", toTeamId}] (bypasses waivers; lands on the bench)
+//   lineup  type ROSTER + memberId, items [{playerId, type:"LINEUP", fromLineupSlotId, toLineupSlotId}] (works on a locked week, e.g. Walker)
+//   drop    type ROSTER + memberId, items [{playerId, type:"DROP", fromTeamId}] (ESPN refuses a player whose game has started)
+// The desk shows a team's lineup for a week; the phone sends one move with the roster as it saw it; refused if ESPN changed since; one
+// write, read back, Events roster_write + desk note (with the commish's reason).
+var ROSTER_WRITE = { test: true, U: true, L: true };
+function fixLoad_(k, sp) {
+  var lid = schedLid_(k); if (!lid) throw new Error("Pick a league");
+  var d = espn_(lid, "view=mRoster&view=mTeam&view=mSettings&view=mStatus" + (sp ? "&scoringPeriodId=" + sp : "")), st = d.status || {};
+  var cur = Number(st.latestScoringPeriod) || Number(st.currentMatchupPeriod) || 1, counts = (((d.settings || {}).rosterSettings) || {}).lineupSlotCounts || {}, byTeam = {};
+  owners_().forEach(function (o) { if (o.team) byTeam[norm_(o.team)] = o.owner; });
+  return { lid: lid, d: d, sp: Number(sp) || cur, cur: cur, counts: counts, teams: (d.teams || []).map(function (t) { var name = t.name || ((t.location || "") + " " + (t.nickname || "")).trim();
+    return { id: t.id, team: name, owner: k === "test" ? "" : (byTeam[norm_(name)] || ""), entries: ((t.roster || {}).entries) || [] }; }) };
+}
+function fixRoster_(F, teamId) {
+  var t = F.teams.filter(function (x) { return x.id === Number(teamId); })[0]; if (!t) return null;
+  var ok = {}; Object.keys(F.counts).forEach(function (s) { if (Number(F.counts[s]) > 0) ok[s] = 1; });
+  return t.entries.map(function (e) { var ppe = e.playerPoolEntry || {}, pl = ppe.player || {}, stt = (pl.stats || []).filter(function (x) { return x.scoringPeriodId === F.sp && x.statSourceId === 0; })[0];
+    return { pid: e.playerId, name: pl.fullName || "?", pos: POS[pl.defaultPositionId] || "", slot: e.lineupSlotId,
+      elig: (pl.eligibleSlots || []).filter(function (x) { return ok[x] && x !== 20 && x !== 21; }), locked: !!ppe.lineupLocked, rlocked: !!ppe.rosterLocked,
+      pts: stt ? Math.round(stt.appliedTotal * 100) / 100 : null, inj: pl.injuryStatus && pl.injuryStatus !== "ACTIVE" ? String(pl.injuryStatus).replace(/_/g, " ").toLowerCase() : "" }; });
+}
+function fixSig_(ros) { return ros.map(function (r) { return r.pid + ":" + r.slot; }).sort().join("|"); }
+// deskact op "fix" {league, team?, sp?} → teams, slot counts, weeks, and the team's roster for that week (read-only).
+function fix_(me, b) {
+  var k = String(b.league || "test"), F = fixLoad_(k, Number(b.sp) || 0), ros = b.team ? fixRoster_(F, b.team) : null;
+  var slots = Object.keys(F.counts).map(Number).filter(function (s) { return Number(F.counts[s]) > 0 && s !== 20 && s !== 21; }).sort(function (a, b) { var O = [0, 1, 2, 3, 4, 5, 6, 23, 7, 16, 17, 18, 19, 8, 9, 10, 11, 12, 13, 14, 15, 24]; return O.indexOf(a) - O.indexOf(b); })
+    .map(function (s) { return { id: s, name: SLOT[s] || String(s), n: Number(F.counts[s]) }; });
+  return { ok: true, league: k, write: !!ROSTER_WRITE[k], sp: F.sp, cur: F.cur, slots: slots, teams: F.teams.map(function (t) { return { id: t.id, team: t.team, owner: t.owner }; }),
+    team: b.team ? Number(b.team) : null, roster: ros, sig: ros ? fixSig_(ros) : "" };
+}
+// deskact op "fixfind" {league, q} → free agents / waiver players whose name matches (from ESPN's 400 most-rostered available players).
+function fixFind_(me, b) {
+  var k = String(b.league || "test"), lid = schedLid_(k), q = norm_(String(b.q || "")); if (!lid) return { ok: false, error: "Pick a league." };
+  if (q.length < 2) return { ok: false, error: "Type at least 2 letters of the name." };
+  var f = { players: { filterStatus: { value: ["FREEAGENT", "WAIVERS"] }, limit: 400, sortPercOwned: { sortPriority: 1, sortAsc: false } } };
+  var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
+  var r = UrlFetchApp.fetch("https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/" + SEASON + "/segments/0/leagues/" + lid + "?view=kona_player_info",
+    { headers: { Cookie: "espn_s2=" + s2 + "; SWID=" + swid, "x-fantasy-filter": JSON.stringify(f) }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return { ok: false, error: "ESPN didn't answer the search (" + r.getResponseCode() + ")." };
+  var list = (JSON.parse(r.getContentText()).players || []).filter(function (p) { return norm_((p.player || {}).fullName || "").indexOf(q) >= 0; }).slice(0, 10)
+    .map(function (p) { var pl = p.player || {}; return { pid: p.id, name: pl.fullName, pos: POS[pl.defaultPositionId] || "", status: String(p.status || "").toLowerCase() }; });
+  return { ok: true, players: list };
+}
+// deskact op "fixdo" {league, team, sp, act: move|add|drop, items:[{pid, to}] (move: 1 or 2), pid (add/drop), sig, note}
+function fixDo_(me, b) {
+  var k = String(b.league || ""), act = String(b.act || ""), note = String(b.note || "").slice(0, 200).trim(), lg = k === "test" ? "Test league" : k === "U" ? "Upper" : k === "L" ? "Lower" : "";
+  if (!schedLid_(k)) return { ok: false, error: "Pick a league first." };
+  if (!ROSTER_WRITE[k]) return { ok: false, error: lg + " roster moves are off. Do it on ESPN: LM Tools → Roster Moves." };
+  var F = fixLoad_(k, Number(b.sp) || 0), ros = fixRoster_(F, b.team), t = F.teams.filter(function (x) { return x.id === Number(b.team); })[0];
+  if (!ros) return { ok: false, error: "Pick a team." };
+  if (String(b.sig || "") !== fixSig_(ros)) return { ok: false, stale: true, error: "That roster changed on ESPN since you opened it. Refresh and try again." };
+  var by = {}; ros.forEach(function (r) { by[r.pid] = r; });
+  var nm = function (pid) { return (by[pid] || {}).name || "Player " + pid; }, who = t.owner || t.team;
+  var tx = { isLeagueManager: true, teamId: t.id, scoringPeriodId: F.sp, executionType: "EXECUTE", isActingAsTeamOwner: false, skipTransactionCounters: false }, what = "", check;
+  if (act === "move") {
+    var items = (Array.isArray(b.items) ? b.items : []).slice(0, 2), next = {}; ros.forEach(function (r) { next[r.pid] = r.slot; });
+    if (!items.length) return { ok: false, error: "Nothing to move." };
+    for (var i = 0; i < items.length; i++) { var it = items[i], r = by[Number(it.pid)], to = Number(it.to);
+      if (!r) return { ok: false, error: "A player isn't on " + who + "'s roster." };
+      if (to !== 20 && to !== 21 && r.elig.indexOf(to) < 0) return { ok: false, error: r.name + " can't play " + (SLOT[to] || to) + "." };
+      next[r.pid] = to; }
+    var used = {}; Object.keys(next).forEach(function (p) { used[next[p]] = (used[next[p]] || 0) + 1; });
+    var over = Object.keys(used).filter(function (s) { return s !== "20" && s !== "21" && used[s] > Number(F.counts[s] || 0); })[0];
+    if (over != null) return { ok: false, error: "Too many players at " + (SLOT[over] || over) + ". Move someone out of that slot in the same change." };
+    tx.type = "ROSTER"; tx.memberId = "SWID"; tx.items = items.map(function (it) { return { playerId: Number(it.pid), type: "LINEUP", fromLineupSlotId: by[Number(it.pid)].slot, toLineupSlotId: Number(it.to) }; });
+    what = items.map(function (it) { return nm(Number(it.pid)) + " → " + (SLOT[Number(it.to)] || it.to); }).join(", ");
+    check = function (r2) { var m = {}; r2.forEach(function (x) { m[x.pid] = x.slot; }); return items.every(function (it) { return m[Number(it.pid)] === Number(it.to); }); };
+  } else if (act === "drop") {
+    var d = by[Number(b.pid)]; if (!d) return { ok: false, error: "That player isn't on " + who + "'s roster." };
+    if (d.rlocked) return { ok: false, error: "ESPN won't drop " + d.name + " this week: his game has started." };
+    tx.type = "ROSTER"; tx.memberId = "SWID"; tx.items = [{ playerId: d.pid, type: "DROP", fromTeamId: t.id }]; what = "drop " + d.name;
+    check = function (r2) { return !r2.some(function (x) { return x.pid === d.pid; }); };
+  } else if (act === "add") {
+    var pid = Number(b.pid); if (!pid) return { ok: false, error: "Pick a player to add." };
+    if (F.teams.some(function (x) { return x.entries.some(function (e) { return e.playerId === pid; }); })) return { ok: false, error: "That player is already on a roster." };
+    tx.type = "FREEAGENT"; tx.items = [{ playerId: pid, type: "ADD", toTeamId: t.id }]; what = "add " + String(b.name || ("player " + pid)).slice(0, 60);
+    check = function (r2) { return r2.some(function (x) { return x.pid === pid; }); };
+  } else return { ok: false, error: "Unknown move." };
+  var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + t.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." };
+  c.put(gk, "1", 8); // before the write: a double tap never sends twice
+  var w = espnW_(F.lid, "/transactions/", { roster: true, rows: tx }), match = false;
+  try { match = check(fixRoster_(fixLoad_(k, F.sp), t.id) || []); } catch (e) {}
+  var res = w.code === 200 && match ? "done" : w.code === 200 ? "mismatch" : "refused";
+  var msg = w.code === 200 ? (match ? "read back ✓" : "ESPN said OK but shows something else") : "ESPN said " + w.code + ": " + String(w.text || "").slice(0, 160);
+  log_(me.owner, "roster_write", k + " " + who + " wk" + F.sp + ": " + what, res, F.sp, JSON.stringify({ m: msg, n: note, tx: tx }).slice(0, 1500));
+  deskPost_(res === "done" ? "note" : "alert", "🛠️ " + lg + " · " + who + " · Week " + F.sp + ": " + what + (res === "done" ? " ✓" : res === "mismatch" ? " (ESPN reads back different, check it)" : " (ESPN refused, nothing changed)") + (note ? " · " + note : ""), "", "FIX");
+  if (res === "done") return { ok: true, msg: what };
+  var why = (String(w.text || "").match(/"message"\s*:\s*"([^"]{1,140})/) || [])[1];
+  return { ok: false, espn: res, error: res === "mismatch" ? "ESPN took it but reads back different. Check the team on ESPN." : "ESPN refused (" + w.code + ")" + (why ? ": " + why : "") + ". Nothing changed." };
 }
