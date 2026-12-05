@@ -22,26 +22,21 @@ push notifications, even while closed. Conditions:
 - Test: commish's phone. Open the Home-Screen app, then desk → 🔔 → Turn on → Allow. Close the app: the icon
   shows the To do count. Do a to-do, reopen and close: the number drops.
 
-## Phase 2: push to the commish (next)
+## Phase 2: push to the commish ✅ (12/5, backend v0.89)
 
-The static site can't send pushes; something must sign them (VAPID, ES256) and encrypt them. Apps Script can't
-do ES256 within the 90 KB file limit. So:
-
-1. **Subscribe:** 🔔 also calls `pushManager.subscribe` with the VAPID public key (in the page). The app sends
-   the subscription to a new backend action `pushsub` (signed-in, stored in a `Push` Sheet tab: owner, endpoint,
-   keys, created). It's never in the repo.
-2. **Send:** new workflow `push-send.yml` (repository_dispatch `push`, payload = who + title/body/badge only).
-   It fetches the subscriptions from the backend with DESK_KEY and sends them with Node `web-push`. The VAPID
-   private key is a repo secret. Never log endpoints: Actions logs are public. A dead subscription (404/410)
-   gets reported back and deleted.
-3. **Trigger:** the 15-min tick works out the desk To do count on the server (same rules as the app's
-   `deskTodo()`). When it goes up, it dispatches one push: "📥 2 on your desk · Ghost score for Week 14". It
-   also pushes when the count drops to zero (badge 0, quiet text) so the icon clears.
-4. Delay: tick (≤15 min) + Action start (~20–60 s). That's fine for desk work. A Cloudflare Worker would be
-   faster (~1 s) but adds a service to run. Revisit for chat in the off-season.
-
-New things to set up: a VAPID key pair (made once in the cloud workspace; the public key goes in the page and
-the private key goes in the `VAPID_PRIVATE` secret), the Sheet tab and the workflow. `Code.gs` doesn't change.
+- **Keys:** the first 🔔 Turn on alerts asks the backend for the public key (`pushkey`). If there isn't one, the backend
+  dispatches `push-setup`; `push.yml` makes the VAPID pair and stores it in Script properties `VAPID_PUBLIC` /
+  `VAPID_PRIVATE` (`pushcfg` set, DESK_KEY, only if none). Never in the repo or a log. Tap again a minute later.
+- **Subscribe:** the app subscribes this phone and sends it (`pushsub`, commish only for now) → Script property
+  `PUSH_SUBS` {owner: [up to 3 phones]}. Endpoints must be Apple / Google / Mozilla / Microsoft push hosts.
+- **Send:** `pushSend_(owners, msg)` → repository_dispatch `push` {to, title, body, badge, url, tag} → `push.yml` runs
+  `_ops/scripts/push_send.js` (Node web-push), which fetches keys + subscriptions (`pushcfg`, DESK_KEY), sends, and
+  reports 404/410 phones back (`pushcfg` dead) so they're dropped. Logs show counts only.
+- **When:** every tick (15 min, after the daily run) `pushCheck_()` counts the desk with `deskCount_()` (server copy of
+  the app's `deskTodo()`; keep them in step) and pushes "📥 N on your desk · item · item" when the count goes up
+  (`PUSH_LAST`). Never on the way down: doing a to-do in the app resets the icon.
+- **Test:** desk → 🔔 → Send a test alert (`deskact pushtest`, badge = the app's count incl. 🧪 test to-dos).
+- Delay: tick (≤15 min) + Action start (~20–60 s).
 
 ## Phase 3: owners (with the REEL off-season launch)
 

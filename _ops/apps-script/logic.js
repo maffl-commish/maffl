@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "0.88";
+var VERSION = "0.89";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -146,6 +146,9 @@ function route_(b) {
       case "botpost":  return (botPost_(b));
       case "putlines": return (putLines_(b));
       case "pulseopts": return (pulseOpts_(b));
+      case "pushcfg":  return (pushCfg_(b)); // 🔔 push.yml (DESK_KEY)
+      case "pushkey":  return (withAuth_(b, function (o) { return pushKey_(o); }));
+      case "pushsub":  return (withAuth_(b, function (o) { return pushSub_(o, b); }));
       default:        return { ok: false, error: "unknown action" };
     }
 }
