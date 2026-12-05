@@ -46,6 +46,14 @@ function ghostSteps_(done, when) {
         par: g.par, espnPts: g.espn, vs: ((s.teams || {})[g.vs] || {}).team || "", vsPts: g.vsPts }); }); }); } catch (e) {}
   return out;
 }
+// 🏁 Postseason jobs (commish 12/5: dated ESPN jobs come to To do on their day). Each Tuesday after the week before goes
+// final: set that week's playoff matchups (🏁 Postseason → Playoffs → Set Week N); Week 15 also resets FAAB to $100.
+// Shown under 📅 Scheduled until the day; ✓ Done (or 📅 another day) like any ESPN step.
+var POST_STEPS_ = [["postsched", 15, "2026-12-15"], ["postfaab", 15, "2026-12-15"], ["postsched", 16, "2026-12-22"], ["postsched", 17, "2026-12-29"]];
+function postSteps_(done, when) {
+  return POST_STEPS_.filter(function (x) { return !done["post:" + x[0] + ":" + x[1]]; }).map(function (x) { var id = "post:" + x[0] + ":" + x[1];
+    return { id: id, owner: "", tier: "U", perk: x[0], qty: 1, week: x[1], player: "", pos: "", swapWith: "", approved: "", when: when[id] || x[2] }; });
+}
 function desk_(me) {
   var lite = REEL_MODE === "desk"; // desk-only mode (11/24): no trades, beta or seed panels, so skip reading them (faster open)
   var done = {}, when = {}; rows_("Events").forEach(function (e) { if (e.type === "espn_done") done[e.ref] = e.meta || "Y"; if (e.type === "espn_when") when[e.ref] = String(e.value).replace(/^when:/, ""); });
@@ -53,6 +61,7 @@ function desk_(me) {
     return { id: r.perk_id, owner: r.owner, tier: r.tier, perk: r.perk, qty: Number(r.qty) || 1, week: Number(r.week) || null, player: r.player, pos: r.pos, swapWith: r.swap_with, approved: r.updated_ts, when: when[r.perk_id] || "" };
   });
   ghostSteps_(done, when).forEach(function (g) { espn.push(g); });
+  postSteps_(done, when).forEach(function (g) { espn.push(g); });
   var owners = owners_(), last = {};
   try { last = JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_SYNC") || "{}"); } catch (e) {}
   return { ok: true, version: VERSION,
@@ -634,7 +643,7 @@ function deskCount_() {
   if (sheetGet_("Offers")) rows_("Offers").forEach(function (r) { if (r.status === "ACCEPTED" && !isSeedRow_(r)) out.push("🤝 Trade to approve"); });
   (d.access || []).forEach(function () { out.push("🔑 Passphrase request"); });
   (d.locked || []).forEach(function () { out.push("🔒 Owner locked out"); });
-  (d.espn || []).forEach(function (p) { if (due(p) <= today) out.push(p.perk === "ghost" ? "👻 Week " + p.week + " Ghost score" : "🏈 Step on ESPN"); });
+  (d.espn || []).forEach(function (p) { if (due(p) <= today) out.push(p.perk === "ghost" ? "👻 Week " + p.week + " Ghost score" : p.perk === "postsched" ? "🏁 Set Week " + p.week + " matchups" : p.perk === "postfaab" ? "💰 Reset FAAB to $100" : "🏈 Step on ESPN"); });
   if (d.sync && d.sync.last && d.sync.last.ok === false) out.push("💳 Credit sync failed");
   (d.awards || []).forEach(function (a) { if (a.status === "PENDING") out.push("🏅 Credit award to issue"); });
   var p = d.pulse; if (p && p.status === "open" && Date.now() - new Date(p.at).getTime() < 3 * 864e5) out.push("📰 Week " + p.week + " headline pick");

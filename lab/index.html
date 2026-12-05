@@ -3560,10 +3560,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function espnLater() { var t = etDay(Date.now()); return ((DESK || {}).espn || []).filter(function (p) { return espnDue(p) > t; }).sort(function (a, b) { return espnDue(a) < espnDue(b) ? -1 : 1; }); }
   function dayName(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
   function espnItem(p) {
-    var sub = p.perk === "ghost" ? (p.vs ? "vs " + esc(p.vs) + " " + Number(p.vsPts).toFixed(2) + (p.vsPts > p.par ? " · beats it" : " · loses") : "Lower") : "approved " + ago(p.approved);
+    var post = p.perk === "postsched" || p.perk === "postfaab";
+    var sub = post ? "Postseason" : p.perk === "ghost" ? (p.vs ? "vs " + esc(p.vs) + " " + Number(p.vsPts).toFixed(2) + (p.vsPts > p.par ? " · beats it" : " · loses") : "Lower") : "approved " + ago(p.approved);
     return '<div class="ditem"><b class="dstep">' + esc(espnStep(p)) + '</b><div class="meta">' + sub + ' · <label class="dwhen">📅 ' + dayName(espnDue(p)) + '<input type="date" data-espnwhen="' + esc(p.id) + '" value="' + espnDue(p) + '" aria-label="Change the day"><span>Change</span></label></div><div class="btns">' +
       (p.perk === "ghost" && p.tier === "L" ? deskBtn("ghostwrite", p.id, "🤖 Send to ESPN", 1, ' data-pid="' + esc(p.id) + '" data-par="' + f2(p.par) + '" data-wk="' + p.week + '"').replace('class="b pri"', 'class="b sm pri"') : '') +
-      '<a class="b sm" href="https://fantasy.espn.com/football/league?leagueId=' + (p.tier === "L" ? "1587593698" : "34467") + '" target="_blank" rel="noopener">Open ESPN</a>' + deskBtn("espn", p.id, "✓ Done", p.perk !== "ghost", ' data-pid="' + esc(p.id) + '"').replace('class="b pri"', 'class="b sm pri"').replace('class="b"', 'class="b sm"') + '</div></div>';
+      (post ? '<button class="b sm pri" data-gopost="' + (p.perk === "postfaab" ? "faab" : "plan") + '">' + (p.perk === "postfaab" ? "💰" : "🏁") + ' Do it</button>' :
+      '<a class="b sm" href="https://fantasy.espn.com/football/league?leagueId=' + (p.tier === "L" ? "1587593698" : "34467") + '" target="_blank" rel="noopener">Open ESPN</a>') + deskBtn("espn", p.id, "✓ Done", p.perk !== "ghost" && !post, ' data-pid="' + esc(p.id) + '"').replace('class="b pri"', 'class="b sm pri"').replace('class="b"', 'class="b sm"') + '</div></div>';
   }
   // 📥 Desk-only mode (commish 11/24): REEL rests until the off-season. The commish lands on the desk (no ✕); owners see a resting screen.
   var DESKMODE = false;
@@ -3606,6 +3608,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function espnStep(p) { // short on purpose (commish 11/8: less text in the to-dos)
     var t = teamOf(p.owner).team || p.owner, f2 = function (x) { return Number(x).toFixed(2); };
+    if (p.perk === "postsched") return "Wk " + p.week + " · 🏁 Set the playoff matchups on ESPN";
+    if (p.perk === "postfaab") return "Wk " + p.week + " · 💰 Reset FAAB to $100 (both leagues)";
     if (p.perk === "ghost") return "Wk " + p.week + " · 👻 Ghost " + (Number(p.espnPts) ? f2(p.espnPts) + " → " + f2(p.par) + " (par changed)" : "score → " + f2(p.par));
     return p.perk === "faab" ? "+$" + 20 * p.qty + " FAAB → " + t
       : p.perk === "double" ? "Wk " + p.week + " · ×2 " + p.player + " → " + t
@@ -3888,9 +3892,22 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var ST = { live: ["🟢", "Live"], built: ["🔵", "Built"], proven: ["🟣", "Proven, not on the desk yet"], capture: ["🟠", "Needs a capture"] };
     var h = '<p class="meta" style="margin:4px 0 6px"><b>What MAFFL HQ can do on ESPN</b></p>' + (H.can || []).map(function (c) { var st = ST[c[2]] || ["", c[2]];
       return '<div class="ditem"><b>' + c[0] + ' ' + esc(c[1]) + '</b> <span class="meta">' + st[0] + ' ' + esc(st[1]) + ' · ' + esc(c[3]) + '</span></div>'; }).join("");
-    h += '<p class="meta" style="margin:10px 0 4px"><b>📜 ESPN writes</b> (newest first)</p>' + ((H.log || []).length ? H.log.map(function (l) { return '<div class="meta" style="margin:3px 0">' + (l.res === "done" || l.res === "ok" ? "✅" : "⚠️") + ' ' + esc(ago(l.ts)) + ' · ' + esc(l.what) + (l.msg ? ' · ' + esc(l.msg) : '') + '</div>'; }).join("") : '<p class="meta">None yet.</p>');
     return h + '<p class="meta" style="margin-top:8px"><button class="b sm" data-hubload="1">↻ Re-read ESPN</button></p>';
   }
+  // 📜 ESPN writes (commish 12/5: moved from the ESPN controls row into Log).
+  function deskEspnLogHTML() {
+    var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
+    return (H.log || []).length ? H.log.map(function (l) { return '<div class="meta" style="margin:3px 0">' + (l.res === "done" || l.res === "ok" ? "✅" : "⚠️") + ' ' + esc(ago(l.ts)) + ' · ' + esc(l.what) + (l.msg ? ' · ' + esc(l.msg) : '') + '</div>'; }).join("") : '<p class="meta">None yet.</p>';
+  }
+  function deskHubTitle() { var H = HUB.data; if (!H) return "🔌 ESPN connection";
+    var live = (H.can || []).filter(function (c) { return c[2] === "live"; }).length; return "🔌 ESPN · " + live + " of " + (H.can || []).length + " live"; }
+  // ESPN on the desk (commish 12/5: it sprawled to five rows) → two: 🏁 Postseason (playoff plan + FAAB reset, both Week 15)
+  // and 🛠️ Fix ESPN (a team / a week). Dated jobs also come to To do on their day (backend postSteps_).
+  var PSV = "plan", FXV = "team";
+  function seg(attr, cur, opts) { return '<div class="chips" style="margin:6px 0 4px">' + opts.map(function (o) { return '<button class="chip2' + (cur === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div>'; }
+  function deskPostHTML() { return seg("psv", PSV, [["plan", "🏁 Playoffs"], ["faab", "💰 FAAB"]]) + (PSV === "plan" ? deskPlanHTML() : deskFaabHTML()); }
+  function deskFixAllHTML() { return seg("fxv", FXV, [["team", "🛠️ A team"], ["week", "✏️ A week's matchups"]]) + (FXV === "team" ? deskFixHTML() : deskSchedHTML()); }
+  function espnSection() { return '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("post", "🏁 Postseason", "Wks 15–17", deskPostHTML()) + acc("fix", "🛠️ Fix ESPN", "rulings", deskFixAllHTML()); }
   function deskFaabHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
     var NM = { test: "🧪 Test league", U: "Upper", L: "Lower" };
@@ -3913,10 +3930,14 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         .then(function (yes) { var amt = Number((document.getElementById("faamt") || {}).value || 0); if (yes && amt) faabSend({ op: "faab", op2: "add", league: k2, teamId: t.id, amount: amt, base: faabBase(k2) }); }); return; }
   });
   document.addEventListener("toggle", function (e) { var x = e.target; if (!x || x.tagName !== "DETAILS" || !x.open) return;
-    if (x.dataset.sec === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
-    if ((x.dataset.sec === "faab" || x.dataset.sec === "hub") && !HUB.data && !HUB.loading) hubLoad(); }, true);
+    if (x.dataset.sec === "post" && PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
+    if (((x.dataset.sec === "post" && PSV === "faab") || x.dataset.sec === "hub" || x.dataset.sec === "espnlog") && !HUB.data && !HUB.loading) hubLoad(); }, true);
   document.addEventListener("click", function (e) {
     var el; if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-psv]"))) { PSV = el.dataset.psv; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk(); return; }
+    if ((el = e.target.closest("[data-fxv]"))) { FXV = el.dataset.fxv; drawDesk(); return; }
+    if ((el = e.target.closest("[data-gopost]"))) { PSV = el.dataset.gopost; DK.secs = DK.secs || {}; DK.secs.post = true; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk();
+      var ps = document.querySelector('#dkbody details[data-sec="post"]'); if (ps) ps.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if ((el = e.target.closest("[data-potier]"))) { PO.tier = el.dataset.potier; if (!PO.data[PO.tier]) poLoad(PO.tier); else drawDesk(); return; }
     if ((el = e.target.closest("[data-poload]"))) { poLoad(PO.tier); return; }
     if ((el = e.target.closest("[data-hubload]"))) { hubLoad(); return; }
@@ -4045,17 +4066,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     if (DESKMODE) { b.innerHTML = '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>Desk</h3><small>Robots + alerts</small></div>' + deskRobotsLite(d) + deskIconHTML() +
-      '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
-      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
-      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()); }
+      '<div class="dkh"><h3>Desk</h3><small>Robots, ESPN link, alerts</small></div>' + deskRobotsLite(d) + acc("hub", deskHubTitle(), "", deskHubHTML()) + deskIconHTML() +
+      espnSection() +
+      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
       '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
-      '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("plan", "🏁 Postseason plan", "Wks 15–17", deskPlanHTML()) + acc("faab", "💰 FAAB budgets", "", deskFaabHTML()) +
-      acc("hub", "🏈 ESPN controls + write log", "", deskHubHTML()) + acc("fix", "🛠️ Fix a team", "rulings", deskFixHTML()) + acc("sched", "✏️ Fix a week by hand", "", deskSchedHTML()) +
+      espnSection() +
       '<div class="dkh"><h3>Go-live</h3><small>Beta + launch tools</small></div>' + deskFeedbackHTML(d) + betaPanel(d) + deskTourHTML() + (STAGE === "live" || ((d.sync || {}).mode === "live") ? '' : deskSeedHTML(d)) + // seed tools vanish at go-live (review B3)
-      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML());
+      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML()) + acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
