@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · 🧪 **Test to-dos** for trying the 🔔 icon badge (commish): desk → 🔔 Icon badge → ＋ Test to-do adds one to To do (✓ Done removes it; Clear tests empties them). Kept on the phone only (`maffl_lab_testtodo`), never sent to the server, but counted in the desk number and the icon. App only. No version bump.
 - 2026-12-05 · REEL · ESPN writes **queue themselves** (backend v0.88): a second save within 8s of the last one (same week / team / budgets) comes back `wait: n` and the app re-sends it by itself ("⏳ Queued…"), instead of "give it a minute" messages. Double-apply protection stays the "ESPN changed since you opened it" check. Commish hit the old guard doing test-league schedule edits.
 - 2026-12-05 · REEL · 🔔 **Icon badge** (commish: a number on the Home-Screen tile): desk → 🔔 Icon badge → Turn on → Allow puts the desk To do count on the MAFFL HQ icon (updates while the app is open). New `lab/sw.js` (no fetch handler, so no caching; push handler ready) + `lab/manifest.json`. Plan for push (commish first, then owners): `_ops/docs/PUSH_PLAN.md`. App only. No version bump (app has no pill).
 - 2026-12-05 · REEL · Removed the ✏️ Rename section from 🛠️ Fix a team (commish: rare, owners rename on ESPN). The backend can still do it (backend v0.87, capability list says so).
