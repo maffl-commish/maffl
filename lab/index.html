@@ -3935,6 +3935,8 @@
     h += '<p class="meta" style="margin:8px 0 4px"><b>Starters · Week ' + R.sp + '</b>' + (B.write ? ' · tap a player, then where he goes' : '') + '</p>' + starters.map(function (x) { return row(x.name, x.p, x.slot); }).join("") +
       '<p class="meta" style="margin:8px 0 4px"><b>Bench</b></p>' + bench.map(function (p) { return row("BE", p, 20); }).join("") + row("BE", null, 20) + (ir.length ? ir.map(function (p) { return row("IR", p, 21); }).join("") : '');
     if (FX.pick && B.write) h += '<div class="btns" style="position:sticky;bottom:0;background:var(--surface);padding:6px 0">' + (FX.pick.slot !== 20 ? '<button class="b" data-fxbench="1">→ Bench</button>' : '') + '<button class="b danger" data-fxdrop="1">Drop ' + esc(FX.pick.name.split(" ").slice(-1)[0]) + '</button><button class="b" data-fxcancel="1">Cancel</button></div>';
+    if (B.write) { var me2 = B.teams.filter(function (x) { return x.id === FX.team[FX.lg]; })[0] || {};
+      h += '<p class="meta" style="margin:10px 0 4px"><b>✏️ Rename</b></p><div style="display:flex;gap:8px"><input class="field" id="fxname" style="flex:1" maxlength="40" value="' + esc(me2.team || "") + '"><input class="field" id="fxabbr" style="width:72px" maxlength="4" value="' + esc(me2.abbrev || "") + '"><button class="b" data-fxrename="1">Save</button></div>'; }
     if (B.write) { var TR = FX.tr && FX.tr.lg === FX.lg && FX.tr.team === FX.team[FX.lg] ? FX.tr : null;
       h += '<p class="meta" style="margin:10px 0 4px"><b>🤝 Trade</b> (goes through at once)</p><select class="field" id="fxother"><option value="">Trade with…</option>' + B.teams.filter(function (t) { return t.id !== FX.team[FX.lg]; }).map(function (t) { return '<option value="' + t.id + '"' + (TR && TR.other === t.id ? ' selected' : '') + '>' + esc(fxName(t)) + '</option>'; }).join("") + '</select>';
       if (TR && TR.ros) { var chip = function (p, side) { var on = TR[side][p.pid]; return '<button class="chip2' + (on ? ' on' : '') + '" data-fxtr="' + side + ':' + p.pid + '" style="margin:2px">' + esc(p.name) + '</button>'; };
@@ -3972,6 +3974,9 @@
     if ((el = e.target.closest("[data-fxadd]"))) { var t = FX.base[FX.lg].teams.filter(function (x) { return x.id === FX.team[FX.lg]; })[0];
       fxSend({ act: "add", pid: Number(el.dataset.fxadd), name: el.dataset.nm }, "Add " + el.dataset.nm + "?", 'To ' + esc(fxName(t)) + "'s bench (skips waivers)."); return; }
     if (!FX.ros || !FX.base[FX.lg].write) return;
+    if ((el = e.target.closest("[data-fxrename]"))) { var nn = (($("fxname") || {}).value || "").trim(), ab = (($("fxabbr") || {}).value || "").trim().toUpperCase(), tm0 = FX.base[FX.lg].teams.filter(function (x) { return x.id === FX.team[FX.lg]; })[0];
+      if (nn === tm0.team && ab === tm0.abbrev) { toast("Nothing changed"); return; }
+      fxSend({ act: "rename", name: nn, abbrev: ab }, "Rename on ESPN?", esc(tm0.team) + ' (' + esc(tm0.abbrev) + ') → <b>' + esc(nn) + ' (' + esc(ab) + ')</b>' + (FX.lg !== "test" && nn !== tm0.team ? '<br>MAFFL HQ matches owners by team name, so tell Claude afterwards to update the Owners list.' : '')); return; }
     if ((el = e.target.closest("[data-fxtr]"))) { var pp = el.dataset.fxtr.split(":"); if (FX.tr[pp[0]][pp[1]]) delete FX.tr[pp[0]][pp[1]]; else FX.tr[pp[0]][pp[1]] = 1; drawDesk(); return; }
     if ((el = e.target.closest("[data-fxtrade]"))) { var T2 = FX.tr, nmOf = function (ros, id) { return (ros.roster.filter(function (r) { return String(r.pid) === String(id); })[0] || {}).name || id; };
       var gv = Object.keys(T2.give), gt = Object.keys(T2.get), ot = FX.base[FX.lg].teams.filter(function (x) { return x.id === T2.other; })[0];

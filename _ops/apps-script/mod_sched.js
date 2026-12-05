@@ -276,7 +276,7 @@ var ESPN_CAN = [ // what MAFFL HQ can do on ESPN (APP_DESIGN §10b/§10h); statu
   ["🤝", "Commish trade (executes at once)", "built", "🛠️ Fix a team → Trade; REEL trades later"],
   ["🛠️", "Fix a team (lineup, add, drop)", "live", "For rulings; a locked week's lineup too (captured 12/4)"],
   ["💰", "FAAB budgets (reset, ± $)", "live", "All leagues; Week 15 reset is one tap"],
-  ["✏️", "Team names", "proven", "Do on ESPN, then tell Claude (owners are matched by team name)"]];
+  ["✏️", "Team names", "built", "🛠️ Fix a team → Rename (captured 12/5); tell Claude after a real rename"]];
 function espnHub_(me) {
   var faab = {}, err = {};
   ["test", "U", "L"].forEach(function (k) { try { var L = schedLoad_(k); faab[k] = { budget: L.budget, teams: L.teams.filter(function (t) { return !t.ghost; }).map(function (t) {
@@ -336,7 +336,7 @@ function fixLoad_(k, sp) {
   var cur = Number(st.latestScoringPeriod) || Number(st.currentMatchupPeriod) || 1, counts = (((d.settings || {}).rosterSettings) || {}).lineupSlotCounts || {}, byTeam = {};
   owners_().forEach(function (o) { if (o.team) byTeam[norm_(o.team)] = o.owner; });
   return { lid: lid, d: d, sp: Number(sp) || cur, cur: cur, counts: counts, teams: (d.teams || []).map(function (t) { var name = t.name || ((t.location || "") + " " + (t.nickname || "")).trim();
-    return { id: t.id, team: name, owner: k === "test" ? "" : (byTeam[norm_(name)] || ""), entries: ((t.roster || {}).entries) || [] }; }) };
+    return { id: t.id, team: name, abbrev: t.abbrev || "", owner: k === "test" ? "" : (byTeam[norm_(name)] || ""), entries: ((t.roster || {}).entries) || [] }; }) };
 }
 function fixRoster_(F, teamId) {
   var t = F.teams.filter(function (x) { return x.id === Number(teamId); })[0]; if (!t) return null;
@@ -352,7 +352,7 @@ function fix_(me, b) {
   var k = String(b.league || "test"), F = fixLoad_(k, Number(b.sp) || 0), ros = b.team ? fixRoster_(F, b.team) : null;
   var slots = Object.keys(F.counts).map(Number).filter(function (s) { return Number(F.counts[s]) > 0 && s !== 20 && s !== 21; }).sort(function (a, b) { var O = [0, 1, 2, 3, 4, 5, 6, 23, 7, 16, 17, 18, 19, 8, 9, 10, 11, 12, 13, 14, 15, 24]; return O.indexOf(a) - O.indexOf(b); })
     .map(function (s) { return { id: s, name: SLOT[s] || String(s), n: Number(F.counts[s]) }; });
-  return { ok: true, league: k, write: !!ROSTER_WRITE[k], sp: F.sp, cur: F.cur, slots: slots, teams: F.teams.map(function (t) { return { id: t.id, team: t.team, owner: t.owner }; }),
+  return { ok: true, league: k, write: !!ROSTER_WRITE[k], sp: F.sp, cur: F.cur, slots: slots, teams: F.teams.map(function (t) { return { id: t.id, team: t.team, abbrev: t.abbrev, owner: t.owner }; }),
     team: b.team ? Number(b.team) : null, roster: ros, sig: ros ? fixSig_(ros) : "" };
 }
 // deskact op "fixfind" {league, q} → free agents / waiver players whose name matches (from ESPN's 400 most-rostered available players).
@@ -414,6 +414,19 @@ function fixDo_(me, b) {
     tx.items = give.map(function (p) { return { playerId: p, type: "TRADE", fromTeamId: t.id, toTeamId: o.id }; }).concat(get.map(function (p) { return { playerId: p, type: "TRADE", fromTeamId: o.id, toTeamId: t.id }; }));
     what = "trade with " + ow + ": " + (give.map(function (p) { return by[p].name; }).join(", ") || "nothing") + " ⇄ " + (get.map(function (p) { return oby[p].name; }).join(", ") || "nothing");
     check = function (r2) { var mine = {}; r2.forEach(function (x) { mine[x.pid] = 1; }); return get.every(function (p) { return mine[p]; }) && give.every(function (p) { return !mine[p]; }); };
+  } else if (act === "rename") { // ✏️ team name / abbreviation (captured 12/5: POST …/teams [{id:"2", name}], [{id:"1", abbrev}] — changed fields only)
+    var nn = String(b.name || "").replace(/\s+/g, " ").trim(), ab = String(b.abbrev || "").replace(/\s+/g, "").toUpperCase(), row = { id: String(t.id) };
+    if (nn && nn !== t.team) { if (nn.length > 40) return { ok: false, error: "Team names are 40 characters at most." }; row.name = nn; }
+    if (ab && ab !== String((F.d.teams || []).filter(function (x) { return x.id === t.id; })[0].abbrev || "")) { if (!/^[A-Z0-9]{2,4}$/.test(ab)) return { ok: false, error: "Abbreviations are 2–4 letters or numbers." }; row.abbrev = ab; }
+    if (!row.name && !row.abbrev) return { ok: true, same: true, msg: "Nothing changed." };
+    var path = "/teams", body = [row]; what = "rename " + t.team + (row.name ? " → " + row.name : "") + (row.abbrev ? " (" + row.abbrev + ")" : "");
+    var cR = CacheService.getScriptCache(), gR = "fixw:" + k + ":" + t.id; if (cR.get(gR)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." }; cR.put(gR, "1", 8);
+    var wR = espnW_(F.lid, path, { roster: true, rows: body }), okR = false;
+    try { var Lr = fixLoad_(k, F.sp).d.teams.filter(function (x) { return x.id === t.id; })[0] || {}; okR = (!row.name || Lr.name === row.name) && (!row.abbrev || Lr.abbrev === row.abbrev); } catch (e) {}
+    var resR = wR.code === 200 && okR ? "done" : wR.code === 200 ? "mismatch" : "refused";
+    log_(me.owner, "roster_write", k + " " + who + ": " + what, resR, F.sp, JSON.stringify({ m: wR.code === 200 ? (okR ? "read back ✓" : "reads back different") : "ESPN said " + wR.code, n: note, body: body }).slice(0, 1500));
+    deskPost_(resR === "done" ? (k === "test" ? "note" : "alert") : "alert", "✏️ " + lg + " · " + what + (resR === "done" ? " ✓" + (k === "test" || !row.name ? "" : " · MAFFL HQ matches owners by team name: ask Claude to update " + who + "'s team in the Owners list") : " (ESPN " + (resR === "refused" ? "refused, nothing changed" : "reads back different, check it") + ")"), "", "FIX");
+    return resR === "done" ? { ok: true, msg: what } : { ok: false, espn: resR, error: resR === "refused" ? "ESPN refused (" + wR.code + "). Nothing changed." : "ESPN took it but reads back different. Check ESPN." };
   } else return { ok: false, error: "Unknown move." };
   var c = CacheService.getScriptCache(), gk = "fixw:" + k + ":" + t.id; if (c.get(gk)) return { ok: false, error: "That team was just changed. Give it a few seconds, then refresh." };
   c.put(gk, "1", 8); // before the write: a double tap never sends twice

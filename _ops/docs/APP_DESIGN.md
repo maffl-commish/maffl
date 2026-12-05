@@ -557,6 +557,7 @@ type:"LINEUP", fromLineupSlotId, toLineupSlotId}]` (works on a locked week); dro
 (swap / empty slot / bench), → Bench, Drop, find + add a free agent (searches ESPN's 400 most-rostered available players). Confirm with a reason,
 one write, read back, Events `roster_write` + desk note. `ROSTER_WRITE` on for all leagues (commish 12/4).
 **🤝 Trade (v0.83):** Fix a team → Trade with… → tap players each side → one `TRADE_PROPOSAL` + `executionType:"EXECUTE"` (items `TRADE` from/to, proven 11/25), no review period; both rosters must match what the phone saw.
+**✏️ Rename (v0.84, captured 12/5):** `POST …/teams` `[{"id":"2","name":"test team"}]` / `[{"id":"1","abbrev":"BAG"}]` (id as a string, changed fields only). Fix a team → Rename (name ≤40, abbrev 2–4). A real-league name change posts a desk alert: the Owners tab matches owners by team name and needs updating.
 **Offline draft:** the commish entered the new test league's draft as an ESPN offline draft (the plan for SPL's offline draft too).
 
 **Next:** (1) prove a **playoff-week** edit (commish shortens its regular season to 12 so ESPN seeds the bracket now);

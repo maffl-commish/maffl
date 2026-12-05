@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · ✏️ **Rename** in 🛠️ Fix a team (backend v0.84): captured ESPN's team rename on the test league (`POST /teams`, name/abbrev), then built it (read back + log; a real-league rename alerts that the Owners tab needs the new name). Test-league Week 14 schedule swap landed on ESPN 12/5. Regression +1.
 - 2026-12-05 · REEL · 🤝 **Commish trade** in 🛠️ Fix a team (backend v0.83): pick the other team, tap players each side, the trade goes through on ESPN at once (read back + log). Regression +1.
 - 2026-12-04 · REEL · 🛠️ **Fix a team** on the desk (backend v0.82): captured ESPN's League Manager add / lineup / drop on the test league, then built desk → ESPN → 🛠️ Fix a team (pick league, team, week; tap to swap or bench, drop, find + add a free agent; confirm with a reason; read back + log). Works on a locked week (the Walker fix). On for all leagues. Regression +4.
 - 2026-12-04 · REEL · 💰 FAAB writes **on for Upper and Lower** (backend v0.80) after the commish ran reset + ± $ on the test league (worked). Week 15 reset to $100 = one tap on desk → ESPN → 💰 FAAB budgets. Decided: no general ESPN control panel; commish trade / add-drop only where the app knows the move (REEL trades in the off-season, ruling To-dos), team names stay on ESPN.

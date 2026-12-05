@@ -181,7 +181,7 @@ function espnW_(lid, path, body) {
   // 💰 FAAB budgets (mod_sched faabSet_): POST /teams with transactionCounter.acquisitionBudgetSpent (captured 12/3), real league only when FAAB_WRITE has it on.
   var faabOk = body && body.faab === true && path === "/teams?scoringPeriodId=0" && typeof FAAB_WRITE !== "undefined" && ((lid === LEAGUES.U && FAAB_WRITE.U === true) || (lid === LEAGUES.L && FAAB_WRITE.L === true));
   // 🛠️ Fix a team (mod_sched fixDo_): LM lineup move / add / drop, POST /transactions/ (captured 12/4), real league only when ROSTER_WRITE has it on.
-  var rosterOk = body && body.roster === true && path === "/transactions/" && typeof ROSTER_WRITE !== "undefined" && ((lid === LEAGUES.U && ROSTER_WRITE.U === true) || (lid === LEAGUES.L && ROSTER_WRITE.L === true));
+  var rosterOk = body && body.roster === true && (path === "/transactions/" || path === "/teams") && typeof ROSTER_WRITE !== "undefined" && ((lid === LEAGUES.U && ROSTER_WRITE.U === true) || (lid === LEAGUES.L && ROSTER_WRITE.L === true));
   if (lid !== TEST_LEAGUE && !schedOk && !faabOk && !rosterOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, schedule/FAAB/roster edits switched on, or the test league");
   if (body && (body.ghost === true || body.sched === true || body.faab === true || body.roster === true)) body = body.rows;
   var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
