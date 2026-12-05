@@ -38,6 +38,11 @@ push notifications, even while closed. Conditions:
 - **Test:** desk → 🔔 → Send a test alert (`deskact pushtest`, badge = the app's count incl. 🧪 test to-dos).
 - Delay: tick (≤15 min) + Action start (~20–60 s).
 
+**Verified 12/5** on the commish's iPhone. Troubleshooting: desk → 🔔 → 🩺 Check this phone (each link in the chain,
+plus a local test alert) and the "last alert reached this phone" line. Gotcha: a Focus (e.g. Personal) silences
+alerts from apps it doesn't allow, so they go quietly to Notification Center. Allow MAFFL HQ in that Focus. Tell
+owners this at launch.
+
 ## Phase 3: owners (with the REEL off-season launch)
 
 Settings gets one 🔔 Push row next to the email toggles, using the same triggers as the emails: trade offer to

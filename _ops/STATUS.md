@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-05 · REEL · ✅ Push verified on the commish's iPhone (test alert + icon number). Lesson: an iPhone Focus (Personal) silences alerts from apps it doesn't allow, so they land quietly in Notification Center. Docs only.
 - 2026-12-05 · REEL · 🩺 **Check this phone** + **Reset alerts** under desk → 🔔 (commish: Apple accepted every alert, the phone never ran one): lists Home-Screen mode, page, permission, worker scope/version, push permission, subscription, then fires a local test alert; Reset re-subscribes. Service worker gets a version (`SW_VER`). App only. No version bump.
 - 2026-12-05 · REEL · 🩺 Push check (commish: the test alert never arrived, though Apple accepted it): the service worker now records each push it gets (Cache Storage), and desk → 🔔 shows "Last alert reached this phone … and was shown" or "No alert has reached this phone yet". App only. No version bump.
 - 2026-12-05 · REEL · 🔔 **Push alerts to the commish** (backend v0.89 + new `push.yml` / `_ops/scripts/push_send.js`): desk → 🔔 Icon badge → Turn on alerts subscribes your phone; every 15 min the robot counts the desk and, when it goes up, pushes "📥 N on your desk" with the icon number. First tap makes the push keys (workflow, ~1 min; tap again). 🧪 Send a test alert. Keys + subscriptions only in Script properties. Regression: version only. App: no version bump.
