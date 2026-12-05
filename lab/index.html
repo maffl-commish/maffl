@@ -3889,7 +3889,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function deskHubHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
-    var ST = { live: ["🟢", "Live"], built: ["🔵", "Built"], proven: ["🟣", "Proven, not on the desk yet"], capture: ["🟠", "Needs a capture"] };
+    var ST = { live: ["🟢", "Live"], built: ["🔵", "Built, waiting on its first real use"], proven: ["🟣", "Proven, not on the desk yet"], capture: ["🟠", "Needs a capture"], parked: ["⚪", "Parked (on ESPN by choice)"] };
     var h = '<p class="meta" style="margin:4px 0 6px"><b>What MAFFL HQ can do on ESPN</b></p>' + (H.can || []).map(function (c) { var st = ST[c[2]] || ["", c[2]];
       return '<div class="ditem"><b>' + c[0] + ' ' + esc(c[1]) + '</b> <span class="meta">' + st[0] + ' ' + esc(st[1]) + ' · ' + esc(c[3]) + '</span></div>'; }).join("");
     return h + '<p class="meta" style="margin-top:8px"><button class="b sm" data-hubload="1">↻ Re-read ESPN</button></p>';
@@ -3900,7 +3900,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return (H.log || []).length ? H.log.map(function (l) { return '<div class="meta" style="margin:3px 0">' + (l.res === "done" || l.res === "ok" ? "✅" : "⚠️") + ' ' + esc(ago(l.ts)) + ' · ' + esc(l.what) + (l.msg ? ' · ' + esc(l.msg) : '') + '</div>'; }).join("") : '<p class="meta">None yet.</p>';
   }
   function deskHubTitle() { var H = HUB.data; if (!H) return "🔌 ESPN connection";
-    var live = (H.can || []).filter(function (c) { return c[2] === "live"; }).length; return "🔌 ESPN · " + live + " of " + (H.can || []).length + " live"; }
+    var can = (H.can || []).filter(function (c) { return c[2] !== "parked"; }), live = can.filter(function (c) { return c[2] === "live"; }).length; return "🔌 ESPN · " + live + " of " + can.length + " live"; } // parked rows (done on ESPN by choice) don't count
   // ESPN on the desk (commish 12/5: it sprawled to five rows) → two: 🏁 Postseason (playoff plan + FAAB reset, both Week 15)
   // and 🛠️ Fix ESPN (a team / a week). Dated jobs also come to To do on their day (backend postSteps_).
   var PSV = "plan", FXV = "team";
