@@ -1471,7 +1471,7 @@
     </div>
     <div class="page-header__meta" aria-label="Weekly Pulse version metadata">
       <span class="meta-pill">v6.3</span>
-      <span class="meta-pill">Last Updated December 1, 2026</span>
+      <span class="meta-pill">Last Updated December 8, 2026</span>
     </div>
   </header>
 </div>
@@ -1562,11 +1562,281 @@ const PULSE_STATE = "live";
  * ------------------------------------------------------------------- */
 const WEEKS = [
   {
+    weekNumber: 13,
+    dateString: "Dec 8, 2026",
+    headline: "The Best in The 'Burgh (Ben) won an eighth straight and is 11-2, three games clear in Lower.",
+    subhead: "Fightin Ferrets (Troz) scored 175.80, the week's top score in either tier, in a 107.20 win over The V-Unit (Johnson).",
+    latestChange: "Two Lower leads changed hands: The Best in The 'Burgh (Ben) took Most Team Points and Fightin Ferrets (Troz) took Largest Blowout. Both Individual High marks held, as Purdy's 37.32 fell short.",
+
+    /* points = SEASON TOTAL through Week 13. credits are unchanged —
+       credit balances do not move during the season. */
+    upperTier: {
+      divA: [
+        { team: "South Hills FunShiners",     owner: "BJ Funari",     w: 9, l: 4, points: 1863.50, streak:  3, credits:  4 },
+        { team: "Bad Attitude Gang",          owner: "Mike Murello",  w: 8, l: 5, points: 2083.26, streak:  1, credits: 27 },
+        { team: "Marco Clair Kardiac Attack", owner: "David Murello", w: 7, l: 6, points: 1899.54, streak: -1, credits: 12 }
+      ],
+      divB: [
+        { team: "Jake's Jagoffs",             owner: "Jacob Nickman",            w: 8, l: 5, points: 1789.10, streak:  1, credits: 15 },
+        { team: "Mike Vicks Dog Sitting Co.", owner: "Braiden Snyder",           w: 8, l: 5, points: 1935.88, streak:  2, credits:  5 },
+        { team: "The Prodigal Sons",          owner: "Jon Murello/Rick Simmons", w: 5, l: 8, points: 1849.44, streak: -3, credits: 24 }
+      ],
+      divC: [
+        { team: "Happy Valley Hammer Time",   owner: "Tony Trozzo", w: 7, l: 6, points: 1857.56, streak:  1, credits: 17 },
+        { team: "The Big Bang Theory",        owner: "Dan Reilly",  w: 5, l: 8, points: 1782.28, streak: -1, credits:  6 },
+        { team: "Reilly's Reindeer",          owner: "Joe Reilly",  w: 4, l: 9, points: 1863.32, streak: -1, credits: 23 }
+      ],
+      divD: [
+        { team: "Hadley's Comets",            owner: "Brian Murello/Ron Murello", w: 7, l: 6, points: 2012.46, streak: -1, credits: 7 },
+        { team: "Turkey Hat Conglomerate",    owner: "Ed Peters",                 w: 6, l: 7, points: 2057.00, streak:  1, credits: 7 },
+        { team: "Southside Shooters",         owner: "Jon Fetrow",                w: 4, l: 9, points: 1701.24, streak: -3, credits: 7 }
+      ]
+    },
+    lowerTier: [
+      { team: "The Best in The 'Burgh", owner: "Ben Funari",       w: 11, l: 2,  points: 2132.76, streak:  8, credits:  6 },
+      { team: "Tommy Phamclub",         owner: "Sam Lavrinc",      w: 8,  l: 5,  points: 1981.72, streak:  1, credits:  8 },
+      { team: "Sarge's Squad",          owner: "Nick Yankovich",   w: 8,  l: 5,  points: 2104.32, streak: -1, credits:  5 },
+      { team: "Steel City Champyinz",   owner: "Dominic Nicastro", w: 7,  l: 6,  points: 1883.40, streak:  1, credits:  6 },
+      { team: "Fightin Ferrets",        owner: "Todd Trozzo",      w: 7,  l: 6,  points: 2065.16, streak:  2, credits:  1 },
+      { team: "The V-Unit",             owner: "Chris Johnson",    w: 6,  l: 7,  points: 1833.84, streak: -4, credits:  0 },
+      { team: "Portly Primates",        owner: "Charles Lavrinc",  w: 5,  l: 8,  points: 1866.70, streak: -1, credits:  6 },
+      { team: "Tony's Talented Team",   owner: "Tony Brooks",      w: 4,  l: 9,  points: 1960.64, streak: -2, credits: 10 },
+      { team: "Camp Kes",               owner: "Bob Keslar",       w: 2,  l: 11, points: 1619.26, streak: -5, credits:  1 },
+      { team: "MAFFL Ghost",            owner: "—",                w: 7,  l: 6,  points: 1877.42, streak:  4, credits:  0 }
+    ],
+
+    /* Winner first in every row. Player names are ESPN's first-initial form (or last name only),
+       so no first names are guessed. */
+    results: [
+      { tier: "U", tag: "Div A", teamA: "South Hills FunShiners", ownerA: "BJ Funari", scoreA: 164.98,
+        teamB: "Marco Clair Kardiac Attack", ownerB: "David Murello", scoreB: 141.32,
+        note: "Odunze's 24.9, Cousins' 24.68 and Charbonnet's 24.5 made 164.98, the week's top Upper score and a perfect lineup, and BJ now leads Dave 13–4 all-time." },
+      { tier: "U", teamA: "Bad Attitude Gang", ownerA: "Mike Murello", scoreA: 164.04,
+        teamB: "Hadley's Comets", ownerB: "Brian Murello/Ron Murello", scoreB: 106.66,
+        note: "Allen's 25.68 and Sanders' 24.86 made it a 57.38 win, the biggest Upper margin of the week, though Mike still trails Brian/Ron 7–9 all-time." },
+      { tier: "U", teamA: "Mike Vicks Dog Sitting Co.", ownerA: "Braiden Snyder", scoreA: 160.30,
+        teamB: "Reilly's Reindeer", ownerB: "Joe Reilly", scoreB: 139.36,
+        note: "DeVito's 25.7 led Braiden to a 20.94 win, and Joe left Mayfield's 20.36 on the bench for Penix's 0.0." },
+      { tier: "U", tag: "Div D", teamA: "Turkey Hat Conglomerate", ownerA: "Ed Peters", scoreA: 156.02,
+        teamB: "Southside Shooters", ownerB: "Jon Fetrow", scoreB: 112.36,
+        note: "Chase's 20.2 and Gibbs' 18.5 led a 43.66 win that put Ed 13–12 up on Fetrow all-time and sent Fetrow to a third straight loss." },
+      { tier: "U", tag: "Div B", teamA: "Jake's Jagoffs", ownerA: "Jacob Nickman", scoreA: 153.98,
+        teamB: "The Prodigal Sons", ownerB: "Jon Murello/Rick Simmons", scoreB: 121.74,
+        note: "Jefferson's 28.9 and Carter's 22.0 made it a 32.24 win, cutting Jon/Rick's all-time lead to 13–12 and handing Jon/Rick a third straight loss." },
+      { tier: "U", tag: "Div C", teamA: "Happy Valley Hammer Time", ownerA: "Tony Trozzo", scoreA: 141.24,
+        teamB: "The Big Bang Theory", ownerB: "Dan Reilly", scoreB: 106.46,
+        note: "Purdy's 37.32, the week's top individual score, and Nix's 28.42 gave Tony a 34.78 win and his first over Dan since 2024." },
+      { tier: "L", teamA: "Fightin Ferrets", ownerA: "Todd Trozzo", scoreA: 175.80,
+        teamB: "The V-Unit", ownerB: "Chris Johnson", scoreB: 68.60,
+        note: "Allen's 25.68, Odunze's 24.9 and Charbonnet's 24.5 made 175.80, the week's top score in either tier, in a 107.20 win over Johnson, whose 68.60 was the lowest Lower score since 2025." },
+      { tier: "L", teamA: "The Best in The 'Burgh", ownerA: "Ben Funari", scoreA: 168.00,
+        teamB: "Portly Primates", ownerB: "Charles Lavrinc", scoreB: 87.46,
+        note: "Purdy's 37.32 and Cousins' 24.68 made it an eighth straight for Ben, by 80.54, even with Tate's 24.7 on the bench for Smith-Njigba's 3.2." },
+      { tier: "L", teamA: "Steel City Champyinz", ownerA: "Dominic Nicastro", scoreA: 160.90,
+        teamB: "Sarge's Squad", ownerB: "Nick Yankovich", scoreB: 138.04,
+        note: "Ward's 30.1 and Barkley's 22.8 beat Nick by 22.86, and Dom now leads him 2–1 all-time." },
+      { tier: "L", teamA: "Tommy Phamclub", ownerA: "Sam Lavrinc", scoreA: 143.00,
+        teamB: "Tony's Talented Team", ownerB: "Tony Brooks", scoreB: 109.60,
+        note: "Young's 24.2 and Q. Williams' 18.5 beat Brooks by 33.40, though Brooks's lineup left only 0.3 on the bench." },
+      { tier: "L", teamA: "MAFFL Ghost", ownerA: "—", scoreA: 123.54,
+        teamB: "Camp Kes", ownerB: "Bob Keslar", scoreB: 112.70,
+        note: "👻 beat Bo by 10.84 for a fifth straight Camp Kes loss, with Kincaid's 10.1 on Bo's bench for Loveland's 0.0." }
+    ],
+
+    /* One elimination per tier per week — the single lowest score among active teams.
+       The Ghost is not in the pool. Both tiers are settled; nobody went out this week. */
+    survivor: {
+      upperActive: [
+        "Turkey Hat Conglomerate"
+      ],
+      upperEliminated: [
+        { team: "Southside Shooters",         week: 11, recent: false },
+        { team: "Mike Vicks Dog Sitting Co.", week: 10, recent: false },
+        { team: "South Hills FunShiners",     week: 9,  recent: false },
+        { team: "The Prodigal Sons",          week: 8,  recent: false },
+        { team: "Jake's Jagoffs",             week: 7,  recent: false },
+        { team: "Hadley's Comets",            week: 6,  recent: false },
+        { team: "Bad Attitude Gang",          week: 5,  recent: false },
+        { team: "Reilly's Reindeer",          week: 4,  recent: false },
+        { team: "Marco Clair Kardiac Attack", week: 3,  recent: false },
+        { team: "The Big Bang Theory",        week: 2,  recent: false },
+        { team: "Happy Valley Hammer Time",   week: 1,  recent: false }
+      ],
+      upperConcluded: true,
+      upperWinner: "Turkey Hat Conglomerate",
+      lowerActive: [
+        "The Best in The 'Burgh"
+      ],
+      lowerEliminated: [
+        { team: "Sarge's Squad",        week: 8, recent: false },
+        { team: "Fightin Ferrets",      week: 7, recent: false },
+        { team: "Tony's Talented Team", week: 6, recent: false },
+        { team: "Portly Primates",      week: 5, recent: false },
+        { team: "Camp Kes",             week: 4, recent: false },
+        { team: "Tommy Phamclub",       week: 3, recent: false },
+        { team: "The V-Unit",           week: 2, recent: false },
+        { team: "Steel City Champyinz", week: 1, recent: false }
+      ],
+      lowerConcluded: true,
+      lowerWinner: "The Best in The 'Burgh"
+    },
+    survivorNote: "Both tiers are settled, so nobody went out this week. Turkey Hat Conglomerate (Ed) is the last team standing in Upper, after Southside Shooters (Fetrow) went out in Week 11 with 141.94, and The Best in The 'Burgh (Ben) has been the last team standing in Lower since Week 8. Two left of twenty-one, one per tier.",
+
+    creditTracker: [
+      { award: "Most Team Points Scored — Upper",      credits: 5, leaderTeam: "Bad Attitude Gang",          leaderOwner: "Mike Murello",   value: "2083.26 through Wk 13", status: "leading", since: 6 },
+      { award: "Most Team Points Scored — Lower",      credits: 5, leaderTeam: "The Best in The 'Burgh",     leaderOwner: "Ben Funari",     value: "2132.76 through Wk 13", status: "leading", since: 13 },
+      { award: "Largest Blowout Victory — Upper",      credits: 3, leaderTeam: "Turkey Hat Conglomerate",    leaderOwner: "Ed Peters",      value: "76.14 over Jake's Jagoffs (Wk 8)", status: "leading", since: 8 },
+      { award: "Largest Blowout Victory — Lower",      credits: 3, leaderTeam: "Fightin Ferrets",            leaderOwner: "Todd Trozzo",    value: "107.20 over The V-Unit (Wk 13)", status: "leading", since: 13 },
+      { award: "Individual High Score (Wkly) — Upper", credits: 3, leaderTeam: "Mike Vicks Dog Sitting Co.", leaderOwner: "Braiden Snyder", value: "47.46 — D. Maye", status: "leading", since: 5 },
+      { award: "Individual High Score (Wkly) — Lower", credits: 3, leaderTeam: "Fightin Ferrets",            leaderOwner: "Todd Trozzo",    value: "46.82 — Josh Allen", status: "leading", since: 2 }
+    ],
+    highestWeekly: {
+      credits: 1,
+      weeks: [
+        { week: 13, upper: { team: "South Hills FunShiners",     owner: "BJ Funari",   score: 164.98 },
+                    lower: { team: "Fightin Ferrets",            owner: "Todd Trozzo", score: 175.80 } },
+        { week: 12, upper: { team: "Mike Vicks Dog Sitting Co.", owner: "Braiden Snyder", score: 178.74 },
+                    lower: { team: "The Best in The 'Burgh",     owner: "Ben Funari",     score: 196.40 } },
+        { week: 11, upper: { team: "Hadley's Comets",         owner: "Brian Murello/Ron Murello", score: 183.40 },
+                    lower: { team: "Sarge's Squad",            owner: "Nick Yankovich",            score: 215.26 } },
+        { week: 10, upper: { team: "Turkey Hat Conglomerate",  owner: "Ed Peters",      score: 227.44 },
+                    lower: { team: "Sarge's Squad",            owner: "Nick Yankovich", score: 177.36 } },
+        { week: 9, upper: { team: "The Prodigal Sons",          owner: "Jon Murello/Rick Simmons", score: 176.76 },
+                   lower: { team: "Sarge's Squad",              owner: "Nick Yankovich",           score: 194.06 } },
+        { week: 8, upper: { team: "Turkey Hat Conglomerate",    owner: "Ed Peters",        score: 186.58 },
+                   lower: { team: "The Best in The 'Burgh",     owner: "Ben Funari",       score: 169.52 } },
+        { week: 7, upper: { team: "The Big Bang Theory",        owner: "Dan Reilly",       score: 187.74 },
+                   lower: { team: "Steel City Champyinz",       owner: "Dominic Nicastro", score: 175.52 } },
+        { week: 6, upper: { team: "Bad Attitude Gang",          owner: "Mike Murello",   score: 167.96 },
+                   lower: { team: "Sarge's Squad",              owner: "Nick Yankovich", score: 178.20 } },
+        { week: 5, upper: { team: "Mike Vicks Dog Sitting Co.", owner: "Braiden Snyder", score: 189.86 },
+                   lower: { team: "Tony's Talented Team",       owner: "Tony Brooks",    score: 190.84 } },
+        { week: 4, upper: { team: "Bad Attitude Gang",       owner: "Mike Murello",  score: 185.86 },
+                   lower: { team: "Fightin Ferrets",         owner: "Todd Trozzo",   score: 176.90 } },
+        { week: 3, upper: { team: "Turkey Hat Conglomerate", owner: "Ed Peters",       score: 181.8 },
+                   lower: { team: "Portly Primates",         owner: "Charles Lavrinc", score: 185.98 } },
+        { week: 2, upper: { team: "Bad Attitude Gang",   owner: "Mike Murello", score: 210.0 },
+                   lower: { team: "Tommy Phamclub",      owner: "Sam Lavrinc",  score: 198.92 } },
+        { week: 1, upper: { team: "The Big Bang Theory", owner: "Dan Reilly",   score: 174.80 },
+                   lower: { team: "Fightin Ferrets",     owner: "Todd Trozzo",  score: 194.82 } }
+      ]
+    },
+
+    /* Rubric (editorial guide §6): all-play first, then PF. All-play through Wk 13 (facts file):
+       Upper — BAG 95-48, THC 89-54, MVDSC 85-58, Hadley's 84-59, Marco 79-64.
+       Lower — Burgh 75-29, Ferrets 67-37, Sarge's 63-41, Tommy 56-48. */
+    elite5: [
+      { rank: 1, team: "The Best in The 'Burgh", owner: "Ben Funari", tier: "L",
+        note: "11-2 on eight straight wins, with a 75-29 all-play, the best of any team in either tier, and the most points in Lower at 2132.76. The 168.00 beat Portly Primates by 80.54." },
+      { rank: 2, team: "Bad Attitude Gang", owner: "Mike Murello", tier: "U",
+        note: "A 95-48 all-play, the best in Upper, and 2083.26 points, the most in Upper. The 57.38 win over Hadley's Comets was the biggest Upper margin of the week." },
+      { rank: 3, team: "Fightin Ferrets", owner: "Todd Trozzo", tier: "L",
+        note: "A 67-37 all-play, second in Lower, and 2065.16 points. The 175.80 was the week's top score in either tier, and the 107.20 win took Lower's Largest Blowout lead, though the record is only 7-6." },
+      { rank: 4, team: "Turkey Hat Conglomerate", owner: "Ed Peters", tier: "U",
+        note: "An 89-54 all-play and 2057.00 points, both second in Upper, though the record is 6-7. A 156.02 win over Southside Shooters kept Ed on top of the Survivor pool." },
+      { rank: 5, team: "Sarge's Squad", owner: "Nick Yankovich", tier: "L",
+        note: "A 63-41 all-play and 2104.32 points, second in Lower. At 8-5 Nick is level with Tommy Phamclub for the 2nd promotion spot, behind on credits, 5 to 8." }
+    ],
+
+    /* COACH OF THE WEEK — copied from OUTPUT 2e of _ops/inbox/MAFFL_2026_Week13_espn.md (editorial §8b).
+       Knockout = 4+ lineup holes; 1–3 holes stay in. Lower: Portly Primates out (4 holes, all byes). */
+    coachOfWeek: {
+      upper: { team: "South Hills FunShiners", owner: "BJ Funari", leftOnBench: 0.0, scored: 164.98, best: 164.98,
+               runnersUp: [ { team: "Turkey Hat Conglomerate", leftOnBench: 2.4 }, { team: "Southside Shooters", leftOnBench: 6.4 } ],
+               out: [] },
+      lower: { team: "Tony's Talented Team", owner: "Tony Brooks", leftOnBench: 0.3, scored: 109.6, best: 109.9,
+               runnersUp: [ { team: "Sarge's Squad", leftOnBench: 2.5 }, { team: "Fightin Ferrets", leftOnBench: 4.4 } ],
+               out: [ { team: "Portly Primates", reason: "G. Wilson, J. Sherwood, J. Chinn and G. Smith on bye (4 holes)" } ] },
+      couldHaveWon: [
+        { team: "Camp Kes", tier: "L", opponent: "👻", lostBy: 10.84, leftOnBench: 13.6 }
+      ],
+      /* MISSED CALLS (ESPN report 2e): 15+ points, or smaller when the call cost the game (decisive: true).
+         One per team; [shuffle] pairings skipped. */
+      calls: [
+        { team: "The Best in The 'Burgh", tier: "L", benched: "C. Tate", benchedPts: 24.7, started: "J. Smith-Njigba", startedPts: 3.2, cost: 21.5 },
+        { team: "Reilly's Reindeer", tier: "U", benched: "B. Mayfield", benchedPts: 20.36, started: "M. Penix Jr.", startedPts: 0.0, cost: 20.36 },
+        { team: "Portly Primates", tier: "L", benched: "B. Mayfield", benchedPts: 20.36, started: "G. Smith", startedPts: 0.0, cost: 20.36 },
+        { team: "The V-Unit", tier: "L", benched: "J. Love", benchedPts: 28.76, started: "T. Lawrence", startedPts: 8.56, cost: 20.2 },
+        { team: "Jake's Jagoffs", tier: "U", benched: "J. McCarthy", benchedPts: 16.02, started: "J. Daniels", startedPts: 0.4, cost: 15.62 }
+      ],
+      /* Every coach (ESPN report 2e tables). holes = byes + empty slots + starters who didn't play. */
+      board: [
+        { team: "South Hills FunShiners", tier: "U", scored: 164.98, best: 164.98, leftOnBench: 0.0, holes: 0 },
+        { team: "Turkey Hat Conglomerate", tier: "U", scored: 156.02, best: 158.42, leftOnBench: 2.4, holes: 0 },
+        { team: "Southside Shooters", tier: "U", scored: 112.36, best: 118.76, leftOnBench: 6.4, holes: 0 },
+        { team: "The Big Bang Theory", tier: "U", scored: 106.46, best: 115.46, leftOnBench: 9.0, holes: 0 },
+        { team: "Bad Attitude Gang", tier: "U", scored: 164.04, best: 173.44, leftOnBench: 9.4, holes: 0 },
+        { team: "Mike Vicks Dog Sitting Co.", tier: "U", scored: 160.3, best: 171.1, leftOnBench: 10.8, holes: 0 },
+        { team: "Happy Valley Hammer Time", tier: "U", scored: 141.24, best: 152.54, leftOnBench: 11.3, holes: 0 },
+        { team: "Hadley's Comets", tier: "U", scored: 106.66, best: 119.32, leftOnBench: 12.66, holes: 0 },
+        { team: "The Prodigal Sons", tier: "U", scored: 121.74, best: 135.84, leftOnBench: 14.1, holes: 0 },
+        { team: "Jake's Jagoffs", tier: "U", scored: 153.98, best: 169.6, leftOnBench: 15.62, holes: 0 },
+        { team: "Marco Clair Kardiac Attack", tier: "U", scored: 141.32, best: 157.54, leftOnBench: 16.22, holes: 0 },
+        { team: "Reilly's Reindeer", tier: "U", scored: 139.36, best: 159.72, leftOnBench: 20.36, holes: 0 },
+        { team: "Tony's Talented Team", tier: "L", scored: 109.6, best: 109.9, leftOnBench: 0.3, holes: 0 },
+        { team: "Sarge's Squad", tier: "L", scored: 138.04, best: 140.54, leftOnBench: 2.5, holes: 0 },
+        { team: "Fightin Ferrets", tier: "L", scored: 175.8, best: 180.2, leftOnBench: 4.4, holes: 0 },
+        { team: "Camp Kes", tier: "L", scored: 112.7, best: 126.3, leftOnBench: 13.6, holes: 2 },
+        { team: "Steel City Champyinz", tier: "L", scored: 160.9, best: 176.34, leftOnBench: 15.44, holes: 0 },
+        { team: "Tommy Phamclub", tier: "L", scored: 143.0, best: 163.0, leftOnBench: 20.0, holes: 1 },
+        { team: "The Best in The 'Burgh", tier: "L", scored: 168.0, best: 202.6, leftOnBench: 34.6, holes: 0 },
+        { team: "The V-Unit", tier: "L", scored: 68.6, best: 134.28, leftOnBench: 65.68, holes: 3 },
+        { team: "Portly Primates", tier: "L", scored: 87.46, best: 120.02, leftOnBench: 32.56, holes: 4, out: true }
+      ],
+      note: "South Hills FunShiners (BJ) played a perfect lineup in Upper, and Tony's Talented Team (Brooks) left only 0.3 in Lower yet lost by 33.40. Camp Kes (Bo) left 13.6 on the bench and lost to 👻 by 10.84."
+    },
+
+    postseasonNote: "Jake's Jagoffs (Jake) and Mike Vicks Dog Sitting Co. (Braiden) are both 8-5 in Div B, and Jake holds the 2nd seed only on credits, 15 to 5.",
+
+    newsReel: [
+      { section: "Can You Believe This?", icon: "🤯", items: [
+        "The V-Unit (Johnson) scored 68.60, the lowest Lower score since 2025, with J. Love's 28.76 and B. Nix's 28.42 on the bench. N. Bolton's 9.5 was the best of any starter.",
+        "Portly Primates (Charlie) scored 87.46, the 2nd-lowest Lower score since 2025, with four starters on bye and B. Mayfield's 20.36 on the bench for G. Smith's 0.0."
+      ] },
+      { section: "Hot & Not", icon: "🔥", items: [
+        "Jake's Jagoffs (Jake) is 8-5, its best start through Week 13 since 2015, but its 62-81 all-play is only 9th among Upper's 12 teams."
+      ] },
+      { section: "Playoff Race", icon: "🏟️", items: [
+        "Marco Clair Kardiac Attack (Dave) is 7-6 and the 7th seed, one spot outside the six-team field, after a 23.66 loss to South Hills FunShiners (BJ). Dave has 10 Upper division titles, the last in 2024, but trails BJ by two games in Div A."
+      ] },
+      { section: "Credit Watch", icon: "🪙", items: [
+        "Two Lower credit leads changed hands. The Best in The 'Burgh (Ben) passed Sarge's Squad (Nick) for Most Team Points, 2132.76 to 2104.32, and Fightin Ferrets (Troz) took Largest Blowout from Ben's 69.22 with 107.20."
+      ] }
+    ],
+
+    /* WEEK 14 PREVIEW. Both tiers' pairings from the ESPN pull (OUTPUT 5); Upper also matches
+       data/MAFFL_Schedule_2026_Upper.csv. Away team first. Featured: 3 Upper + 2 Lower (editorial guide §8). */
+    matchupPreviews: [
+      { tier: "U", highlight: true, teamA: "Jake's Jagoffs", ownerA: "Jacob Nickman", teamB: "Mike Vicks Dog Sitting Co.", ownerB: "Braiden Snyder",
+        note: "Both are 8-5 in Div B, and Jake holds the division and the 2nd seed only on credits, 15 to 5, so the winner takes it outright. Jake has beaten Braiden twice in a row, including 180.24-127.08 in Week 2." },
+      { tier: "U", highlight: false, teamA: "The Prodigal Sons", ownerA: "Jon Murello/Rick Simmons", teamB: "Turkey Hat Conglomerate", ownerB: "Ed Peters",
+        note: "Jon/Rick is 5-8 and has lost three straight, and Ed is 6-7 as the 8th seed. Ed won last year's Week 4 meeting 154.54-151.38." },
+      { tier: "U", highlight: true, teamA: "South Hills FunShiners", ownerA: "BJ Funari", teamB: "Bad Attitude Gang", ownerB: "Mike Murello",
+        note: "BJ leads Div A at 9-4 and holds the 1st seed, a game ahead of Mike at 8-5, in a Div A game. Mike won their Week 4 meeting 185.86-152.36, and they met in the 2016 championship, which Mike won 137.98-131.08." },
+      { tier: "U", highlight: true, teamA: "Happy Valley Hammer Time", ownerA: "Tony Trozzo", teamB: "Marco Clair Kardiac Attack", ownerB: "David Murello",
+        note: "Both are 7-6, but Tony leads Div C and holds the 3rd seed while Dave is the 7th seed, one spot outside the field. Tony won their 2009 and 2011 playoff meetings, and Dave's Kardiac Kids took 2012 and the last meeting, in Week 5 of 2024." },
+      { tier: "U", highlight: false, teamA: "The Big Bang Theory", ownerA: "Dan Reilly", teamB: "Reilly's Reindeer", ownerB: "Joe Reilly",
+        note: "Dan is 5-8 and 10th, and Joe is 4-9 and 11th, in a Div C game on the relegation line. Dan won their Week 4 meeting 150.72-103.3." },
+      { tier: "U", highlight: false, teamA: "Hadley's Comets", ownerA: "Brian Murello/Ron Murello", teamB: "Southside Shooters", ownerB: "Jon Fetrow",
+        note: "Brian/Ron is 7-6 and leads Div D, and Fetrow is 4-9 and 12th. Brian/Ron won their Week 3 meeting 172.02-130.46." },
+      { tier: "L", highlight: false, teamA: "The V-Unit", ownerA: "Chris Johnson", teamB: "Camp Kes", ownerB: "Bob Keslar",
+        note: "Johnson is 6-7 on four straight losses, and Bo is 2-11 on five. Johnson won their Week 5 meeting 163.94-146.46." },
+      { tier: "L", highlight: false, teamA: "MAFFL Ghost", ownerA: "—", teamB: "Sarge's Squad", ownerB: "Nick Yankovich",
+        note: "Nick is 8-5 and level with Sam for the 2nd promotion spot, behind on credits, 5 to 8." },
+      { tier: "L", highlight: true, teamA: "Fightin Ferrets", ownerA: "Todd Trozzo", teamB: "Portly Primates", ownerB: "Charles Lavrinc",
+        note: "Troz is 7-6 and a game behind the 2nd promotion spot, and Charlie is 5-8 after scoring 87.46. Troz won their Week 5 meeting 188.54-133.8." },
+      { tier: "L", highlight: false, teamA: "Steel City Champyinz", ownerA: "Dominic Nicastro", teamB: "Tony's Talented Team", ownerB: "Tony Brooks",
+        note: "Dom is 7-6 and 4th, and Brooks is 4-9. Brooks won their Week 5 meeting 190.84-148.42." },
+      { tier: "L", highlight: true, teamA: "The Best in The 'Burgh", ownerA: "Ben Funari", teamB: "Tommy Phamclub", ownerB: "Sam Lavrinc",
+        note: "Sam holds the 2nd promotion spot at 8-5 only on credits, 8 to 5, over Sarge's Squad, and faces Ben, who is 11-2 on eight straight. Sam won their Week 5 meeting 182.34-174.78." }
+    ]
+  },
+  {
     weekNumber: 12,
     dateString: "Dec 1, 2026",
     headline: "South Hills FunShiners (BJ) is 8-4 and Upper's top seed, with five teams one game behind at 7-5.",
     subhead: "Mike Vicks Dog Sitting Co. (Braiden) snapped a four-game losing streak with 178.74, the top Upper score of the week.",
-    latestChange: "No lead changed hands. Sarge's Squad (Nick) holds Lower's Most Team Points lead by 0.52 over The Best in The 'Burgh (Ben), and Gibbs' 43.2 fell short of both Individual High marks.",
+    latestChange: "No lead changed hands. Sarge's Squad (Nick) holds Lower's Most Team Points lead by 1.52 over The Best in The 'Burgh (Ben), and Gibbs' 43.2 fell short of both Individual High marks.",
 
     /* points = SEASON TOTAL through Week 12. credits are unchanged —
        credit balances do not move during the season. */
@@ -1624,20 +1894,20 @@ const WEEKS = [
         teamB: "Turkey Hat Conglomerate", ownerB: "Ed Peters", scoreB: 144.58,
         note: "Prescott's 28.54 and Burrow's 21.14 beat Gibbs' 43.2, the week's top individual score, by 6.80, and Brian/Ron leads Ed 8–1 all-time." },
       { tier: "U", teamA: "South Hills FunShiners", ownerA: "BJ Funari", scoreA: 146.86,
-        teamB: "Southside Shooters", ownerB: "Jon Fetrow", scoreB: 113.52,
-        note: "Robinson's 24.3 led a 33.34 win that put BJ 9–3 up on Fetrow all-time, with Fetrow's 35.1 left on the bench enough to have won." },
+        teamB: "Southside Shooters", ownerB: "Jon Fetrow", scoreB: 114.52,
+        note: "Robinson's 24.3 led a 32.34 win that put BJ 9–3 up on Fetrow all-time, with Fetrow's 35.1 left on the bench enough to have won." },
       { tier: "L", teamA: "The Best in The 'Burgh", ownerA: "Ben Funari", scoreA: 196.40,
         teamB: "The V-Unit", ownerB: "Chris Johnson", scoreB: 133.06,
         note: "J. Williams' 30.3 and Irving's 27.7 made 196.40, the week's top score in either tier, and a 63.34 win for Ben's seventh straight." },
       { tier: "L", teamA: "Portly Primates", ownerA: "Charles Lavrinc", scoreA: 180.72,
         teamB: "Tony's Talented Team", ownerB: "Tony Brooks", scoreB: 178.72,
         note: "Hubbard's 40.0 won it by 2.00 over Brooks, who had Gibbs' 43.2 but left Stevenson's 38.0 on the bench for Tyson's 3.8." },
-      { tier: "L", teamA: "Sarge's Squad", ownerA: "Nick Yankovich", scoreA: 165.28,
+      { tier: "L", teamA: "Sarge's Squad", ownerA: "Nick Yankovich", scoreA: 166.28,
         teamB: "Tommy Phamclub", ownerB: "Sam Lavrinc", scoreB: 124.36,
-        note: "Prescott's and Stroud's 28.54 each made it four straight for Nick, by 40.92, and he now leads Sam 3–1 all-time." },
-      { tier: "L", teamA: "MAFFL Ghost", ownerA: "—", scoreA: 142.76,
+        note: "Prescott's and Stroud's 28.54 each made it four straight for Nick, by 41.92, and he now leads Sam 3–1 all-time." },
+      { tier: "L", teamA: "MAFFL Ghost", ownerA: "—", scoreA: 142.89,
         teamB: "Steel City Champyinz", ownerB: "Dominic Nicastro", scoreB: 118.44,
-        note: "👻 beat Dom by 24.32 even with Milton's 35.74, as Dom left Ward's 26.42 on the bench for Stafford's 2.6." },
+        note: "👻 beat Dom by 24.45 even with Milton's 35.74, as Dom left Ward's 26.42 on the bench for Stafford's 2.6." },
       { tier: "L", teamA: "Fightin Ferrets", ownerA: "Todd Trozzo", scoreA: 130.96,
         teamB: "Camp Kes", ownerB: "Bob Keslar", scoreB: 110.56,
         note: "Odunze's 20.7 and Schwesinger's 19.5 gave Troz his first win over Bo since 2016, by 20.40, ending a four-game losing run against him." }
@@ -1746,9 +2016,9 @@ const WEEKS = [
                runnersUp: [ { team: "Sarge's Squad", leftOnBench: 13.9 }, { team: "Portly Primates", leftOnBench: 15.4 } ],
                out: [] },
       couldHaveWon: [
-        { team: "Steel City Champyinz", tier: "L", opponent: "👻", lostBy: 24.32, leftOnBench: 52.12 },
+        { team: "Steel City Champyinz", tier: "L", opponent: "👻", lostBy: 24.45, leftOnBench: 52.12 },
         { team: "Tony's Talented Team", tier: "L", opponent: "Portly Primates", lostBy: 2.0, leftOnBench: 41.8 },
-        { team: "Southside Shooters", tier: "U", opponent: "South Hills FunShiners", lostBy: 33.34, leftOnBench: 35.1 },
+        { team: "Southside Shooters", tier: "U", opponent: "South Hills FunShiners", lostBy: 32.34, leftOnBench: 35.1 },
         { team: "Camp Kes", tier: "L", opponent: "Fightin Ferrets", lostBy: 20.4, leftOnBench: 26.6 },
         { team: "Bad Attitude Gang", tier: "U", opponent: "Marco Clair Kardiac Attack", lostBy: 13.8, leftOnBench: 26.26 }
       ],
@@ -1797,7 +2067,7 @@ const WEEKS = [
     newsReel: [
       { section: "Can You Believe This?", icon: "🤯", items: [
         "Tony's Talented Team (Brooks) had J. Gibbs' 43.2, the week's top individual score, and still lost by 2.00 to Portly Primates (Charlie), with R. Stevenson's 38.0 on the bench for J. Tyson's 3.8.",
-        "Steel City Champyinz (Dom) left 52.12 on the bench, the most of any team, and lost to 👻 by 24.32. C. Ward's 26.42 sat there while M. Stafford's 2.6 started."
+        "Steel City Champyinz (Dom) left 52.12 on the bench, the most of any team, and lost to 👻 by 24.45. C. Ward's 26.42 sat there while M. Stafford's 2.6 started."
       ] },
       { section: "Big Spenders", icon: "💸", items: [
         "Fightin Ferrets (Troz) spent $37 on Thursday's waivers, $21 on B. Aiyuk and $16 on M. Rudolph. Aiyuk was cut by Friday night, and Rudolph's 11.68 sat on the bench behind J. Allen's 1.54."
