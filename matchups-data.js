@@ -1,8 +1,8 @@
 ﻿/* =====================================================================
  * MAFFL MATCHUPS DATA  (consolation games already excluded)
  * ---------------------------------------------------------------------
- * Source: data/MAFFL_Matchups_NoConsolation.csv (2,521 rows, 2005-2026).
- * Ghost rows (Game_Type == "Ghost") are EXCLUDED — 2,509 rows emitted.
+ * Source: data/MAFFL_Matchups_NoConsolation.csv (2,532 rows, 2005-2026).
+ * Ghost rows (Game_Type == "Ghost") are EXCLUDED — 2,519 rows emitted.
  *   MAFFL Ghost is a schedule filler, not a franchise: it earns no credits, wins
  *   no prizes, and does not affect promotion or relegation. Emitting it would put
  *   "MAFFL Ghost" in the rivalry.html owner picker (that roster is built from the
@@ -2526,7 +2526,7 @@ window.MATCHUPS_DATA = [
 [2026,11,"L","Ben Funari",163.5,"Todd Trozzo",99.92,"R"],
 [2026,11,"L","Tony Brooks",132.8,"Chris Johnson",130.44,"R"],
 [2026,11,"L","Nick Yankovich",215.26,"Charles Lavrinc",150.58,"R"],
-[2026,12,"U","BJ Funari",146.86,"Jon Fetrow",113.52,"R"],
+[2026,12,"U","BJ Funari",146.86,"Jon Fetrow",114.52,"R"],
 [2026,12,"U","David Murello",164.56,"Mike Murello",150.76,"R"],
 [2026,12,"U","Brian Murello/ Ron Murello",151.38,"Ed Peters",144.58,"R"],
 [2026,12,"U","Braiden Snyder",178.74,"Jon Murello/ Rick Simmons",124.86,"R"],
@@ -2534,6 +2534,16 @@ window.MATCHUPS_DATA = [
 [2026,12,"U","Dan Reilly",175.06,"Jacob Nickman",119.82,"R"],
 [2026,12,"L","Todd Trozzo",130.96,"Bob Keslar",110.56,"R"],
 [2026,12,"L","Ben Funari",196.4,"Chris Johnson",133.06,"R"],
-[2026,12,"L","Nick Yankovich",165.28,"Sam Lavrinc",124.36,"R"],
-[2026,12,"L","Charles Lavrinc",180.72,"Tony Brooks",178.72,"R"]
+[2026,12,"L","Nick Yankovich",166.28,"Sam Lavrinc",124.36,"R"],
+[2026,12,"L","Charles Lavrinc",180.72,"Tony Brooks",178.72,"R"],
+[2026,13,"U","Mike Murello",164.04,"Brian Murello/ Ron Murello",106.66,"R"],
+[2026,13,"U","BJ Funari",164.98,"David Murello",141.32,"R"],
+[2026,13,"U","Ed Peters",156.02,"Jon Fetrow",112.36,"R"],
+[2026,13,"U","Braiden Snyder",160.3,"Joe Reilly",139.36,"R"],
+[2026,13,"U","Jacob Nickman",153.98,"Jon Murello/ Rick Simmons",121.74,"R"],
+[2026,13,"U","Tony Trozzo",141.24,"Dan Reilly",106.46,"R"],
+[2026,13,"L","Todd Trozzo",175.8,"Chris Johnson",68.6,"R"],
+[2026,13,"L","Dominic Nicastro",160.9,"Nick Yankovich",138.04,"R"],
+[2026,13,"L","Ben Funari",168.0,"Charles Lavrinc",87.46,"R"],
+[2026,13,"L","Sam Lavrinc",143.0,"Tony Brooks",109.6,"R"]
 ];
