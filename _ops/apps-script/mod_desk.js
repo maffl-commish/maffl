@@ -268,7 +268,8 @@ function tick() {
   if (lock.tryLock(20000)) { try { r = REEL_MODE === "desk" ? deskTick_() : tickRun_(); } finally { lock.releaseLock(); } }
   // In-season daily run, 5 AM + 5 PM ET (daily.js). Outside the lock: it only writes its own tabs, and can take a minute.
   try { r.espntest = espnWriteTest_(); } catch (e) {} // one-shot, test league only (APP_DESIGN §10b)
-  try { need_("daily"); if (DAILY.due()) { r.daily = dailyOnce_("tick"); if (REEL_MODE === "desk") deskGhostMail_(); } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
+  // 👻 Ghost steps are emailed in desk and live mode (12/11: the desk works the same after REEL went back to live).
+  try { need_("daily"); if (DAILY.due()) { r.daily = dailyOnce_("tick"); deskGhostMail_(); } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
   try { r.push = pushCheck_(); } catch (e) { r.push = "ERROR " + String(e.message || e).slice(0, 80); } // 🔔 after the daily run, so new Ghost steps count
   return r;
 }
