@@ -63,6 +63,7 @@ only from gold CSVs with a short script, and mention that in the summary.
 
 Insert it immediately after the line `const WEEKS = [`, so it becomes the first element and ends
 with `},`. Mirror the previous week's object field for field.
+Exception: never copy a `scenarios` object (the one-off 🚨 mid-week clinch-scenarios special).
 
 - `weekNumber: W`, `dateString`: the Tuesday after the week ends, e.g. `"Oct 6, 2026"`.
 - **Standings** (`upperTier.divA..divD`, `lowerTier`): the facts file's order and numbers. `points`

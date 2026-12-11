@@ -828,6 +828,34 @@
   .ps-cr { font-family: var(--display); font-weight: 700; font-size: 11px; color: var(--gold-dark);
            letter-spacing: 0.03em; white-space: nowrap; }
   .ps-foot { font-family: var(--body); font-size: 11px; font-style: italic; color: var(--muted); margin: 12px 0 0; }
+  /* 🚨 Mid-week special: clinch scenarios (week.scenarios, one-off) */
+  .pulse-card[data-card="scenarios"] { border: 2px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft) 0, var(--surface) 120px); }
+  .sc-ribbon { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: #fff; background: var(--navy); border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+  .sc-team { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); margin: 10px 0; overflow: hidden; }
+  .sc-team-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 10px 12px 8px; background: var(--navy-soft); }
+  .sc-seed { font-family: var(--display); font-weight: 700; font-size: 13px; color: #fff; background: var(--navy); border-radius: 6px; padding: 1px 6px; }
+  .sc-name { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--navy); line-height: 1.15; }
+  .sc-owner { font-family: var(--body); font-size: 13px; color: var(--muted); }
+  .sc-rec { font-family: var(--body); font-size: 13px; color: var(--navy); margin-left: auto; white-space: nowrap; }
+  .sc-rec .up { color: var(--win); } .sc-rec .down { color: var(--loss); }
+  .sc-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+  .sc-chip { font-family: var(--body); font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+  .sc-chip.yes { background: #e3f5ee; color: #11704f; }
+  .sc-chip.no { background: #f8e6e6; color: #a03a3a; }
+  .sc-goal { padding: 10px 12px 2px; }
+  .sc-goal + .sc-goal { border-top: 1px solid var(--border); }
+  .sc-goal-head { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; color: var(--navy); }
+  .sc-any { font-family: var(--body); font-size: 13px; color: var(--muted); margin: 4px 0 2px; }
+  .sc-items { list-style: none; margin: 0; padding: 0; }
+  .sc-items li { display: flex; align-items: center; gap: 10px; font-family: var(--body); font-size: 15px; color: var(--navy); padding: 5px 0; }
+  .sc-num { flex: none; width: 22px; height: 22px; border: 1.5px solid var(--muted); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--muted); }
+  .sc-win { font-weight: 700; color: var(--win); }
+  .sc-all { font-family: var(--body); font-size: 15px; color: var(--navy); padding: 4px 0 6px; line-height: 1.5; }
+  .sc-all .dot { color: var(--muted); margin: 0 6px; }
+  .sc-else { font-family: var(--body); font-size: 13px; color: #5f6f8a; padding: 6px 12px 10px; line-height: 1.4; }
+  .sc-out { font-family: var(--body); font-size: 13px; color: #5f6f8a; margin: 8px 2px 0; line-height: 1.45; }
   @media (max-width: 767px) {
     .ps-pair { flex-direction: column; align-items: flex-start; gap: 4px; }
     .ps-pair + .ps-pair { margin-top: 6px; }
@@ -1471,7 +1499,7 @@
     </div>
     <div class="page-header__meta" aria-label="Weekly Pulse version metadata">
       <span class="meta-pill">v6.3</span>
-      <span class="meta-pill">Last Updated December 8, 2026</span>
+      <span class="meta-pill">Last Updated December 10, 2026</span>
     </div>
   </header>
 </div>
@@ -1787,6 +1815,72 @@ const WEEKS = [
     },
 
     postseasonNote: "Jake's Jagoffs (Jake) and Mike Vicks Dog Sitting Co. (Braiden) are both 8-5 in Div B, and Jake holds the 2nd seed only on credits, 15 to 5.",
+
+    /* MID-WEEK SPECIAL (Thu Dec 10) — Week 14 clinch scenarios, rendered as the 🚨 card at the top of Week 13.
+       ONE-OFF: robots, do NOT copy `scenarios` into Week 14 or any later week.
+       Worked out by enumerating all 64 Upper and 32 Lower win/loss outcomes of Week 14 with the rulebook
+       tiebreaks (record → credit balance → points; divisions add division record before points) and the
+       Week 13 standings + credits above. Credits don't move in-season, and points never decide a spot this
+       week. Tied games aren't covered. `any: true` = any one of the items; false = all of them. */
+    scenarios: {
+      dateString: "Thu Dec 10",
+      headline: "Two Week 14 games decide both Upper byes, and one more sends a team down.",
+      subhead: "South Hills FunShiners at Bad Attitude Gang and Jake's Jagoffs at Mike Vicks Dog Sitting Co.: win and it's the division, a top-2 seed and a week off.",
+      upper: [
+        { team: "South Hills FunShiners", clinched: ["Playoff spot"],
+          goals: [ { kind: "bye", label: "Div A, the #1 seed and a bye with", items: ["Win"] } ],
+          otherwise: "Lose and it's the #5 seed, at #4 in the Wild Card round." },
+        { team: "Jake's Jagoffs", clinched: ["Playoff spot"],
+          goals: [ { kind: "bye", label: "Div B, the #2 seed and a bye with", items: ["Win"] } ],
+          otherwise: "Lose and it's the #6 seed, at #3 in the Wild Card round." },
+        { team: "Happy Valley Hammer Time", clinched: ["Div C"],
+          goals: [ { kind: "seed", label: "The #3 seed with", any: true, items: ["Win", "Southside Shooters beats Hadley's Comets"] } ],
+          otherwise: "Otherwise the #4 seed. #3 hosts #6 and #4 hosts #5 in the Wild Card round." },
+        { team: "Hadley's Comets", clinched: ["Div D"],
+          goals: [ { kind: "seed", label: "The #3 seed with", items: ["Win", "Marco Clair Kardiac Attack beats Happy Valley Hammer Time"] } ],
+          otherwise: "Otherwise the #4 seed. A loss can't cost Div D: a 3-0 division record beats Turkey Hat Conglomerate on the tiebreak." },
+        { team: "Bad Attitude Gang", clinched: ["Playoff spot"],
+          goals: [ { kind: "bye", label: "Div A, the #1 seed and a bye with", items: ["Win"] } ],
+          otherwise: "Lose and it's the #5 seed, at #4 in the Wild Card round." },
+        { team: "Mike Vicks Dog Sitting Co.", clinched: ["Safe from relegation"],
+          goals: [ { kind: "bye", label: "Div B, the #2 seed and a bye with", items: ["Win"] },
+                   { kind: "playoff", label: "A playoff spot with", any: true, items: ["Win", "Happy Valley Hammer Time beats Marco Clair Kardiac Attack"] } ],
+          otherwise: "Lose while Marco Clair Kardiac Attack wins, and Dave takes the #6 seed on credits, 12 to 5." },
+        { team: "Marco Clair Kardiac Attack", clinched: ["Safe from relegation"],
+          goals: [ { kind: "playoff", label: "The #6 seed with", items: ["Win", "Jake's Jagoffs beats Mike Vicks Dog Sitting Co."] } ],
+          otherwise: "Otherwise the #7 seed and the Consolation series. Div A is gone." },
+        { team: "Turkey Hat Conglomerate", out: "Out of the playoffs",
+          goals: [ { kind: "safe", label: "The #8 seed, safe from relegation, with", items: ["Win"] } ],
+          otherwise: "Lose and it's the #9 seed and the Relegation Showdown." },
+        { team: "The Prodigal Sons", out: "Out of the playoffs",
+          goals: [ { kind: "safe", label: "The #8 seed, safe from relegation, with", items: ["Win"] } ],
+          otherwise: "Lose and it's the #9 or #10 seed and the Relegation Showdown." },
+        { team: "The Big Bang Theory", out: "Out of the playoffs",
+          goals: [ { kind: "showdown", label: "A Relegation Showdown spot (#9 or #10) with", items: ["Win"] } ],
+          otherwise: "Lose and it's automatic relegation (#11 or #12)." },
+        { team: "Reilly's Reindeer", out: "Out of the playoffs",
+          goals: [ { kind: "showdown", label: "A Relegation Showdown spot (#10) with", items: ["Win"] } ],
+          otherwise: "Lose and it's automatic relegation (#11 or #12)." },
+        { team: "Southside Shooters", out: "Relegated (#11 or #12)",
+          goals: [],
+          otherwise: "Spoiler role: a win over Hadley's Comets hands Happy Valley Hammer Time the #3 seed." }
+      ],
+      lower: [
+        { team: "The Best in The 'Burgh", clinched: ["#1 seed", "Promotion"], goals: [] },
+        { team: "Tommy Phamclub", clinched: ["Top 4"],
+          goals: [ { kind: "promo", label: "Promotion with", any: true, items: ["Win", "Sarge's Squad loses to 👻"] } ],
+          otherwise: "Otherwise the #3 seed and the Promotion Showdown." },
+        { team: "Sarge's Squad", clinched: ["Top 4"],
+          goals: [ { kind: "promo", label: "Promotion with", items: ["Win", "The Best in The 'Burgh beats Tommy Phamclub"] } ],
+          otherwise: "Otherwise the #3 or #4 seed and the Promotion Showdown. 👻's score is set after the week, so this one waits for Tuesday." },
+        { team: "Steel City Champyinz",
+          goals: [ { kind: "showdown", label: "A Promotion Showdown spot (top 4) with", any: true, items: ["Win", "Portly Primates beats Fightin Ferrets"] } ] },
+        { team: "Fightin Ferrets",
+          goals: [ { kind: "showdown", label: "A Promotion Showdown spot (#4) with", items: ["Win", "Tony's Talented Team beats Steel City Champyinz"] } ] }
+      ],
+      lowerOut: ["The V-Unit", "Portly Primates", "Tony's Talented Team", "Camp Kes"],
+      foot: "Every Week 14 result was checked, all 64 Upper and 32 Lower combinations. Tied records split by credit balance (as of today), then points; division ties add division record before points. Points don't decide any spot this week. A tied game isn't covered."
+    },
 
     newsReel: [
       { section: "Can You Believe This?", icon: "🤯", items: [
@@ -5192,7 +5286,8 @@ function renderPage(week) {
     /* Tile layout: News is a full-width banner, then pairs —
        Standings | Post-Season, Survivor | Credit Tracker, Results | Preview —
        then Coach of the Week and Elite 5 as full-width rows. */
-    : [renderNewsCard(week),
+    : [week.scenarios && hasStandings ? renderScenariosCard(week) : "",
+       renderNewsCard(week),
        renderKeyDates(week),
        hasStandings ? renderStandingsCard(week) : "",
        hasStandings && week.weekNumber >= 1 && week.weekNumber <= 13 ? renderPostseasonCard(week) : "",
@@ -5299,6 +5394,60 @@ function seedOf(week, team) {
   const { upper, lower } = postseasonSeeds(week);
   const t = upper.concat(lower).find(x => x.team === team);
   return t ? t.seed : null;
+}
+
+/* --------- 🚨 MID-WEEK SPECIAL: CLINCH SCENARIOS (week.scenarios, one-off) ---------
+   Sleeper-style "clinches X with": per team, what's already clinched and what each
+   goal needs. Seeds, records and streaks come from this week's standings. */
+const SC_ICON = { bye: "⏩", seed: "🎯", playoff: "🎟️", safe: "🛟", showdown: "⚔️", promo: "⬆️" };
+function renderScenariosCard(week) {
+  const sc = week.scenarios;
+  const { upper, lower } = postseasonSeeds(week);
+  const row = name => upper.concat(lower).find(t => t.team === name) || { team: name, owner: "" };
+  const itemHtml = txt => txt === "Win" ? '<span class="sc-win">Win</span>' : chipTeams(txt, week);
+  const goalHtml = g => {
+    const items = g.items || [];
+    const list = items.length < 2
+      ? `<div class="sc-all">${items.map(itemHtml).join("")}</div>`
+      : g.any
+      ? `<div class="sc-any">Any one of these:</div><ol class="sc-items">${items.map((t, i) =>
+          `<li><span class="sc-num">${i + 1}</span><span>${itemHtml(t)}</span></li>`).join("")}</ol>`
+      : `<div class="sc-any">All of these:</div><div class="sc-all">${items.map(itemHtml).join('<span class="dot">•</span>')}</div>`;
+    return `<div class="sc-goal"><div class="sc-goal-head">${SC_ICON[g.kind] || "🏁"} ${esc(g.label)}</div>${list}</div>`;
+  };
+  const teamHtml = s => {
+    const t = row(s.team);
+    const st = t.streak ? `<span class="${t.streak > 0 ? "up" : "down"}">${t.streak > 0 ? "▲ " + t.streak + "W" : "▼ " + (-t.streak) + "L"}</span>` : "";
+    const chips = (s.clinched || []).map(c => `<span class="sc-chip yes">✓ Clinched ${esc(c)}</span>`)
+      .concat(s.out ? [`<span class="sc-chip no">✕ ${esc(s.out)}</span>`] : []).join("");
+    return `
+      <div class="sc-team">
+        <div class="sc-team-head">
+          ${t.seed ? `<span class="sc-seed">#${t.seed}</span>` : ""}
+          <span class="sc-name">${esc(s.team)}</span>
+          ${t.owner ? `<span class="sc-owner">${esc(shortName(t.owner))}</span>` : ""}
+          ${t.w != null ? `<span class="sc-rec">${t.w}-${t.l} ${st}</span>` : ""}
+        </div>
+        ${chips ? `<div class="sc-chips">${chips}</div>` : ""}
+        ${(s.goals || []).map(goalHtml).join("")}
+        ${s.otherwise ? `<div class="sc-else">${chipTeams(s.otherwise, week)}</div>` : ""}
+      </div>`;
+  };
+  const outLine = (sc.lowerOut || []).length
+    ? `<p class="sc-out"><b>Out of the promotion race:</b> ${sc.lowerOut.map(n => chipTeams(n, week)).join(", ")}.</p>` : "";
+  const preview = `
+    <div class="sc-ribbon">🚨 Mid-week special · ${esc(sc.dateString)}</div>
+    <div class="news-headline">${chipTeams(sc.headline, week)}</div>
+    ${sc.subhead ? `<div class="news-subhead">${chipTeams(sc.subhead, week)}</div>` : ""}
+    <div class="muted-line tap">Tap for every team's Week 14 scenarios.</div>`;
+  const body = `
+    <div class="sc-ribbon">🚨 Mid-week special · ${esc(sc.dateString)}</div>
+    <div class="news-headline news-lead">${chipTeams(sc.headline, week)}</div>
+    ${sc.subhead ? `<div class="news-subhead">${chipTeams(sc.subhead, week)}</div>` : ""}
+    ${tierAccordion("Upper-Tier · playoffs & relegation", (sc.upper || []).map(teamHtml).join(""))}
+    ${tierAccordion("Lower-Tier · promotion", (sc.lower || []).map(teamHtml).join("") + outLine)}
+    ${sc.foot ? `<p class="ps-foot">${esc(sc.foot)}</p>` : ""}`;
+  return cardShell("scenarios", "🏁", "Week " + (week.weekNumber + 1) + " Playoff Scenarios", preview, body);
 }
 
 function renderPostseasonCard(week) {
@@ -6178,7 +6327,7 @@ function tierAccordion(title, inner) {
 /* --------- CARD SHELL --------- */
 /* News, Coach of the Week, Elite 5 and the Week 0 Draft Recap span the full
    row; every other card is a half-width tile. */
-const FULL_WIDTH_CARDS = ["news", "coach", "elite", "draftrecap", "bracket"];
+const FULL_WIDTH_CARDS = ["news", "coach", "elite", "draftrecap", "bracket", "scenarios"];
 function cardShell(id, icon, title, previewHtml, bodyHtml, alwaysCollapsed) {
   const span = FULL_WIDTH_CARDS.includes(id) ? " span-2" : " tile";
   return `

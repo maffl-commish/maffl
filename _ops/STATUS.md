@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-05 by Claude (chat), 🔔 icon badge + push plan
+**Last updated:** 2026-12-10 by Claude (chat), 🏁 Week 14 Playoff Scenarios (mid-week special)
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-10 · Pulse · 🏁 **Week 14 Playoff Scenarios**, a mid-week special (commish, after Sleeper's clinch screen): new optional `scenarios` object on the Week 13 entry renders a full-width gold card at the top of the Pulse, Sleeper-style per team (✓ clinched chips, "clinches X with" any one / all of, what happens otherwise), Upper (byes, seeds, Wild Cards, relegation) and Lower (promotion, showdown). Every claim checked against all 64 Upper / 32 Lower Week 14 outcomes with the rulebook tiebreaks. One-off: robots don't copy it forward (recipe §4). weekly.html date only, no version bump.
 - 2026-12-05 · REEL · 🔌 ESPN **6 of 6 live**: 🤝 Commish trade proven on the test league from the desk (after its trade deadline was pushed out); 🏁 Postseason plan marked live (same proven schedule write; the only unknown left is whether ESPN lets bracket-week games be edited, first real use Dec 15, by hand if refused).
 - 2026-12-05 · REEL · 🔌 ESPN status: ✏️ Team names is now ⚪ Parked (done on ESPN by choice) and no longer counts toward "N of N live" (backend v0.91). Left to go 🟢: 🏁 Postseason plan (first Set Week 15, Dec 15) and 🤝 Commish trade (test-league trade once its trade deadline is pushed out).
 - 2026-12-05 · REEL · 🏈 **ESPN on the desk: 5 rows → 2** (commish: it sprawled; backend v0.90): 🏁 Postseason (🏁 Playoffs · 💰 FAAB switch) and 🛠️ Fix ESPN (A team · A week's matchups). 🔌 ESPN status moved under Desk (next to Robots, "ESPN · N of M live"); 📜 ESPN writes moved to Log. New dated To do steps (`postSteps_`): Wk 15 set matchups + reset FAAB to $100 (Tue Dec 15), Wk 16 (Dec 22), Wk 17 (Dec 29); under 📅 Scheduled until their day, then To do (and a push alert); "Do it" jumps to the right Postseason tab; ✓ Done / 📅 Change like any ESPN step. Regression: version + the 4 new steps. App: no version bump.
