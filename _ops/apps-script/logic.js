@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "0.95";
+var VERSION = "0.96";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -37,7 +37,7 @@ var LEGACY_PINS = true;
 //            status) and email the commish; nothing posts to owners' chat, no card lines, no owner reminders. The app
 //            opens straight to the desk for the commish and shows owners a "resting" screen.
 //   "off"  = nothing runs; ?action=health still reports healthy (paused:true) so the uptime monitor stays quiet.
-var REEL_MODE = "desk";
+var REEL_MODE = "live";
 var MAX_FAILS_PER_HOUR = 60; // league-wide guess limit for passphrase-only sign-in (raised 11/7: phrases now ~6 million, phones use tokens)
 
 // Passphrases are two football words and 3 digits, e.g. GRONK-PISTOL-427 (older ones: two words). Case, spaces and dashes don't matter when typing.

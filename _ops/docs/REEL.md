@@ -1,11 +1,13 @@
 # REEL — the new MAFFL HQ app (front door)
 
-Last updated: 2026-11-24 (chat) · 💤 Resting until the off-season; 📥 desk-only mode
+Last updated: 2026-12-11 (chat) · 🟢 Back in live mode
 
 **"REEL" is the name for the whole redesign:** the phone-first app now in `lab/` (Home reel, Match, Team,
 League, More), its passphrase login, trades, credit perks, the Apps Script backend and the robots behind it.
 When a chat message starts with **REEL**, it's about this. Read this page first, then `APP_DESIGN.md`.
 
+> **🟢 Back in live mode 2026-12-11 (commish):** `REEL_MODE = "live"`, robots running, owner emails and push alerts still commish-only; everyone moves over at season's end.
+>
 > **💤 Resting since 2026-11-24 (commish).** No mid-season launch: beta feedback was that a second app on top of ESPN is
 > too much for most owners. 2026 finishes on classic MAFFL HQ; REEL resumes in the off-season (ideas: trades done
 > only in REEL with the ESPN side automated). `REEL_MODE` in `logic.js`: **"desk"** (now) = the commish keeps the 📥 desk
