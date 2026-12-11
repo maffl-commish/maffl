@@ -868,8 +868,8 @@
   .dkrow small{flex:0 0 auto;font:600 11px var(--body);color:var(--muted);white-space:nowrap;padding-top:2px}
   .dkrow .bd{margin-top:6px}.dkrow .bd .cbot{margin-top:4px}
   .dkrow.alerts{border-left-color:var(--loss)}.dkrow.feedback{border-left-color:var(--gold)}.dkrow.notes .hd{font-style:italic}
-  /* 💬 feedback for every owner (commish 12/11): a small button and an occasional one-tap question */
-  .fbbtn{position:fixed;right:max(12px,calc(50% - 228px));bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:40;display:none;width:44px;height:44px;font-size:20px;line-height:44px;text-align:center;color:var(--navy);background:var(--surface);border:1px solid var(--border);border-radius:50%;padding:0;box-shadow:0 3px 10px rgba(15,29,52,.18);opacity:.92}
+  /* 💡 feedback for every owner (commish 12/11): a small button and an occasional one-tap question */
+  .fbbtn{position:fixed;right:max(12px,calc(50% - 228px));bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:40;display:none;width:44px;height:44px;font-size:20px;line-height:44px;text-align:center;color:var(--navy);background:var(--gold);border:0;border-radius:50%;padding:0;box-shadow:0 4px 14px rgba(15,29,52,.25)}
   .fbbtn.on{display:block}body.chaton .fbbtn,body.deskmode .fbbtn{display:none}
   #v-team,#v-league,#v-match,#v-more{padding-bottom:84px}
   .fbnudge{position:fixed;left:50%;transform:translate(-50%,140%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:41;width:min(92vw,440px);background:var(--navy);color:#fff;border-radius:16px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(15,29,52,.35);transition:transform .25s ease,visibility 0s .25s;visibility:hidden;pointer-events:none}
@@ -928,7 +928,7 @@
 <button class="upd" id="upd" type="button">✨ Update ready · <b>Tap to refresh</b></button>
 <div class="undo" id="undo"><span id="undot"></span><button id="undob">Undo</button></div>
 <div class="tour" id="tour" role="dialog" aria-live="polite"></div>
-<button class="fbbtn" id="fbbtn" aria-label="Send feedback">💬</button>
+<button class="fbbtn" id="fbbtn" aria-label="Send feedback">💡</button>
 <div class="rest" id="rest"><h2>REEL is resting</h2><p>The new MAFFL HQ app is back in the off-season. Everything for the rest of 2026 is on MAFFL HQ.</p><a href="https://maffl-commish.github.io/maffl/">Open MAFFL HQ</a></div>
 <div class="fbnudge" id="fbnudge" role="dialog" aria-live="polite"></div>
 <div class="dk" id="desk"><div class="dkhead"><div><div class="ct">Commish desk</div><small id="dkupd"></small></div><button class="cb" id="dkref" aria-label="Refresh">↻</button><button class="cb dkx" id="dkclose" aria-label="Close">✕</button></div><div class="dkbody" id="dkbody"></div></div>
@@ -3811,7 +3811,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return acc("undo", "↩️ Approved · last 14 days", n, ts.map(function (o) { return tradeMini(o) .replace(/<\/div>$/, '<div class="btns"><button class="b" data-act="reverse" data-id="' + esc(o.id) + '">↩️ Reverse</button></div></div>'); }).join("") +
       ps.map(function (p) { return perkCard(p, true); }).join("") + '<p class="meta">Reverse undoes a mistaken approval: credits go back on the record, both teams and the league are told.</p>', 0);
   }
-  // 🧪 Feedback inbox (commish 11/11: "where do I see what I sent?"): every note from the 💬 button, the quick questions and 💡 Ideas & feedback,
+  // 🧪 Feedback inbox (commish 11/11: "where do I see what I sent?"): every note from the 💡 button, the quick questions and 💡 Ideas & feedback,
   // anyone's (yours too), newest first. Backend v0.97 sends them as fb.
   function fbNotes(d) { return (d && d.fb) || null; }
   function fbRecent(d) { var ns = fbNotes(d), wk = Date.now() - 7 * 864e5; return ns ? ns.filter(function (f) { return new Date(f.ts).getTime() > wk; }).length : null; }
@@ -4614,8 +4614,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     try { fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body, keepalive: !!beacon }).catch(function () {}); } catch (e) {}
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flushTaps(true); });
-  // ---------- 💬 Feedback for every owner (commish 12/11: "feedback buttons and quick prompts to all users ... don't want to
-  // overwhelm them"). A small 💬 button on every screen (it grabs where you are), and now and then a one-tap 👍/👎 question
+  // ---------- 💡 Feedback for every owner (commish 12/11: "feedback buttons and quick prompts to all users ... don't want to
+  // overwhelm them"). A small gold 💡 button on every screen (12/11: not 💬, which is the Chat tab) (it grabs where you are), and now and then a one-tap 👍/👎 question
   // after a key moment: sent a trade offer, answered one, asked for a perk, sent a chat message, cleared the inbox.
   // Light on purpose: nothing in an owner's first 3 days on this phone, never during the tour or over an open box, at most
   // one question a week, the same moment at most once a month, and only about 1 in 3 moments that qualify asks at all.
@@ -4634,7 +4634,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     n.innerHTML = '<p>' + esc(text) + '</p><button data-q="up" aria-label="Good">👍</button><button data-q="down" aria-label="Not good">👎</button><button class="x" data-q="x" aria-label="Dismiss">✕</button>';
     n.classList.add("on"); clearTimeout(nudge.h); nudge.h = setTimeout(hideNudge, 12000);
     n.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () { var q = b.dataset.q; hideNudge(); if (q === "x") return;
-      sendFeedback(q, "", "prompt:" + key, ctx).then(function (r) { if (r && r.ok && q === "up") toast("👍 Got it. Tap 💬 anytime to say more."); }).catch(function () {});
+      sendFeedback(q, "", "prompt:" + key, ctx).then(function (r) { if (r && r.ok && q === "up") toast("👍 Got it. Tap 💡 anytime to say more."); }).catch(function () {});
       if (q === "down") setTimeout(function () { feedbackBox("down", "prompt:" + key, ctx); }, 400); }; });
   }
   function hideNudge() { $("fbnudge").classList.remove("on"); clearTimeout(nudge.h); }
@@ -4644,7 +4644,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function feedbackBox(mood0, kind, ctx0) {
     var ctx = ctx0 || screenCtx(), mood = mood0 || "";
-    $("cbox").innerHTML = '<h3>💬 What do you think?</h3><p class="fbctx">About: ' + esc(ctx.where) + '</p>' +
+    $("cbox").innerHTML = '<h3>💡 What do you think?</h3><p class="fbctx">About: ' + esc(ctx.where) + '</p>' +
       '<div class="fbmood">' + [["up", "👍", "Like it"], ["meh", "🤔", "Confusing"], ["down", "👎", "Don't like"]].map(function (m) { return '<button data-mood="' + m[0] + '"' + (m[0] === mood ? ' class="on"' : '') + '><span>' + m[1] + '</span>' + m[2] + '</button>'; }).join("") + '</div>' +
       '<label class="lbl" for="fbnote">Tell the commish (what you expected, what broke, what you\'d add)</label><textarea class="field" id="fbnote" maxlength="600" placeholder="Anything goes. Short is fine."></textarea>' +
       '<div class="btns"><button class="b" id="fbno">Cancel</button><button class="b pri" id="fbyes">Send</button></div>';
