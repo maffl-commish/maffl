@@ -54,7 +54,10 @@ function espn_(lid, query) {
   var s2 = cookie_(all, "ESPNS2", tier, lid), swid = cookie_(all, "SWID", tier, lid);
   if (!s2 || !swid) throw new Error("SETUP: add ESPN_S2 and SWID in Apps Script → Project Settings → Script properties");
   var url = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/" + SEASON + "/segments/0/leagues/" + lid + "?" + query;
-  var r = UrlFetchApp.fetch(url, { headers: { Cookie: "espn_s2=" + s2 + "; SWID=" + swid }, muteHttpExceptions: true });
+  // "Address unavailable" and other network errors throw before ESPN answers (12/10 Upper miss): try 3 times, 3 s apart.
+  var r, tries = 0;
+  while (!r) { try { r = UrlFetchApp.fetch(url, { headers: { Cookie: "espn_s2=" + s2 + "; SWID=" + swid }, muteHttpExceptions: true }); }
+    catch (e) { if (++tries >= 3) throw e; Utilities.sleep(3000); } }
   if (r.getResponseCode() !== 200) {
     var c6 = CacheService.getScriptCache();
     if ([401, 403].indexOf(r.getResponseCode()) >= 0 && !c6.get("desk_espn")) { c6.put("desk_espn", "1", 21600);
