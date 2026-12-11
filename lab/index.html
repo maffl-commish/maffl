@@ -2308,16 +2308,17 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // ESPN doesn't know about perks (the commish adjusts the score), so the app adds the bonus itself.
   function liveOwner(team) { var t = TEAMS.filter(function (x) { return sameTeam(x.team, team); })[0]; return t && t.owner; }
   function dpbFor(r) {
-    return (SUM.perks || []).filter(function (p) { return p.perk === "double" && Number(p.week) === Number(r.week) && (p.status === "APPROVED" || p.status === "REQUESTED"); });
+    var seen = {}; // yours + ones that touch you (SUM.perks) and every approved one league-wide, Google Form spends too (SUM.dpbAll, commish 12/11)
+    return (SUM.perks || []).concat(SUM.dpbAll || []).filter(function (p) { if (p.perk !== "double" || Number(p.week) !== Number(r.week) || (p.status !== "APPROVED" && p.status !== "REQUESTED") || seen[p.id]) return false; seen[p.id] = 1; return true; });
   }
   function applyDpb(r, perks) {
     r.games.forEach(function (g) { ["home", "away"].forEach(function (s) { var sd = g[s]; if (!sd) return;
-      var own = liveOwner(sd.team); sd.espn = sd.pts; sd.dpb = []; var projAdd = 0;
+      var own = liveOwner(sd.team); sd.espn = sd.pts; sd.dpb = []; var projAdd = 0, inEspn = Math.max(0, Number(sd.adj) || 0); // once the commish sends the ×2 to ESPN it's in ESPN's score: don't add it twice
       perks.filter(function (p) { return own && norm(p.owner) === norm(own); }).forEach(function (pk) {
         var pl = sd.players.filter(function (x) { return norm(x.n) === norm(pk.player); })[0]; if (!pl) return;
         pl.dbl = pk; var on = isStarter(pl), add = on ? pl.pts : 0;
         sd.dpb.push({ perk: pk, p: pl, add: add, starter: on });
-        sd.pts = Math.round((sd.pts + add) * 100) / 100; if (on) projAdd += pl.played ? pl.pts : (pl.proj || 0);
+        var got = Math.min(add, inEspn); inEspn -= got; sd.pts = Math.round((sd.pts + add - got) * 100) / 100; if (on && !got) projAdd += pl.played ? pl.pts : (pl.proj || 0);
       });
       if (sd.proj != null) sd.proj = Math.round((sd.proj + projAdd) * 10) / 10;
     }); });

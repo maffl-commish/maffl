@@ -111,10 +111,11 @@ function live_(tier, week) { // week = an earlier week's box score (REEL result 
         pts: Math.round((pts || 0) * 100) / 100, proj: prj ? Math.round(prj.appliedTotal * 10) / 10 : null, played: !!act, el: pl.eligibleSlots || [] };
     });
     var starters = players.filter(function (x) { return x.sid !== 20 && x.sid !== 21; }), pool = players.filter(function (x) { return x.sid !== 21; });
-    var score = sd.totalPointsLive != null ? sd.totalPointsLive : (sd.totalPoints != null ? sd.totalPoints : starters.reduce(function (a, x) { return a + x.pts; }, 0));
+    var adj = Math.round((Number(sd.adjustment) || 0) * 100) / 100; // a score adjustment (👻 Ghost par, ✖️2 Double Bonus sent from the desk) is in totalPoints
+    var score = adj && sd.totalPoints != null ? sd.totalPoints : sd.totalPointsLive != null ? sd.totalPointsLive : (sd.totalPoints != null ? sd.totalPoints : starters.reduce(function (a, x) { return a + x.pts; }, 0));
     var best = bestLineup_(slots, pool.map(function (x) { return [x.pts, x.el]; }));
     players.forEach(function (x) { delete x.el; delete x.sid; });
-    return { team: names[sd.teamId] || ("Team " + sd.teamId), pts: Math.round(score * 100) / 100,
+    return { team: names[sd.teamId] || ("Team " + sd.teamId), pts: Math.round(score * 100) / 100, adj: adj,
       proj: sd.totalProjectedPointsLive != null ? Math.round(sd.totalProjectedPointsLive * 10) / 10 : null,
       bench: Math.round((best.pts - starters.reduce(function (a, x) { return a + x.pts; }, 0)) * 100) / 100,
       left: starters.filter(function (x) { return !x.played; }).length, players: players };

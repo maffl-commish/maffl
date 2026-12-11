@@ -309,6 +309,14 @@ function pendingMoves_() {
       return { id: x.id, owner: x.owner, amount: x.amount, type: x.type, category: x.category, notes: x.notes, test: mode !== "live" }; });
   } catch (e) { return null; }
 }
+// ✖️2 Every Double Bonus the scoreboard should show, for every owner (commish 12/11: Joe's Form spend didn't show on his
+// matchup). Approved app perks (their perk news is public anyway) + hand-entered Google Form spends (HAND_STEPS_, mod_desk.js).
+function dpbPublic_() {
+  var out = rows_("Perks").filter(function (r) { return r.perk === "double" && r.status === "APPROVED" && !isSeedRow_(r); }).map(function (r) {
+    return { id: r.perk_id, owner: r.owner, perk: "double", week: Number(r.week) || null, player: r.player, pos: r.pos, status: "APPROVED" }; });
+  try { HAND_STEPS_.forEach(function (x) { if (x.perk === "double") out.push({ id: x.id, owner: x.owner, perk: "double", week: x.week, player: x.player, pos: x.pos, status: "APPROVED", hand: true }); }); } catch (e) {}
+  return out;
+}
 // Yours, ones that touch you (your opponent's Double Bonus, a swap that moves you), and for the commish everything open.
 function perks_(owner) {
   var me = owner ? ownerRow_(owner) : null, commish = me && String(me.is_commish) === "Y", all = rows_("Perks");
