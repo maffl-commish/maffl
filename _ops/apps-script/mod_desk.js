@@ -54,6 +54,16 @@ function postSteps_(done, when) {
   return POST_STEPS_.filter(function (x) { return !done["post:" + x[0] + ":" + x[1]]; }).map(function (x) { var id = "post:" + x[0] + ":" + x[1];
     return { id: id, owner: "", tier: "U", perk: x[0], qty: 1, week: x[1], player: "", pos: "", swapWith: "", approved: "", when: when[id] || x[2] }; });
 }
+// ✋ Hand-entered ESPN steps (commish 12/10, pre-REEL): perks bought on the Google Form, not in the app. Same shape as an approved
+// app perk, so the desk draws them the same way (Open ESPN · ✓ Done · 📅 Change). Never touches Perks or the credit ledger
+// (the spend is already a hand row in Credit_Log.csv).
+var HAND_STEPS_ = [
+  { id: "hand:double:2026w14:joe-reilly", owner: "Joe Reilly", tier: "U", perk: "double", week: 14, player: "Jordan Love", pos: "QB", approved: "2026-12-11T01:15:00Z", when: "2026-12-14" } // add his Wk 14 points as a score adjustment
+];
+function handSteps_(done, when) {
+  return HAND_STEPS_.filter(function (x) { return !done[x.id]; }).map(function (x) {
+    return { id: x.id, owner: x.owner, tier: x.tier, perk: x.perk, qty: 1, week: x.week, player: x.player, pos: x.pos, swapWith: "", approved: x.approved, when: when[x.id] || x.when }; });
+}
 function desk_(me) {
   var lite = REEL_MODE === "desk"; // desk-only mode (11/24): no trades, beta or seed panels, so skip reading them (faster open)
   var done = {}, when = {}; rows_("Events").forEach(function (e) { if (e.type === "espn_done") done[e.ref] = e.meta || "Y"; if (e.type === "espn_when") when[e.ref] = String(e.value).replace(/^when:/, ""); });
@@ -62,6 +72,7 @@ function desk_(me) {
   });
   ghostSteps_(done, when).forEach(function (g) { espn.push(g); });
   postSteps_(done, when).forEach(function (g) { espn.push(g); });
+  handSteps_(done, when).forEach(function (g) { espn.push(g); });
   var owners = owners_(), last = {};
   try { last = JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_SYNC") || "{}"); } catch (e) {}
   return { ok: true, version: VERSION,

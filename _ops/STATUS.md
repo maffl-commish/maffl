@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-10 by Claude (chat), 🪙 First credit spend (Joe Reilly DPB)
+**Last updated:** 2026-12-10 by Claude (chat), ✋ Desk step: Joe's DPB adjustment
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-10 · REEL · ✋ **Hand-entered ESPN steps** on the desk (backend v0.93, `HAND_STEPS_` in mod_desk.js): perks bought on the Google Form show like app perks (Open ESPN · ✓ Done · 📅 Change) without touching Perks or the ledger. First: Wk 14 ×2 Jordan Love → Reilly's Reindeer, Mon Dec 14 (score adjustment = Love's Wk 14 points, before the Tue 5:07 AM pull). Regression: version + the new step.
 - 2026-12-10 · Credits · 🪙 **First credit spend of 2026**: Joe Reilly (Reilly's Reindeer) Double Player Bonus on Jordan Love, Upper Week 14 (Google Form 12/10 8:15 PM ET; Dan told). Credit_Log −10; balance 23 → 13 in the Owners Sheet + 2025 League Status. Tiebreaks checked: no Week 14 scenario changes (Joe can only tie Prodigal Sons 24, Big Bang 6, Southside 7). credits.html rebuilt by Credit sync (regen). ESPN adjustment: desk step Mon Dec 14.
 - 2026-12-10 · Robots · 💳 Credit sync **regen mode**: a hand-entered `data/Credit_Log.csv` row (CE-4, e.g. a Google Form credit spend) pushed to main now starts `credit-sync.yml`, which skips the ledger step, runs gen-credits + validate + contract and commits credits.html (chat can't run build\\ scripts). Also on Run workflow as `regen`. Workflow only.
 - 2026-12-10 · Pulse · 🏁 **Week 14 Playoff Scenarios**, a mid-week special (commish, after Sleeper's clinch screen): new optional `scenarios` object on the Week 13 entry renders a full-width gold card at the top of the Pulse, Sleeper-style per team (✓ clinched chips, "clinches X with" any one / all of, what happens otherwise), Upper (byes, seeds, Wild Cards, relegation) and Lower (promotion, showdown). Every claim checked against all 64 Upper / 32 Lower Week 14 outcomes with the rulebook tiebreaks. One-off: robots don't copy it forward (recipe §4). weekly.html date only, no version bump.
