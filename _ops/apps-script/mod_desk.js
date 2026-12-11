@@ -60,8 +60,21 @@ function postSteps_(done, when) {
 // (dpbRead_, mod_espn.js); once his game is final the step comes to To do with 🤖 Send +x to ESPN (dpbWrite_), like the Ghost.
 var HAND_STEPS_ = [
   { id: "hand:double:2026w14:joe-reilly", owner: "Joe Reilly", tier: "U", perk: "double", week: 14, player: "Jordan Love", pos: "QB", approved: "2026-12-11T01:15:00Z",
-    readFrom: "2026-12-13T18:00:00Z", when: "2026-12-14", whenFinal: "2026-12-13" } // Love plays SNF (Sun Dec 13); final ≈ 11:30 PM ET
+    readFrom: "2026-12-13T18:00:00Z", when: "2026-12-14", whenFinal: "2026-12-13", // Love plays SNF (Sun Dec 13); final ≈ 11:30 PM ET
+    cost: 10, affects: ["Dan Reilly"], news: true } // news: post the 💳 perk news once, like an app approval (commish 12/11)
 ];
+// 💳 Perk news for hand-entered spends (commish 12/11: "do what would've been done"): a Google Form spend never goes through
+// perkAct_, so it never posted. Each HAND_STEPS_ entry with news: true gets the same League chat post as an approved app perk
+// (perkNews_), once: the post's ref is the step id, so an existing League chat row with that ref (even deleted) means done.
+// Runs after the test-data reset in the same tick, so the reset can't wipe it. Form spends are real credits (no 🧪 line).
+function handNews_() {
+  var posted = {}; rows_("Chat").forEach(function (m) { if (m.room === "league" && m.event === "APPROVED") posted[m.ref] = 1; });
+  var n = 0;
+  HAND_STEPS_.forEach(function (x) { if (!x.news || posted[x.id]) return;
+    perkNews_({ perk_id: x.id, owner: x.owner, perk: x.perk, cost: x.cost != null ? x.cost : (PERKS[x.perk] || {}).cost, qty: 1, week: x.week, player: x.player, pos: x.pos,
+      swap_with: "", affects: JSON.stringify(x.affects || []) }, true); n++; });
+  return n;
+}
 function handSteps_(done, when) {
   return HAND_STEPS_.filter(function (x) { return !done[x.id]; }).map(function (x) {
     var r = null; if (x.perk === "double" && Date.now() >= Date.parse(x.readFrom)) { try { r = dpbRead_(x); } catch (e) { r = { ok: false, error: "ESPN read failed" }; } }
@@ -273,6 +286,7 @@ function tickRun_() {
   function job(name, fn) { try { var n = fn(); if (n) log.push(name + " " + n); } catch (e) { log.push(name + " ERROR " + String(e.message || e).slice(0, 80)); } }
   try {
     job("reset", function () { return testReset_(props); });
+    job("handnews", function () { return handNews_(); }); // after the reset, so it stays
     job("perks", function () { return tickPerks_(sent, now); });
     job("trades", function () { return tickTrades_(sent, now); });
     job("deadline", function () { return tickDeadline_(sent, now); });

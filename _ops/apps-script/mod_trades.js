@@ -286,7 +286,7 @@ function weekOpp_(owner, wk) {
     (s.games || []).forEach(function (g) { if (Number(g[0]) !== Number(wk) || g[6]) return; var o = String(g[1]) === me ? g[3] : String(g[3]) === me ? g[1] : null;
       if (o != null && tm[o] && tm[o].owner) out = tm[o].owner; }); }); return out; } catch (e) { return ""; }
 }
-function perkNews_(r) {
+function perkNews_(r, real) { // real: a hand-entered Google Form spend (always real credits)
   var aff = []; try { aff = JSON.parse(r.affects || "[]"); } catch (e) {}
   var at = function (n) { return at_(n); }, cost = Number(r.cost) || 0, cr = cost + " credit" + (cost === 1 ? "" : "s"), wk = r.week ? " · Week " + r.week : "";
   if (!aff.length && r.week && (r.perk === "double" || r.perk === "swap")) aff = [weekOpp_(r.owner, r.week), r.swap_with ? weekOpp_(r.swap_with, r.week) : ""]; // the app didn't say who it hits: read it off the ESPN schedule (commish 11/9)
@@ -298,7 +298,7 @@ function perkNews_(r) {
     : "🎟️ " + ((PERKS[r.perk] || {}).name || r.perk) + wk + "\n" + at(r.owner) + " spent " + cr + ".";
   var seen = {}, mentions = [r.owner, r.swap_with].concat(opp).filter(function (n) { var o = n && ownerRow_(n), k = o && norm_(o.owner); if (!k || seen[k]) return false; seen[k] = 1; return true; })
     .map(function (n) { return ownerRow_(n).owner; });
-  try { post_("league", BOT, "text", text + (syncMode_() === "live" ? "" : "\n🧪 Test, not real credits."), r.perk_id, "APPROVED", mentions, ""); } catch (e) {}
+  try { post_("league", BOT, "text", text + (real || syncMode_() === "live" ? "" : "\n🧪 Test, not real credits."), r.perk_id, "APPROVED", mentions, ""); } catch (e) {}
 }
 // App-approved credit moves the official Credit_Log doesn't show yet, for every owner, so balances in the app
 // (standings, Team → Credits) count them right away. TEST mode: the robot only dry-runs, so test moves stay
