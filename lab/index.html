@@ -2503,7 +2503,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     function ln(p, own) { if (!p) return '<div class="lp"></div>'; var d = p.dbl && isStarter(p), sub = esc(p.pos) + (p.tm ? " · " + esc(p.tm) + (p.opp && p.opp !== "BYE" ? " " + esc(p.opp) : "") : "");
       var stat = JSON.stringify({ n: p.n, pts: d ? 2 * p.pts : p.pts, st: p.st || "", proj: p.proj, pos: p.pos, tm: p.tm, opp: p.opp, played: p.played, dbl: !!d });
       return '<div class="lp' + (p.played ? '' : ' wait') + (d ? ' dbl' : '') + '"><button class="lpn" data-player="' + esc(own) + '|' + esc(p.n) + '">' + esc(p.n) + (d ? '<em class="x2t">×2</em>' : '') + '</button><button class="lpts" data-stat="' + esc(stat) + '">' + f2(d ? 2 * p.pts : p.pts) + '</button>' +
-        '<small>' + sub + '</small><i>' + (d ? f2(p.pts) + '×2' : p.proj != null ? p.proj : '') + '</i><small class="gn">' + gameNote(p) + '</small></div>'; }
+        '<small>' + sub + '</small><i>' + (d ? (p.played || p.proj == null ? f2(p.pts) + '×2' : f1(2 * p.proj)) : p.proj != null ? p.proj : '') + '</i><small class="gn">' + gameNote(p) + '</small></div>'; }
     var bySlot = function (a, b) { var i = LN_ORDER.indexOf(a.slot), j = LN_ORDER.indexOf(b.slot); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); };
     var ms = mine.players.filter(isStarter).sort(bySlot), os = opp ? opp.players.filter(isStarter).sort(bySlot) : [];
     return '<div class="card lineup" style="margin-top:0">' +
