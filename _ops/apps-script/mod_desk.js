@@ -87,7 +87,7 @@ function desk_(me) {
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: LEGACY_PINS, // review B6
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), beta: lite ? {} : betaInfo_(), awards: awardsPending_(), seed: lite ? {} : seedInfo_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, pulse: pulsePick_() };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, pulse: pulsePick_() };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -140,10 +140,6 @@ function deskAct_(me, b) {
   if (b.op === "espn") { if (!b.perk_id) return { ok: false, error: "Which perk?" }; log_(me.owner, "espn_done", b.perk_id, "Y", "", "Y"); return { ok: true }; }
   if (b.op === "tour" && b.target === "*") { var n = 0; owners_().forEach(function (x) { if (!/ghost/i.test(String(x.team || "") + String(x.owner || ""))) { tourStamp_(x); n++; } });
     deskPost_("note", "👋 Welcome tour reset for everyone (" + n + " owners; replays on their next open).", "", "TOUR"); return { ok: true, n: n }; }
-  if ((b.op === "seed" || b.op === "adopt" || b.op === "unseed") && syncMode_() === "live") return { ok: false, error: "Seed tools are off after go-live (credits are LIVE): they would tag or wipe real offers, perks and chat." }; // review B3
-  if (b.op === "seed") return seedBuild_(me);
-  if (b.op === "adopt") { var ad = seedAdopt_(); deskPost_("note", "🏷️ Earlier test data tagged as staged (" + ad.offers + " offers, " + ad.perks + " perk requests, " + ad.msgs + " messages, " + ad.block + " trade-block listings). Wipe seed now takes it out too.", "", "SEED"); return Object.assign({ ok: true }, ad); }
-  if (b.op === "unseed") { var w = seedWipe_(); deskPost_("note", "🎭 Seed data wiped (" + w.offers + " offers, " + w.msgs + " messages, " + w.block + " trade-block listings).", "", "SEED"); return Object.assign({ ok: true }, w); }
   var o = ownerRow_(b.target); if (!o) return { ok: false, error: "Unknown owner" };
   if (b.op === "issue") {
     var pin = setPhrase_(o); closeRequests_(o.owner);
@@ -155,10 +151,8 @@ function deskAct_(me, b) {
   }
   if (b.op === "unlock") { setCell_("Owners", o._row, "failed_tries", 0); setCell_("Owners", o._row, "locked", ""); CacheService.getScriptCache().remove("of:" + norm_(o.owner)); deskPost_("note", o.owner + " unlocked (same passphrase).", o.owner, "UNLOCKED"); return { ok: true }; }
   if (b.op === "dismiss") { closeRequests_(o.owner); return { ok: true }; }
-  if (b.op === "beta") { ensureCol_("Owners", "beta"); setCell_("Owners", o._row, "beta", b.on ? "Y" : "");
-    deskPost_("note", (b.on ? "🧪 " + o.owner + " joined the beta crew." : o.owner + " left the beta crew."), o.owner, b.on ? "BETA_ON" : "BETA_OFF"); return { ok: true }; }
   if (b.op === "tour") { tourStamp_(o); deskPost_("note", "👋 Welcome tour reset for " + o.owner + " (replays on their next open).", o.owner, "TOUR"); return { ok: true }; }
-  return { ok: false, error: "issue, unlock, dismiss, beta, tour or espn" };
+  return { ok: false, error: "issue, unlock, dismiss, tour or espn" };
 }
 // 📊 Polls (commish 11/7): the commish posts a poll from the desk (question, 2–6 options, league or one tier, closes in N days).
 // It lands in the Polls tab (summary → every owner's reel) and the bot announces it in the matching chat room.
@@ -278,6 +272,7 @@ function tickRun_() {
   var props = PropertiesService.getScriptProperties(), sent = tickSent_(), now = new Date(), log = [];
   function job(name, fn) { try { var n = fn(); if (n) log.push(name + " " + n); } catch (e) { log.push(name + " ERROR " + String(e.message || e).slice(0, 80)); } }
   try {
+    job("reset", function () { return testReset_(props); });
     job("perks", function () { return tickPerks_(sent, now); });
     job("trades", function () { return tickTrades_(sent, now); });
     job("deadline", function () { return tickDeadline_(sent, now); });
@@ -452,14 +447,6 @@ function seedBlock_() { // seeded listings still on the block: ref -> owner
     if (e.value === "on") { if (String(e.week) === "seed") on[e.ref] = e.owner; else delete on[e.ref]; } else if (on[e.ref] && norm_(on[e.ref]) === norm_(e.owner)) delete on[e.ref]; });
   return on;
 }
-function seedInfo_() {
-  var perks = sheetGet_("Perks") ? rows_("Perks") : [], offers = rows_("Offers"), chat = rows_("Chat");
-  var realBlock = 0; try { var bl = trades_("").block || {}, sb = seedBlock_(); Object.keys(bl).forEach(function (k) { if (!sb[k]) realBlock++; }); } catch (e) {}
-  return { offers: offers.filter(isSeedRow_).length, perks: perks.filter(isSeedRow_).length, msgs: chat.filter(isSeedRow_).length, block: Object.keys(seedBlock_()).length,
-    at: PropertiesService.getScriptProperties().getProperty("SEED_AT") || "",
-    untagged: { offers: offers.filter(function (r) { return !isSeedRow_(r); }).length, perks: perks.filter(function (r) { return !isSeedRow_(r); }).length,
-      msgs: chat.filter(function (r) { return !isSeedRow_(r) && r.room !== "desk"; }).length, block: realBlock } };
-}
 // Keep only the rows `keep` says yes to: one read, one write (Sheet text is re-guarded so nothing turns into a formula).
 function seedKeep_(name, keep) {
   if (!sheetGet_(name)) return 0;
@@ -495,109 +482,26 @@ function seedAdopt_() {
   Object.keys(bl).forEach(function (ref) { if (sb[ref]) return; sheet_("Events").appendRow(cells_([new Date(), bl[ref].owner, "block", ref, "on", "seed", bl[ref].note || ""])); out.block++; });
   return out;
 }
-function seedBuild_(me) {
-  var wiped = seedWipe_(), now = Date.now(), at = function (min) { return new Date(now - min * 6e4); };
-  var all = owners_().filter(function (o) { return o.owner && o.team && !/ghost/i.test(String(o.team) + String(o.owner)); });
-  var chat = [], offers = [], perks = [], block = [], skipped = [], pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
-  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
-  var tag = function (o) { try { return at_(o.owner); } catch (e) { return "@" + String(o.owner).split(/[ \/]/)[0]; } };
-  var msg = function (min, room, owner, text, mentions, kind, ref, ev) { chat.push([seedId_(SEED_MSG), at(min), room, owner, kind || "text", safe_(text || ""), ref || "", ev || "", JSON.stringify(mentions || []), "", "", ""]); };
-  var offer = function (min, upd, from, to, tier, give, get, gc, tc, note, status, reason, reasons) { var id = seedId_(SEED_OFFER);
-    offers.push(cells_([id, at(min), from.owner, to.owner, tier, JSON.stringify(give), JSON.stringify(get), gc, tc, note, status, at(upd), reason || "", JSON.stringify(reasons || []), ""])); return id; };
-  var credits = function (o, n) { if (!n) return 0; try { var h = spendable_(o.owner); return h !== null && h >= n ? n : 0; } catch (e) { return 0; } };
-  var listed = {}; try { listed = trades_("").block || {}; } catch (e) {}
-  var REASONS = ["Need depth", "Win now", "Selling for the future", "Want credits", "Bye-week fix"];
-  ["L", "U"].forEach(function (t) {
-    var T0 = t === "U" ? "Upper" : "Lower", tier = all.filter(function (o) { return String(o.tier) === t; });
-    var r; try { r = rosters_(t); } catch (e) { skipped.push(T0 + " (ESPN rosters didn't load)"); return; }
-    var pl = {}; tier.forEach(function (o) { var tm = ((r && r.teams) || []).filter(function (x) { return norm_(x.owner) === norm_(o.owner); })[0];
-      pl[o.owner] = ((tm && tm.players) || []).filter(function (p) { return ["K", "D/ST", "DST", ""].indexOf(p.pos) < 0; }).sort(function (a, b) { return (Number(b.sp) || 0) - (Number(a.sp) || 0); }); });
-    var ok = tier.filter(function (o) { return pl[o.owner].length >= 10; });
-    var T = ok.filter(isBeta_).sort(function (a, b) { return (String(a.is_commish) === "Y") - (String(b.is_commish) === "Y") || String(a.owner).localeCompare(String(b.owner)); });
-    var O = shuffle(ok.filter(function (o) { return !isBeta_(o); }));
-    if (O.length < 3) { skipped.push(T0 + " (rosters didn't load)"); return; }
-    var oi = 0, nextO = function () { return O[oi++ % O.length]; }, P = function (o, i) { var l = pl[o.owner]; return l[Math.min(i, l.length - 1)]; };
-    var room = function (x, y) { return roomDM_(x.owner, y.owner); };
-    // Every tester: an offer waiting on them, a counter waiting on them, an old declined one. From real owners, all pretend.
-    T.forEach(function (X, k) {
-      var A = nextO(), a = P(A, 3 + k % 3), x = P(X, 4 + k % 3), n1 = pick(["Your " + x.pos + " room is stacked. Mine isn't. Let's fix that.", "Fair deal. Look it over.", "I need " + x.n + " more than you do. Let's talk.", "Sending this before somebody else does."]);
-      var o1 = offer(150 + k * 70, 150 + k * 70, A, X, t, [a.n], [x.n], credits(A, pick([0, 0, 1, 2])), 0, n1, "PROPOSED", "", [pick(REASONS)]);
-      msg(152 + k * 70, room(A, X), A.owner, pick(["You around? Got something for you", "Hey, quick one for you 👀", "Got a trade idea, hear me out"]));
-      msg(150 + k * 70, room(A, X), A.owner, n1, [], "offer", o1, "PROPOSED");
-      msg(148 + k * 70, room(A, X), A.owner, pick([a.n + " has been a stud lately, just saying", "Don't sleep on it, deadline's coming", "Open to tweaks if you want to counter"]));
-      var B = nextO(), b = P(B, 4), x2 = P(X, 6), b2 = P(B, 7);
-      var o2 = offer(1500 + k * 60, 620 + k * 30, X, B, t, [x2.n], [b.n], 0, 0, "Straight up?", "DECLINED", "Countered", [pick(REASONS)]);
-      msg(1500 + k * 60, room(X, B), X.owner, "Straight up?", [], "offer", o2, "PROPOSED");
-      msg(640 + k * 30, room(X, B), B.owner, pick(["Close. Not giving up " + b.n + " for just that though", "Ehh. Let me counter", "I like it but I need a little more"]));
-      var o3 = offer(620 + k * 30, 620 + k * 30, B, X, t, [b2.n], [x2.n], credits(B, 1), 0, "Here's what I can do.", "PROPOSED", "", [pick(REASONS)]);
-      msg(620 + k * 30, room(X, B), B.owner, "Here's what I can do.", [], "offer", o3, "COUNTER");
-      msg(618 + k * 30, room(X, B), B.owner, pick(["Your move 😤", "Ball's in your court", "That's my best one"]));
-      var C = nextO(), c3 = P(C, 2), x3 = P(X, 8);
-      var o4 = offer(3000 + k * 50, 2800 + k * 50, X, C, t, [x3.n], [c3.n], 0, 0, "Worth a shot.", "DECLINED", "", [pick(REASONS)]);
-      msg(3000 + k * 50, room(X, C), X.owner, "Worth a shot.", [], "offer", o4, "PROPOSED");
-      msg(2800 + k * 50, room(X, C), C.owner, "", [], "offer", o4, "DECLINED");
-      msg(2798 + k * 50, room(X, C), C.owner, pick(["Not a chance 😂 " + c3.n + " stays", "Lol no", "Come back with something real"]));
-      msg(2790 + k * 50, room(X, C), X.owner, pick(["Had to try. I'll be back.", "Worth asking 🤷", "Noted. Round two coming"]));
-    });
-    // Two testers in the tier: one between them too.
-    if (T.length >= 2) { var U1 = T[0], U2 = T[1], u1 = P(U1, 7), u2 = P(U2, 5);
-      var o5 = offer(90, 90, U1, U2, t, [u1.n], [u2.n], credits(U1, 2), 0, "Family discount 😇", "PROPOSED", "", ["Need depth"]);
-      msg(92, room(U1, U2), U1.owner, "You up? Got an idea for your " + u2.pos + " logjam 👀"); msg(90, room(U1, U2), U1.owner, "Family discount 😇", [], "offer", o5, "PROPOSED"); msg(40, room(U1, U2), U2.owner, "Looking now. Give me a bit 🤔"); }
-    // Offers between other owners (private; only the counts show on the desk).
-    for (var i = 0; i < 2; i++) { var F = nextO(), G = nextO(); if (F === G) continue; offer(300 + i * 200, 300 + i * 200, F, G, t, [P(F, 5 + i).n], [P(G, 6 + i).n], 0, 0, "", "PROPOSED", "", [pick(REASONS)]); }
-    // 💳 Credit activity (commish 11/9): an approved trade with credits (players move on the app's rosters, the credits show
-    // in balances + Credits history as test moves), one in review on the desk, and perk requests: approved, waiting, denied.
-    var week = 0; try { need_("daily"); week = Number(((DAILY.snapshot().tiers || {})[t] || {}).week) || 0; } catch (e) {}
-    var D = T[0] || nextO(), E = nextO(), d1 = P(D, 9), e1 = P(E, 9), ec = credits(E, 3);
-    var o6 = offer(3400, 2600, D, E, t, [d1.n], [e1.n], 0, ec, "Deal?", "APPROVED", "", ["Want credits"]);
-    msg(3400, room(D, E), D.owner, "Deal?", [], "offer", o6, "PROPOSED"); msg(3300, room(D, E), E.owner, "", [], "offer", o6, "ACCEPTED");
-    msg(3300, "tier:" + t, BOT, "", [], "offer", o6, "REVIEW"); msg(2600, room(D, E), BOT, "", [], "offer", o6, "APPROVED"); msg(2600, "league", BOT, "", [], "offer", o6, "APPROVED");
-    var H = nextO(), J = nextO(), h1 = P(H, 10), j1 = P(J, 10), hc = credits(H, 2);
-    var o7 = offer(420, 300, H, J, t, [h1.n], [j1.n], hc, 0, "Let's get it done before the deadline", "ACCEPTED", "", ["Win now"]);
-    msg(300, "tier:" + t, BOT, "", [], "offer", o7, "REVIEW"); msg(300, "desk", BOT, "", [], "offer", o7, "REVIEW");
-    var perk = function (min, upd, o, kind, qty, wk, pl, status, reason) { var P0 = PERKS[kind] || {}, cost = (P0.cost || 0) * (kind === "faab" ? qty : 1);
-      if (status !== "DENIED" && !credits(o, cost)) return null; var id = seedId_(SEED_PERK);
-      perks.push(cells_([id, at(min), o.owner, t, kind, cost, qty, wk || "", pl ? pl.n : "", pl ? pl.pos : "", "", "[]", "", status, at(upd), reason || "", ""]));
-      if (status === "REQUESTED") msg(min, "desk", BOT, "", [], "perk", id, "REQUESTED");
-      if (status === "APPROVED") msg(upd, "league", BOT, kind === "faab" ? "💰 Extra FAAB\n" + tag(o) + " spent " + cost + " credit" + (cost === 1 ? "" : "s") + " for +$" + 20 * qty + " FAAB.\n🧪 Test, not real credits."
-        : "✖️2 Double Player Bonus · Week " + wk + "\n" + tag(o) + " spent " + cost + " credits: " + pl.n + " (" + pl.pos + ") scores double.\n🧪 Test, not real credits.", [o.owner], "text", id, "APPROVED");
-      return id; };
-    perk(4300, 4200, nextO(), "faab", 2, 0, null, "APPROVED");
-    if (T[0]) perk(200, 200, T[0], "faab", 1, 0, null, "REQUESTED");
-    if (week) { var K = nextO(); perk(500, 500, K, "double", 1, week + 1, P(K, 0), "REQUESTED"); }
-    perk(2000, 1900, nextO(), "faab", 3, 0, null, "DENIED", "Two FAAB buys this week already");
-    // Tier chat, newest last.
-    var c1 = nextO(), c2 = nextO(), c3o = nextO(), c4 = nextO();
-    msg(95, "tier:" + t, c1.owner, "Who's buying " + P(c1, 6).n + "? Price is reasonable 👀");
-    msg(80, "tier:" + t, c2.owner, "Reasonable to who, " + tag(c1) + " 😂", [c1.owner]);
-    msg(66, "tier:" + t, c3o.owner, "Bye weeks are killing me. Need a " + P(c3o, 1).pos + " bad");
-    if (T[0]) msg(52, "tier:" + t, T[0].owner, "Trade block is open for business. Check mine 👀");
-    msg(38, "tier:" + t, c4.owner, "Deadline's Dec 2. Somebody make me an offer I can't refuse");
-    msg(22, "tier:" + t, c2.owner, "That last waiver run was highway robbery");
-    if (T[1]) msg(9, "tier:" + t, T[1].owner, "I'll take that action, " + tag(c4), [c4.owner]);
-    // Trade block: four other owners + each tester (skips players already listed for real).
-    O.slice(0, 4).concat(T).forEach(function (o, j) { for (var q = 8; q < 13; q++) { var p = P(o, q), ref = t + ":" + p.n; if (listed[ref]) continue; listed[ref] = 1;
-      block.push(cells_([at(240 - j * 25), o.owner, "block", ref, "on", "seed", pick(["Make me an offer", "Selling high", "Open to credits", "Need a " + P(o, 0).pos + " back", "Best offer by Sunday", ""])])); break; } });
-  });
-  // League chat: a few voices from both tiers.
-  var L = shuffle(all.filter(function (o) { return !isBeta_(o); })).slice(0, 4), crew = all.filter(isBeta_);
-  if (L.length >= 4) {
-    msg(120, "league", L[0].owner, "New MAFFL HQ looks legit. Who built this 👀");
-    msg(100, "league", L[1].owner, "Lower tier trash talk > Upper tier trash talk. Discuss.");
-    msg(75, "league", L[2].owner, "Bold words from a guy with a bye-week disaster, " + tag(L[1]), [L[1].owner]);
-    msg(45, "league", L[3].owner, "Somebody tell the commish the Ghost is cheating 👻");
-    if (crew[0]) msg(12, "league", crew[0].owner, "Is this thing on? 🎤");
-  }
-  chat.sort(function (a, b) { return a[1] - b[1]; });
-  var oSh = sheet_("Offers"); offers.forEach(function (row) { oSh.appendRow(row); });
-  var pSh = sheet_("Perks"); perks.forEach(function (row) { pSh.appendRow(row); });
-  var cSh = sheet_("Chat"); chat.forEach(function (row) { cSh.appendRow(row); });
-  var eSh = sheet_("Events"); block.forEach(function (row) { eSh.appendRow(row); });
-  ["Offers", "Perks", "Chat", "Events"].forEach(function (n) { delete MEMO_[n]; });
-  if (offers.length || chat.length) PropertiesService.getScriptProperties().setProperty("SEED_AT", new Date().toISOString());
-  var out = { ok: true, offers: offers.length, perks: perks.length, msgs: chat.length, block: block.length, skipped: skipped, wiped: wiped };
-  deskPost_("note", "🎭 Seed data built: " + out.offers + " offers, " + out.perks + " perk requests, " + out.msgs + " messages, " + out.block + " trade-block listings" + (skipped.length ? ". Skipped: " + skipped.join(", ") : "") + ".", "", "SEED");
-  return out;
+// 🧹 One-time test-data reset (commish 12/11, before everyone moves onto REEL): the beta crew is removed and every piece
+// of beta / seed / test activity goes: offers, perk requests (the test credit moves), chat outside the desk log, trade-block
+// listings, polls, feedback, the tap log and read marks; reactions are switched off (Events stays append-only, so "off"
+// rows are added). Kept: owners, passphrases, credit awards, the desk log, ESPN write records. Then the empty TEST
+// ledger is pushed so the repo's test ledger file matches. Runs once per TEST_RESET value; never once credits are LIVE.
+function testReset_(props) {
+  if (props.getProperty("TEST_RESET") === TEST_RESET) return 0;
+  props.setProperty("TEST_RESET", TEST_RESET); // first, so a failure can't make it repeat every 15 minutes
+  if (syncMode_() === "live") { deskPost_("alert", "Test-data reset skipped: credits are LIVE, so offers and perks may be real.", "", "RESET"); return 0; }
+  var out = { beta: 0 };
+  owners_().forEach(function (o) { if (String(o.beta || "").toUpperCase() === "Y") { setCell_("Owners", o._row, "beta", ""); out.beta++; } });
+  seedAdopt_(); var w = seedWipe_(); out.offers = w.offers; out.perks = w.perks; out.msgs = w.msgs; out.block = w.block;
+  out.polls = seedKeep_("Polls", function () { return false; }); out.feedback = seedKeep_("Feedback", function () { return false; });
+  out.taps = seedKeep_("TapLog", function () { return false; }); out.reads = seedKeep_("Reads", function () { return false; });
+  var on = {}; rows_("Events").forEach(function (e) { if (e.type === "react") { var k = e.owner + "\u0001" + e.ref + "\u0001" + e.value; if (e.meta === "on") on[k] = e; else delete on[k]; } });
+  out.reactions = 0; Object.keys(on).forEach(function (k) { var e = on[k]; log_(e.owner, "react", e.ref, e.value, e.week, "off"); out.reactions++; });
+  try { var L = pushLedger_(); out.ledger = L.ok ? "ok" : "error"; } catch (e) { out.ledger = "error"; }
+  deskPost_("note", "🧹 Test data reset: beta crew removed (" + out.beta + "); wiped " + out.offers + " offers, " + out.perks + " perk requests, " + out.msgs + " messages, " + out.block + " trade-block listings, " +
+    out.polls + " polls, " + out.feedback + " feedback notes, " + out.reactions + " reactions. Owners, passphrases, credit awards and this desk log kept." + (out.ledger === "ok" ? "" : " The test ledger file didn't update: tap Re-send ledger."), "", "RESET");
+  return 1;
 }
 
 // ---------------------------------------------------------------- 🔔 push (commish 12/5, _ops/docs/PUSH_PLAN.md phase 2)

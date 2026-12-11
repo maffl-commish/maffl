@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-11 by Claude (chat), 🟢 REEL back in live mode
+**Last updated:** 2026-12-11 by Claude (chat), 🟢 REEL back in live mode · 🧹 test data reset · 💬 feedback for everyone
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-11 (backend v0.97 + lab app): 🧹 **Beta crew out, test data reset, 💬 feedback for every owner** (commish). One-time reset on the next 15-min robot (`TEST_RESET`, skipped if credits are LIVE): Owners `beta` cleared; every test offer, perk request, chat outside the desk log, trade-block listing, poll, feedback note, tap log row and read mark wiped; reactions switched off; empty test ledger pushed; desk note "🧹 Test data reset" with counts. Kept: owners, passphrases, credit awards, Moves, Events, desk log, the Mon 12/14 Love x2 desk step. Beta kit removed (crew panel, seed tools, tap log, beta digest, beta tour step); replaced by a light 💬 button + occasional one-tap question for every owner (max 1 a week, none in the first 3 days). No version bump (lab app has no pill).
 - 2026-12-11 · REEL · 🟢 **Back to live mode** (commish: turn the test site back on, robots running): `REEL_MODE` desk → live (backend v0.96). 👻 Ghost steps are emailed in live mode too, so the desk works as before. Regression: version only; desk_mode + contract pass.
 - 2026-12-10 · Pulse · 📝 **Commish notes for the robot**: new `_ops/pulse_notes/YYYY_WeekWW.md` (recipe v0.7 §0 5b + §4): the Pulse robot reads it and covers every note; `MUST MENTION:` lines are checked by check_pulse_week.py v0.2 (ERROR, so a miss keeps the draft PR open and flags the desk). First one: **Week 14** features Joe Reilly's Double Player Bonus on J. Love, the first credit spend since credits began in 2025 (news-reel Credit Watch item + Results note; did the bonus decide Reindeer vs Big Bang; COTW 'Scored' excludes the bonus; ask before awarding Highest Weekly on a bonus score).
 - 2026-12-10 · REEL · ✖️2 **Double Bonus → ESPN from the desk** (backend v0.94, commish): the ✋ hand step reads the player's week points from ESPN's box score (`dpbRead_`, from Sun 1 PM ET; cached 10 min, 1 h once final = kickoff + 4 h). When his game is final it comes to To do as "Wk 14 · ×2 Jordan Love → Reilly's Reindeer · +x" with 🤖 Send to ESPN (`dpbWrite_`): re-reads, sets Joe's side adjustment to x (refuses if that side already has one, the player was benched or isn't on the roster), keeps Dan's side, reads back, logs `dpb_write` + ✓ desk note (or an alert to do it by hand; no retries, 2-min guard). `espnW_` allows this adjustment on either real league. Mock keeps score adjustments now; tested send + read-back on a stand-in Week 8 step. Regression: version + step fields.

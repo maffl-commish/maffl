@@ -400,7 +400,7 @@ function notify_(owners, key, subject, text, link, actor) {
     if (mailLeft_() < 10) return; // review F4: keep the last 10 of the day's 100 for the commish's alerts
     owners.forEach(function (n) { var o = ownerRow_(n); var to = o && String(o.email || "").trim();
       if (!to || !/@/.test(to) || !prefs_(o)[key] || (actor && norm_(o.owner) === norm_(actor))) return;
-      if (OWNER_EMAILS !== "live" && !(OWNER_EMAILS === "beta" ? isBeta_(o) : String(o.is_commish) === "Y")) return; // until go-live: commish only, then beta crew, then everyone
+      if (OWNER_EMAILS !== "live" && String(o.is_commish) !== "Y") return; // until go-live: commish only, then everyone
       MailApp.sendEmail(to, subject, text + "\n\nOpen MAFFL HQ: " + (link || APP_URL) + "\n\n(Turn these emails off in MAFFL HQ → More → Settings.)"); });
   } catch (err) {}
 }

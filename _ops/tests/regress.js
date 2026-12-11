@@ -71,11 +71,13 @@ out("deskact announce", P(Object.assign({ action: "deskact", op: "announce", tar
     out("desk espn when", (P(Object.assign({ action: "desk" }, me)).espn || []).map(function (x) { return x.perk + ":" + x.when; })); } }
 out("chat league after announce", P(Object.assign({ action: "chat", room: "league" }, me)).pinned);
 out("board", P(Object.assign({ action: "board" }, me)));
-out("deskact beta", P(Object.assign({ action: "deskact", op: "beta", target: "Sam Lavrinc", on: true }, me)));
+out("deskact beta (gone)", P(Object.assign({ action: "deskact", op: "beta", target: "Sam Lavrinc", on: true }, me)).error);
 out("deskact daily", P(Object.assign({ action: "deskact", op: "daily", target: "" }, me)));
 out("feedback", P(Object.assign({ action: "feedback", mood: "up", note: "nice", kind: "button", where: "Home", ctx: "" }, me)));
-{ const tb = { owner: "Dan Reilly", pin: pins["Dan Reilly"] }; // 💡 Ideas & feedback: any owner, beta or not
-  out("feedback nonbeta button", P(Object.assign({ action: "feedback", mood: "up", note: "x", kind: "button", where: "Home" }, tb)));
+{ const tb = { owner: "Dan Reilly", pin: pins["Dan Reilly"] }; // 💬 feedback: any owner (button, quick question, 💡 Ideas & feedback)
+  out("feedback prompt up", P(Object.assign({ action: "feedback", mood: "up", note: "", kind: "prompt:offer", where: "Team" }, tb)).ok);
+  out("feedback bad kind", P(Object.assign({ action: "feedback", mood: "up", note: "x", kind: "hack" }, tb)).error);
+  out("feedback any owner button", P(Object.assign({ action: "feedback", mood: "up", note: "x", kind: "button", where: "Home" }, tb)));
   out("feedback rate", P(Object.assign({ action: "feedback", kind: "rate", stars: 4, note: "Love the reel", where: "Ideas & feedback" }, tb)));
   out("feedback rate empty", P(Object.assign({ action: "feedback", kind: "rate", stars: 0, note: " ", where: "Ideas & feedback" }, tb)));
   out("feedback rate desk", (P(Object.assign({ action: "chat", room: "desk" }, me)).messages || []).filter((l) => l.event === "rate").map((l) => l.text)); }
@@ -100,19 +102,6 @@ setTimeout(() => {
   out("handle set", P(Object.assign({ action: "savesettings", email: "m@x.test", handle: "@Commish_Mike" }, me)).handle);
   out("handles", P(Object.assign({ action: "summary" }, me)).handles);
   out("chat @handle", (() => { P(Object.assign({ action: "chatsend", room: "league", text: "@Joe you up? cc @braiden" }, me)); const c = P(Object.assign({ action: "chat", room: "league" }, me)); return c.messages[c.messages.length - 1].mentions; })());
-  // 🎭 seed data: build, rebuild (wipes first), what a tester sees, wipe; nothing emails
-  const mail0 = m.mail().length;
-  const shape = (r) => ({ ok: r.ok, offers: r.offers > 0, perks: r.perks > 0, msgs: r.msgs > 0, block: r.block > 0, skipped: r.skipped });
-  out("seed", shape(P(Object.assign({ action: "deskact", op: "seed", target: "" }, me))));
-  out("reseed", (() => { const r = P(Object.assign({ action: "deskact", op: "seed", target: "" }, me)); return Object.assign(shape(r), { wipedAll: r.wiped.offers > 0 && r.wiped.msgs > 0 }); })());
-  out("seed desk", (() => { const d = P(Object.assign({ action: "desk" }, me)); return { staged: d.seed.offers > 0 && d.seed.perks > 0, untagged: d.seed.untagged.offers > 0, espnNoSeed: d.espn.every((x) => !/^PSD/.test(x.id)) }; })());
-  out("seed tester offers", (() => { const ch = { owner: "Charles Lavrinc", pin: pins["Charles Lavrinc"] }; return [...new Set(P(Object.assign({ action: "summary" }, ch)).offers.filter((o) => /^TSD/.test(o.id)).map((o) => o.status + (o.reason ? "/" + o.reason : "")))].sort(); })());
-  out("seed ledger", (() => { const l = m.get({ action: "ledger" }); return { seedRows: l.rows.some((r) => r.seed) }; })());
-  out("adopt", P(Object.assign({ action: "deskact", op: "adopt", target: "" }, me)));
-  out("adopt desk", P(Object.assign({ action: "desk" }, me)).seed.untagged);
-  out("unseed", (() => { const r = P(Object.assign({ action: "deskact", op: "unseed", target: "" }, me)); return { ok: r.ok, all: r.offers > 0 && r.perks > 0 && r.msgs > 0 }; })());
-  out("unseed desk", P(Object.assign({ action: "desk" }, me)).seed);
-  out("seed mail", m.mail().length - mail0);
   // 🗓️ Schedule (mod_sched): read, save a swap on the test league (mock maps it to Lower), guards, the log
   const sr = P(Object.assign({ action: "deskact", op: "sched", league: "test" }, me));
   out("sched read", { ok: sr.ok, write: sr.write, cur: sr.cur, weeks: sr.weeks.map((w) => w.wk + ":" + w.state).join(" "), teams: sr.teams.length, games: sr.games.length });
@@ -155,4 +144,12 @@ setTimeout(() => {
   out("fix override moved", fo3.roster.some((r) => r.pid === fover.give[0]));
   out("fix rename", P(Object.assign({ action: "deskact", op: "fixdo", league: "U", team: fx0.teams[4].id, act: "rename", abbrev: "ZZ", sig: P(Object.assign({ action: "deskact", op: "fix", league: "U", team: fx0.teams[4].id }, me)).sig }, me)));
   out("espnhub", { ok: hub.ok, can: hub.can.length, faabU: hub.faab.U.teams.length, budget: hub.faab.U.budget, left0: hub.faab.U.teams[0].left, log: hub.log.map((l) => l.what + ":" + l.res) });
+  // 🧹 One-time test-data reset (commish 12/11): clear its marker, run the robot; offers, perks, chat, polls, feedback and
+  // reactions go, the desk log, owners and awards stay, nothing emails; a second robot run does nothing.
+  out("test reset", (() => { const mail0 = m.mail().length, desk = () => (P(Object.assign({ action: "chat", room: "desk" }, me)).messages || []).filter((l) => l.event === "RESET");
+    const rows = (n) => (m.sheet(n) || [[]]).slice(1).filter((x) => x.join("") !== ""), b4 = { offers: rows("Offers").length, perks: rows("Perks").length, fb: rows("Feedback").length };
+    m.prop("TEST_RESET", ""); m.tick(); const n1 = desk().length; m.tick();
+    return { before: { offers: b4.offers > 0, perks: b4.perks > 0, fb: b4.fb > 0 }, after: { offers: rows("Offers").length, perks: rows("Perks").length, chat: rows("Chat").filter((x) => String(x[2]) !== "desk").length,
+      polls: rows("Polls").length, fb: rows("Feedback").length, taps: rows("TapLog").length, beta: m.sheet("Owners")[0].indexOf("beta") < 0 || m.sheet("Owners").slice(1).every((x) => !x[m.sheet("Owners")[0].indexOf("beta")]) },
+      note: (desk()[0] || {}).text, once: n1 === 1 && desk().length === 1, mail: m.mail().length - mail0, summaryOffers: P(Object.assign({ action: "summary" }, me)).offers.length }; })());
 }, 2200);

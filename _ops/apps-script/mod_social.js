@@ -10,12 +10,16 @@
 var FB_HEAD = ["fb_id","ts","owner","tier","kind","mood","where","note","ctx"];
 var TAP_HEAD = ["ts","owner","session","type","what","where"];
 var MOOD = { up: "👍", meh: "🤔", down: "👎" };
-function isBeta_(o) { return !!o && (String(o.beta || "").toUpperCase() === "Y" || String(o.is_commish) === "Y"); }
 // kind "rate" = 💡 Ideas & feedback (You tab, every signed-in owner; replaces the Speak Up / credit-request Google forms,
 // commish 11/9): 1–5 stars and/or a note → Feedback tab (mood "4★") + a desk post (event "rate").
 function feedback_(me, b) {
-  var o = ownerRow_(me.owner), rate = String(b.kind || "") === "rate";
-  if (!o || (!rate && !isBeta_(o))) return { ok: false, error: "Beta testers only" };
+  // Every owner (commish 12/11): 💡 Ideas & feedback ("rate"), the 💬 button ("button") and the occasional one-tap question
+  // ("prompt:<moment>"). Up to 12 a day per owner, so a stuck button can't flood the desk.
+  var o = ownerRow_(me.owner), kind = String(b.kind || "button"), rate = kind === "rate";
+  if (!o) return { ok: false, error: "Sign in first" };
+  if (!rate && kind !== "button" && !/^prompt:[a-z0-9]{1,16}$/.test(kind)) return { ok: false, error: "Unknown feedback" };
+  var fc = CacheService.getScriptCache(), fk = "fb_" + norm_(me.owner).replace(/[^a-z0-9]/g, ""), fn = Number(fc.get(fk) || 0);
+  if (fn >= 12) return { ok: false, error: "That's plenty for today. Thanks! Send more tomorrow." }; fc.put(fk, String(fn + 1), 86400);
   var stars = rate ? Math.max(0, Math.min(5, Math.round(Number(b.stars) || 0))) : 0;
   var mood = rate ? (stars ? stars + "★" : "") : (MOOD[b.mood] ? b.mood : ""), note = String(b.note || "").trim().slice(0, 600), where = String(b.where || "").slice(0, 120);
   if (!mood && !note) return { ok: false, error: rate ? "Pick stars or write a note" : "Pick a thumb or write a note" };
@@ -23,38 +27,30 @@ function feedback_(me, b) {
   sheet_("Feedback").appendRow(cells_([id, new Date(), me.owner, o.tier, rate ? "rate" : String(b.kind || "button").slice(0, 20), mood, where, note, ctx]));
   var head = rate ? "💡 " + (o.team || me.owner) + " · " + (stars ? new Array(stars + 1).join("★") + new Array(6 - stars).join("☆") : "no rating")
     : (MOOD[mood] || "💬") + " " + (o.team || me.owner) + " · " + where;
-  deskPost_("feedback", (head + (note ? "\n" + note : "")).slice(0, CHAT_MAX), id, rate ? "rate" : (mood || "NOTE"));
+  // A bare 👍 on a quick question goes to the 💡 inbox only; anything with a note, a 👎 or stars also lands in the desk log.
+  if (rate || note || mood !== "up") deskPost_("feedback", (head + (note ? "\n" + note : "")).slice(0, CHAT_MAX), id, rate ? "rate" : (mood || "NOTE"));
   return { ok: true, id: id };
 }
 function tapLog_(me, b) {
-  var o = ownerRow_(me.owner), beta = isBeta_(o);
+  var o = ownerRow_(me.owner);
   var ev = (Array.isArray(b.events) ? b.events : []).slice(0, 300), sid = String(b.session || "").slice(0, 16);
   // Review F3: every owner's phone reports its app errors (not just the beta crew's taps), and the desk hears about it
   // (one note per owner an hour), so a broken screen on someone's phone doesn't stay invisible.
   var errs = ev.filter(function (e) { return String(e[1] || "") === "error"; });
   if (errs.length) { var c = CacheService.getScriptCache(), k = "apperr_" + norm_(me.owner).replace(/[^a-z0-9]/g, "");
     if (!c.get(k)) { c.put(k, "1", 3600); deskPost_("note", "🐞 App error on " + ((o && o.team) || me.owner) + "'s phone: " + String(errs[0][2] || "").slice(0, 120) + (errs.length > 1 ? " (+" + (errs.length - 1) + " more)" : ""), me.owner, "APPERR"); } }
-  if (!beta) ev = errs.slice(0, 5);
+  ev = errs.slice(0, 5); // errors only: the beta tap log is gone (12/11)
   if (!ev.length) return { ok: true, n: 0 };
   var rows = ev.map(function (e) { return cells_([new Date(Number(e[0]) || Date.now()), me.owner, sid, String(e[1] || "").slice(0, 20), String(e[2] || "").slice(0, 80), String(e[3] || "").slice(0, 60)]); });
   var sh = sheet_("TapLog"); sh.getRange(sh.getLastRow() + 1, 1, rows.length, TAP_HEAD.length).setValues(rows);
   return { ok: true, n: rows.length };
 }
-// Desk panel: who's in the crew, when they were last in, taps + feedback in the last 24 h. Reads only the TapLog tail.
-function betaInfo_() {
-  var crew = owners_().filter(function (o) { return String(o.beta || "").toUpperCase() === "Y"; }), day = Date.now() - 864e5, by = {};
-  crew.forEach(function (o) { by[norm_(o.owner)] = { owner: o.owner, team: o.team, tier: o.tier, last: null, taps: 0, fb: 0 }; });
-  var sh = SpreadsheetApp.getActive().getSheetByName("TapLog");
-  if (sh && sh.getLastRow() > 1) { var n = Math.min(4000, sh.getLastRow() - 1);
-    sh.getRange(sh.getLastRow() - n + 1, 1, n, 2).getValues().forEach(function (r) { var x = by[norm_(r[1])]; if (!x) return; var t = new Date(r[0]).getTime();
-      if (!x.last || t > x.last) x.last = t; if (t > day) x.taps++; }); }
-  var fsh = SpreadsheetApp.getActive().getSheetByName("Feedback");
-  if (fsh) rows_("Feedback").forEach(function (f) { var x = by[norm_(f.owner)]; if (x && new Date(f.ts).getTime() > day) x.fb++; });
-  // notes (commish 11/11): the last 40 Feedback rows, anyone's (the commish's too), newest first, for the desk's 🧪 Feedback inbox.
-  var notes = fsh ? rows_("Feedback").slice(-40).reverse().map(function (f) { var o = ownerRow_(f.owner) || {};
+// Desk 💡 Ideas & feedback inbox (commish 11/11; beta crew panel removed 12/11): the last 40 Feedback rows, newest first.
+function fbNotes_() {
+  if (!SpreadsheetApp.getActive().getSheetByName("Feedback")) return [];
+  return rows_("Feedback").slice(-40).reverse().map(function (f) { var o = ownerRow_(f.owner) || {};
     return { id: String(f.fb_id || ""), ts: new Date(f.ts).toISOString(), owner: String(f.owner || ""), team: String(o.team || ""), kind: String(f.kind || ""),
-      mood: MOOD[f.mood] || String(f.mood || ""), where: String(f.where || ""), note: String(f.note || "") }; }) : [];
-  return { notes: notes, crew: Object.keys(by).map(function (k) { var x = by[k]; if (x.last) x.last = new Date(x.last).toISOString(); return x; }) };
+      mood: MOOD[f.mood] || String(f.mood || ""), where: String(f.where || ""), note: String(f.note || "") }; });
 }
 
 // ---------------------------------------------------------------- chat (test Sheet only)

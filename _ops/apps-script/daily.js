@@ -300,16 +300,6 @@ function dRecentMoves_(days) {
     .map(function (r) { return { ts: new Date(r[0]).toISOString(), tier: r[1], owner: r[2], team: r[3], type: r[4], player: r[5], pos: r[6], nfl: r[7], other: r[8] }; }).reverse();
 }
 
-// ---- 4. feedback digest -----------------------------------------------------------------------------------
-function dDigest_(since) {
-  var ss = SpreadsheetApp.getActive(), fb = ss.getSheetByName("Feedback"), tl = ss.getSheetByName("TapLog"), lines = [], who = {};
-  if (fb) rows_("Feedback").forEach(function (f) { if (new Date(f.ts).getTime() > since) { var w = who[f.owner] = who[f.owner] || { fb: 0, up: 0, down: 0, taps: 0 }; w.fb++; if (f.mood === "up") w.up++; if (f.mood === "down") w.down++; } });
-  if (tl && tl.getLastRow() > 1) { var n = Math.min(4000, tl.getLastRow() - 1);
-    tl.getRange(tl.getLastRow() - n + 1, 1, n, 2).getValues().forEach(function (r) { if (new Date(r[0]).getTime() > since) { var w = who[r[1]] = who[r[1]] || { fb: 0, up: 0, down: 0, taps: 0 }; w.taps++; } }); }
-  Object.keys(who).forEach(function (o) { var w = who[o]; lines.push((teamName_(o) || o) + ": " + w.taps + " taps" + (w.fb ? ", " + w.fb + " feedback (" + w.up + "👍 " + w.down + "👎)" : "")); });
-  return lines;
-}
-
 // ---- the run ------------------------------------------------------------------------------------------------
 DAILY.run = function (why) {
   var desk = REEL_MODE === "desk"; // 📥 desk-only mode (11/24): scores, Coach, Ghost par and awards only; nothing posts to owners, no card lines
@@ -341,15 +331,14 @@ DAILY.run = function (why) {
   if (Object.keys(snap.tiers).length) dPut_("snapshot", snap);
   if (!desk) try { var mg = DAILY.mathDrop(); if (mg) log.push("🧮 tonight's math: " + mg + " game" + (mg === 1 ? "" : "s") + " alive"); } catch (e) { problems.push("Tonight's math: " + e.message); }
   try { var na = Object.keys(snap.tiers).length === 2 ? dAwards_(snap) : 0; if (na) log.push(na + " credit award" + (na === 1 ? "" : "s") + " earned (issued after Wk 17)"); } catch (e) { problems.push("Awards: " + e.message); }
-  var digest = []; if (!desk) try { digest = dDigest_(last.at ? new Date(last.at).getTime() : Date.now() - 864e5); } catch (e) {}
   var tk = tickInfo_(), tkAge = tk.at ? (Date.now() - new Date(tk.at).getTime()) / 6e4 : null;
   if (why === "tick" ? false : tkAge === null || tkAge > 60) problems.push("the 15-minute robot hasn't run in " + (tkAge === null ? "ever" : Math.round(tkAge) + " min"));
   var weeks = {}; Object.keys(snap.tiers).forEach(function (t) { weeks[t] = snap.tiers[t].last; });
   var lines = desk ? "off: desk-only mode" : "skipped"; if (Object.keys(snap.tiers).length && !desk) { try { lines = DAILY.afterRun(); } catch (e) { lines = "error: " + e.message; } }
   props.setProperty("LAST_DAILY", JSON.stringify({ at: snap.at, why: why || "", slot: DAILY.slot(), ver: DAILY.VER, lines: lines, weeks: Object.keys(weeks).length ? weeks : (last.weeks || {}), log: log.slice(0, 20), problems: problems.slice(0, 20), secs: Math.round((Date.now() - t0) / 1000) }));
-  if (log.length || digest.length) deskPost_("robot", ("🌅 Daily run" + (log.length ? ": " + log.join(" · ") : "") + (digest.length ? "\n🧪 Beta: " + digest.join(" · ") : "")).slice(0, CHAT_MAX), "", "OK");
+  if (log.length) deskPost_("robot", ("🌅 Daily run: " + log.join(" · ")).slice(0, CHAT_MAX), "", "OK");
   if (problems.length) deskPost_("alert", "Daily run trouble: " + problems.join(" · "), "", "DAILY");
-  return { ok: !problems.length, log: log, problems: problems, digest: digest };
+  return { ok: !problems.length, log: log, problems: problems };
 };
 // Two slots a day in Eastern time: "YYYY-MM-DD am" from 5 AM, "pm" from 5 PM. null before 5 AM.
 DAILY.slot = function () {

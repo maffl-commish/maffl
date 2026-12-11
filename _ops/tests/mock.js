@@ -472,7 +472,7 @@ function create(opts) {
 
     props.LAST_TICK = JSON.stringify({ at: new Date(now - 6 * 6e4).toISOString(), log: ["perks 1"] });
     props.LAST_SYNC = JSON.stringify({ at: ago(50).toISOString(), ok: true, mode: "test", rows: 1 });
-    props.CREDIT_SYNC = "test"; props.GITHUB_TOKEN = "mock-token"; props.ESPN_S2 = "mock"; props.SWID = "{MOCK}";
+    props.CREDIT_SYNC = "test"; props.TEST_RESET = "2026-12-11"; props.GITHUB_TOKEN = "mock-token"; props.ESPN_S2 = "mock"; props.SWID = "{MOCK}";
 
     // Daily run (the real daily.js against the fake ESPN), then card lines
     const M = logic(); M._need("daily"); const DAILY = M._daily(), res = DAILY.run("button");
