@@ -218,14 +218,14 @@ function espnPayload(L, D, tier, query, T0) {
     roster: views.indexOf("mRoster") >= 0 ? { entries: (T.roster[t.id] || []).map((p) => entry(p, 0)) } : undefined }));
   if (views.indexOf("mMatchupScore") >= 0 || views.indexOf("mBoxscore") >= 0) {
     out.schedule = T.games.map((g, i) => {
-      const side = (id, pts) => { const s = { teamId: id, totalPoints: pts };
+      const side = (id, pts, adj, why) => { const s = { teamId: id, totalPoints: pts }; if (adj) { s.adjustment = adj; s.adjustmentReason = why || ""; s.totalPoints = r2(pts + adj); }
         if (g.wk === CUR) { const list = T.roster[id] || [], st = list.filter((p) => p.slot !== 20 && p.slot !== 21);
           s.totalPoints = s.totalPointsLive = r2(st.reduce((a, p) => a + p.live.pts, 0));
           s.totalProjectedPointsLive = r2(st.reduce((a, p) => a + (p.live.state === "final" ? p.live.pts : p.live.state === "live" ? Math.max(p.live.pts, p.live.full) : p.live.state === "bye" ? 0 : p.proj9), 0)); }
         if (spq && g.wk === spq) s.rosterForCurrentScoringPeriod = { entries: (T.roster[id] || []).map((p) => entry(p, spq)) };
         return s; };
       const done = !g.future && g.wk < CUR;
-      return { id: i + 1, matchupPeriodId: g.wk, playoffTierType: g.po ? "WINNERS_BRACKET" : "NONE", home: side(g.h, g.hp), away: side(g.a, g.ap),
+      return { id: i + 1, matchupPeriodId: g.wk, playoffTierType: g.po ? "WINNERS_BRACKET" : "NONE", home: side(g.h, g.hp, g.hadj, g.hwhy), away: side(g.a, g.ap, g.aadj, g.awhy),
         winner: done ? (g.hp > g.ap ? "HOME" : g.hp < g.ap ? "AWAY" : "TIE") : "UNDECIDED" };
     });
   }
@@ -340,7 +340,9 @@ function create(opts) {
       writes.push({ url, rows }); return resp(200, ""); }
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/schedule$/.exec(url))) { // 🗓️ LM schedule write: new team ids per game id
       const T = LG[m[1] === "34467" ? "U" : "L"]; let rows = []; try { rows = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
-      rows.forEach((r) => { const g = T.games[r.id - 1]; if (!g) return; if (r.home) g.h = r.home.teamId; if (r.away) g.a = r.away.teamId; });
+      rows.forEach((r) => { const g = T.games[r.id - 1]; if (!g) return; if (r.home) g.h = r.home.teamId; if (r.away) g.a = r.away.teamId;
+        if (r.home && r.home.adjustment != null) { g.hadj = Number(r.home.adjustment) || 0; g.hwhy = r.home.adjustmentReason || ""; } // score adjustments (Ghost / Double Bonus) stick
+        if (r.away && r.away.adjustment != null) { g.aadj = Number(r.away.adjustment) || 0; g.awhy = r.away.adjustmentReason || ""; } });
       writes.push({ url, rows }); log("ESPN write →", url, JSON.stringify(rows).slice(0, 200)); return resp(200, ""); }
     if (/fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/players\?/.test(url)) { // public players lookup (X-Fantasy-Filter ids)
       let ids = []; try { ids = JSON.parse((o.headers || {})["X-Fantasy-Filter"]).filterIds.value; } catch (e) {}

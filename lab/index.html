@@ -3561,11 +3561,14 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function dayName(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
   function espnItem(p) {
     var post = p.perk === "postsched" || p.perk === "postfaab";
-    var sub = post ? "Postseason" : p.perk === "ghost" ? (p.vs ? "vs " + esc(p.vs) + " " + Number(p.vsPts).toFixed(2) + (p.vsPts > p.par ? " · beats it" : " · loses") : "Lower") : "approved " + ago(p.approved);
+    var D = p.hand && p.dpb ? p.dpb : null, send = !!(D && D.ok && D.final && D.started && D.adj === 0 && D.pts > 0); // ✖️2 Form Double Bonus (commish 12/10)
+    var sub = D ? (!D.read ? "Google Form · ESPN read starts Sun" : !D.ok ? "⚠️ " + esc(D.error) : !D.onRoster ? "⚠️ not on the roster on ESPN" : !D.started ? "⚠️ was on the bench" :
+      !D.final ? "live · " + f2(D.pts) + " so far" : D.adj ? "⚠️ ESPN already has " + f2(D.adj) : "final · " + f2(D.pts) + " on ESPN") : post ? "Postseason" : p.perk === "ghost" ? (p.vs ? "vs " + esc(p.vs) + " " + Number(p.vsPts).toFixed(2) + (p.vsPts > p.par ? " · beats it" : " · loses") : "Lower") : "approved " + ago(p.approved);
     return '<div class="ditem"><b class="dstep">' + esc(espnStep(p)) + '</b><div class="meta">' + sub + ' · <label class="dwhen">📅 ' + dayName(espnDue(p)) + '<input type="date" data-espnwhen="' + esc(p.id) + '" value="' + espnDue(p) + '" aria-label="Change the day"><span>Change</span></label></div><div class="btns">' +
+      (send ? deskBtn("dpbwrite", p.id, "🤖 Send to ESPN", 1, ' data-pid="' + esc(p.id) + '" data-pts="' + f2(D.pts) + '" data-wk="' + p.week + '" data-player="' + esc(p.player) + '" data-team="' + esc(teamOf(p.owner).team || p.owner) + '"').replace('class="b pri"', 'class="b sm pri"') : '') +
       (p.perk === "ghost" && p.tier === "L" ? deskBtn("ghostwrite", p.id, "🤖 Send to ESPN", 1, ' data-pid="' + esc(p.id) + '" data-par="' + f2(p.par) + '" data-wk="' + p.week + '"').replace('class="b pri"', 'class="b sm pri"') : '') +
       (post ? '<button class="b sm pri" data-gopost="' + (p.perk === "postfaab" ? "faab" : "plan") + '">' + (p.perk === "postfaab" ? "💰" : "🏁") + ' Do it</button>' :
-      '<a class="b sm" href="https://fantasy.espn.com/football/league?leagueId=' + (p.tier === "L" ? "1587593698" : "34467") + '" target="_blank" rel="noopener">Open ESPN</a>') + deskBtn("espn", p.id, "✓ Done", p.perk !== "ghost" && !post, ' data-pid="' + esc(p.id) + '"').replace('class="b pri"', 'class="b sm pri"').replace('class="b"', 'class="b sm"') + '</div></div>';
+      '<a class="b sm" href="https://fantasy.espn.com/football/league?leagueId=' + (p.tier === "L" ? "1587593698" : "34467") + '" target="_blank" rel="noopener">Open ESPN</a>') + deskBtn("espn", p.id, "✓ Done", p.perk !== "ghost" && !post && !send, ' data-pid="' + esc(p.id) + '"').replace('class="b pri"', 'class="b sm pri"').replace('class="b"', 'class="b sm"') + '</div></div>';
   }
   // 📥 Desk-only mode (commish 11/24): REEL rests until the off-season. The commish lands on the desk (no ✕); owners see a resting screen.
   var DESKMODE = false;
@@ -3612,7 +3615,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (p.perk === "postfaab") return "Wk " + p.week + " · 💰 Reset FAAB to $100 (both leagues)";
     if (p.perk === "ghost") return "Wk " + p.week + " · 👻 Ghost " + (Number(p.espnPts) ? f2(p.espnPts) + " → " + f2(p.par) + " (par changed)" : "score → " + f2(p.par));
     return p.perk === "faab" ? "+$" + 20 * p.qty + " FAAB → " + t
-      : p.perk === "double" ? "Wk " + p.week + " · ×2 " + p.player + " → " + t
+      : p.perk === "double" ? "Wk " + p.week + " · ×2 " + p.player + " → " + t + (p.dpb && p.dpb.ok && p.dpb.final && p.dpb.pts != null ? " · +" + f2(p.dpb.pts) : "")
       : p.perk === "swap" ? "Wk " + p.week + " · Swap opponents: " + t + " ↔ " + (teamOf(p.swapWith).team || p.swapWith)
       : p.perk === "divswap" ? "Move " + t + " to the other division" : (PERK_BY[p.perk] || {}).name + " · " + t;
   }
@@ -4255,7 +4258,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   });
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-dact]"); if (!el) return;
-    var op = el.dataset.dact, who = el.dataset.target, t = op === "espn" || op === "ghostwrite" || op === "tick" || op === "daily" || /^award/.test(op) ? null : teamOf(who).team || who;
+    var op = el.dataset.dact, who = el.dataset.target, t = op === "espn" || op === "ghostwrite" || op === "dpbwrite" || op === "tick" || op === "daily" || /^award/.test(op) ? null : teamOf(who).team || who;
+    if (op === "dpbwrite") { // ✖️2 the tap is the confirm, like the Ghost; the backend re-reads ESPN, writes, reads back
+      confirmBox("Add +" + esc(el.dataset.pts) + " on ESPN?", '<p class="p">Week ' + esc(el.dataset.wk) + ' Double Player Bonus: MAFFL HQ adds <b>+' + esc(el.dataset.pts) + '</b> (' + esc(el.dataset.player) + ') as a score adjustment to <b>' + esc(el.dataset.team) + '</b> on ESPN, keeps the opponent as is, then reads ESPN back. If it doesn\'t check out, nothing is retried and you add it by hand.</p>', "Send it", false).then(function (yes) { if (!yes) return; busy(1);
+        api("deskact", Object.assign(creds(), { op: "dpbwrite", perk_id: el.dataset.pid })).then(function (r) { busy(0);
+          toast(r.ok ? "✖️2 On ESPN ✓ +" + Number(r.adj).toFixed(2) : (r.error || "Didn't work")); DESK = null; loadDesk(); if (DK.open) loadDeskLog(); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server. Check ESPN before trying again."); }); }); return; }
     if (op === "ghostwrite") { // 👻 the tap is the confirm (first season); the backend writes, then reads ESPN back
       confirmBox("Send the Week " + el.dataset.wk + " Ghost score to ESPN?", '<p class="p">MAFFL HQ sets the MAFFL Ghost to <b>' + esc(el.dataset.par) + '</b> on ESPN (Lower), then reads ESPN back to check it. It shows in ESPN\'s Recent Activity like when you do it. If it doesn\'t check out, nothing is retried and you set it by hand.</p>', "Send it", false).then(function (yes) { if (!yes) return; busy(1);
         api("deskact", Object.assign(creds(), { op: "ghostwrite", perk_id: el.dataset.pid })).then(function (r) { busy(0);

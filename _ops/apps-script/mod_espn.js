@@ -182,8 +182,10 @@ function espnW_(lid, path, body) {
   var faabOk = body && body.faab === true && path === "/teams?scoringPeriodId=0" && typeof FAAB_WRITE !== "undefined" && ((lid === LEAGUES.U && FAAB_WRITE.U === true) || (lid === LEAGUES.L && FAAB_WRITE.L === true));
   // 🛠️ Fix a team (mod_sched fixDo_): LM lineup move / add / drop, POST /transactions/ (captured 12/4), real league only when ROSTER_WRITE has it on.
   var rosterOk = body && body.roster === true && (path === "/transactions/" || path === "/teams") && typeof ROSTER_WRITE !== "undefined" && ((lid === LEAGUES.U && ROSTER_WRITE.U === true) || (lid === LEAGUES.L && ROSTER_WRITE.L === true));
-  if (lid !== TEST_LEAGUE && !schedOk && !faabOk && !rosterOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, schedule/FAAB/roster edits switched on, or the test league");
-  if (body && (body.ghost === true || body.sched === true || body.faab === true || body.roster === true)) body = body.rows;
+  // ✖️2 Double Player Bonus (dpbWrite_): a score adjustment on one team's side of its game, either real league (same call as the Ghost).
+  var dpbOk = body && body.dpb === true && path === "/schedule" && (lid === LEAGUES.U || lid === LEAGUES.L);
+  if (lid !== TEST_LEAGUE && !schedOk && !faabOk && !rosterOk && !dpbOk && !(lid === LEAGUES.L && path === "/schedule" && body && body.ghost === true)) throw new Error("ESPN writes: only the Ghost score on Lower, Double Bonus adjustments, schedule/FAAB/roster edits switched on, or the test league");
+  if (body && (body.ghost === true || body.sched === true || body.faab === true || body.roster === true || body.dpb === true)) body = body.rows;
   var all = PropertiesService.getScriptProperties().getProperties(), s2 = cookie_(all, "ESPNS2", "U", lid), swid = cookie_(all, "SWID", "U", lid);
   if (!s2 || !swid) throw new Error("SETUP: no ESPN cookies");
   if (body && body.memberId === "SWID") body.memberId = swid.charAt(0) === "{" ? swid : "{" + swid + "}"; // LM roster moves carry the acting member (the commish)
@@ -257,6 +259,58 @@ function ghostWrite_(me, stepId) {
     deskPost_("note", "👻 Week " + wk + ": MAFFL HQ set the Ghost to " + par.toFixed(2) + " on ESPN ✓ (read back " + now.toFixed(2) + ").", "", "GHOSTOK"); return { ok: true, par: par, readBack: now }; }
   deskPost_("alert", "👻 Week " + wk + ": sending the Ghost score to ESPN didn't check out (ESPN said " + w.code + ", shows " + (isNaN(now) ? "?" : now.toFixed(2)) + ", par " + par.toFixed(2) + "). Please set it by hand.", "", "GHOSTFAIL");
   return { ok: false, error: "ESPN didn't take it (" + w.code + "). Set it by hand; the desk has the details." };
+}
+
+// ---------------------------------------------------------------- ✖️2 Double Player Bonus → ESPN (commish 12/10, like the Ghost)
+// dpbRead_: the player's points that week straight from ESPN's box score, on the owner's side of the game, plus what ESPN
+// already has as that side's adjustment. Cached 10 min (1 h once his NFL game is final = kickoff + 4 h). The desk shows "+x".
+function dpbRead_(x, fresh) {
+  var c = CacheService.getScriptCache(), ck = "dpb:" + x.id, hit = !fresh && c.get(ck); if (hit) return JSON.parse(hit);
+  var tier = x.tier === "L" ? "L" : "U", wk = Number(x.week), o = ownerRow_(x.owner) || {}, out;
+  var d = espn_(LEAGUES[tier], "view=mMatchupScore&view=mBoxscore&view=mTeam&scoringPeriodId=" + wk);
+  var tid = ((d.teams || []).filter(function (t) { return norm_(t.name || ((t.location || "") + " " + (t.nickname || "")).trim()) === norm_(o.team); })[0] || {}).id;
+  var m = tid == null ? null : (d.schedule || []).filter(function (g) { return g.matchupPeriodId === wk && g.home && g.away && (g.home.teamId === tid || g.away.teamId === tid); })[0];
+  if (!m) out = { ok: false, error: "Couldn't find " + (o.team || x.owner) + "'s Week " + wk + " game on ESPN" };
+  else {
+    var side = m.home.teamId === tid ? "home" : "away", other = side === "home" ? "away" : "home", sd = m[side], od = m[other];
+    var ents = ((sd.rosterForCurrentScoringPeriod || sd.rosterForMatchupPeriod || {}).entries) || [];
+    var e = ents.filter(function (en) { return norm_(((en.playerPoolEntry || {}).player || {}).fullName) === norm_(x.player); })[0];
+    var pl = e ? e.playerPoolEntry.player : null, act = pl ? (pl.stats || []).filter(function (st) { return st.scoringPeriodId === wk && st.statSourceId === 0; })[0] : null;
+    var kick = pl ? ((proGames_(wk)[pl.proTeamId] || {}).kick || null) : null;
+    out = { ok: true, game: m.id, side: side, other: other, teamId: tid, oTeam: od.teamId, onRoster: !!e, started: !!e && e.lineupSlotId !== 20 && e.lineupSlotId !== 21,
+      pts: act ? Math.round(act.appliedTotal * 100) / 100 : (e ? 0 : null), final: !!kick && Date.now() > Number(kick) + 4 * 3600e3,
+      adj: Number(sd.adjustment) || 0, why: String(sd.adjustmentReason || ""), oAdj: Number(od.adjustment) || 0, oWhy: String(od.adjustmentReason || "") };
+  }
+  c.put(ck, JSON.stringify(out), out.final ? 3600 : 600); return out;
+}
+// dpbWrite_: the commish taps "Send +x to ESPN". Re-reads ESPN, then sets the owner's side adjustment to x (his side must have no
+// adjustment yet), keeps the opponent's side as it was, reads back. One try per tap, 2-minute double-tap guard, no retries.
+function dpbWrite_(me, stepId) {
+  var x = HAND_STEPS_.filter(function (h) { return h.id === stepId && h.perk === "double"; })[0];
+  if (!x) return { ok: false, error: "That Double Bonus step is gone. Refresh." };
+  var hand = function (why) { return { ok: false, error: why + ". Do this one by hand." }; };
+  var gk = "dw:" + stepId, cc = CacheService.getScriptCache(); if (cc.get(gk)) return { ok: false, error: "Already sent a minute ago. Refresh in 2 minutes." };
+  var r; try { r = dpbRead_(x, true); } catch (err) { return hand("Couldn't read ESPN (" + String(err.message || err).slice(0, 60) + ")"); }
+  if (!r.ok) return hand(r.error);
+  if (!r.onRoster) return hand(x.player + " isn't on the Week " + x.week + " roster on ESPN");
+  if (!r.started) return hand(x.player + " was on the bench in Week " + x.week);
+  if (!r.final) return { ok: false, error: x.player + "'s game isn't final yet. Try after it ends." };
+  var pts = r.pts, c2 = function (v) { return Math.round(Number(v) * 100); };
+  if (!(pts >= 0 && pts < 100)) return hand(pts + " points looks wrong");
+  if (r.adj !== 0) { if (c2(r.adj) === c2(pts) && /double/i.test(r.why)) { log_(me.owner, "espn_done", stepId, "Y", "", "robot"); return { ok: true, already: true, adj: pts }; }
+    return hand("ESPN already has a " + r.adj.toFixed(2) + " adjustment on that side (" + (r.why || "no reason") + ")"); }
+  if (pts === 0) { log_(me.owner, "espn_done", stepId, "Y", "", "robot"); deskPost_("note", "✖️2 Week " + x.week + ": " + x.player + " scored 0, so nothing to add on ESPN.", "", "DPBZERO"); return { ok: true, adj: 0 }; }
+  cc.put(gk, "1", 120);
+  var row = { id: r.game }; row[r.side] = { teamId: r.teamId, adjustment: pts, adjustmentReason: "Double Player Bonus: " + x.player + " (MAFFL HQ)" };
+  row[r.other] = { teamId: r.oTeam, adjustment: r.oAdj, adjustmentReason: r.oWhy };
+  var lid = LEAGUES[x.tier === "L" ? "L" : "U"], w = espnW_(lid, "/schedule", { dpb: true, rows: [row] }), b = {};
+  try { b = dpbRead_(x, true); } catch (err) {}
+  var ok = w.code === 200 && b.ok && c2(b.adj) === c2(pts) && c2(b.oAdj) === c2(r.oAdj), team = (ownerRow_(x.owner) || {}).team || x.owner;
+  log_(me.owner, "dpb_write", stepId, ok ? "ok" : "fail", x.week, JSON.stringify({ code: w.code, pts: pts, readBack: b.adj }).slice(0, 200));
+  if (ok) { log_(me.owner, "espn_done", stepId, "Y", "", "robot");
+    deskPost_("note", "✖️2 Week " + x.week + ": MAFFL HQ added +" + pts.toFixed(2) + " (" + x.player + ") to " + team + " on ESPN ✓", "", "DPBOK"); return { ok: true, adj: pts, readBack: b.adj }; }
+  deskPost_("alert", "✖️2 Week " + x.week + ": the +" + pts.toFixed(2) + " for " + x.player + " (" + team + ") didn't check out on ESPN (ESPN said " + w.code + ", adjustment now " + (b.ok ? Number(b.adj).toFixed(2) : "?") + "). Please add it by hand.", "", "DPBFAIL");
+  return { ok: false, error: "ESPN didn't take it (" + w.code + "). Add it by hand; the desk has the details." };
 }
 
 // ---------------------------------------------------------------- 🗓️ Schedule peek (read-only, public)

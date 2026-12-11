@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-10 by Claude (chat), ✋ Desk step: Joe's DPB adjustment
+**Last updated:** 2026-12-10 by Claude (chat), ✖️2 Double Bonus → ESPN from the desk
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-10 · REEL · ✖️2 **Double Bonus → ESPN from the desk** (backend v0.94, commish): the ✋ hand step reads the player's week points from ESPN's box score (`dpbRead_`, from Sun 1 PM ET; cached 10 min, 1 h once final = kickoff + 4 h). When his game is final it comes to To do as "Wk 14 · ×2 Jordan Love → Reilly's Reindeer · +x" with 🤖 Send to ESPN (`dpbWrite_`): re-reads, sets Joe's side adjustment to x (refuses if that side already has one, the player was benched or isn't on the roster), keeps Dan's side, reads back, logs `dpb_write` + ✓ desk note (or an alert to do it by hand; no retries, 2-min guard). `espnW_` allows this adjustment on either real league. Mock keeps score adjustments now; tested send + read-back on a stand-in Week 8 step. Regression: version + step fields.
 - 2026-12-10 · REEL · ✋ **Hand-entered ESPN steps** on the desk (backend v0.93, `HAND_STEPS_` in mod_desk.js): perks bought on the Google Form show like app perks (Open ESPN · ✓ Done · 📅 Change) without touching Perks or the ledger. First: Wk 14 ×2 Jordan Love → Reilly's Reindeer, Mon Dec 14 (score adjustment = Love's Wk 14 points, before the Tue 5:07 AM pull). Regression: version + the new step.
 - 2026-12-10 · Credits · 🪙 **First credit spend of 2026**: Joe Reilly (Reilly's Reindeer) Double Player Bonus on Jordan Love, Upper Week 14 (Google Form 12/10 8:15 PM ET; Dan told). Credit_Log −10; balance 23 → 13 in the Owners Sheet + 2025 League Status. Tiebreaks checked: no Week 14 scenario changes (Joe can only tie Prodigal Sons 24, Big Bang 6, Southside 7). credits.html rebuilt by Credit sync (regen). ESPN adjustment: desk step Mon Dec 14.
 - 2026-12-10 · Robots · 💳 Credit sync **regen mode**: a hand-entered `data/Credit_Log.csv` row (CE-4, e.g. a Google Form credit spend) pushed to main now starts `credit-sync.yml`, which skips the ledger step, runs gen-credits + validate + contract and commits credits.html (chat can't run build\\ scripts). Also on Run workflow as `regen`. Workflow only.

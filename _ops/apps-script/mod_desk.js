@@ -55,14 +55,19 @@ function postSteps_(done, when) {
     return { id: id, owner: "", tier: "U", perk: x[0], qty: 1, week: x[1], player: "", pos: "", swapWith: "", approved: "", when: when[id] || x[2] }; });
 }
 // ✋ Hand-entered ESPN steps (commish 12/10, pre-REEL): perks bought on the Google Form, not in the app. Same shape as an approved
-// app perk, so the desk draws them the same way (Open ESPN · ✓ Done · 📅 Change). Never touches Perks or the credit ledger
-// (the spend is already a hand row in Credit_Log.csv).
+// app perk, so the desk draws them the same way (📅 Change · ✓ Done). Never touches Perks or the credit ledger (the spend is
+// already a hand row in Credit_Log.csv). ✖️2 Double Bonus: from readFrom on, the desk reads the player's points from ESPN
+// (dpbRead_, mod_espn.js); once his game is final the step comes to To do with 🤖 Send +x to ESPN (dpbWrite_), like the Ghost.
 var HAND_STEPS_ = [
-  { id: "hand:double:2026w14:joe-reilly", owner: "Joe Reilly", tier: "U", perk: "double", week: 14, player: "Jordan Love", pos: "QB", approved: "2026-12-11T01:15:00Z", when: "2026-12-14" } // add his Wk 14 points as a score adjustment
+  { id: "hand:double:2026w14:joe-reilly", owner: "Joe Reilly", tier: "U", perk: "double", week: 14, player: "Jordan Love", pos: "QB", approved: "2026-12-11T01:15:00Z",
+    readFrom: "2026-12-13T18:00:00Z", when: "2026-12-14", whenFinal: "2026-12-13" } // Love plays SNF (Sun Dec 13); final ≈ 11:30 PM ET
 ];
 function handSteps_(done, when) {
   return HAND_STEPS_.filter(function (x) { return !done[x.id]; }).map(function (x) {
-    return { id: x.id, owner: x.owner, tier: x.tier, perk: x.perk, qty: 1, week: x.week, player: x.player, pos: x.pos, swapWith: "", approved: x.approved, when: when[x.id] || x.when }; });
+    var r = null; if (x.perk === "double" && Date.now() >= Date.parse(x.readFrom)) { try { r = dpbRead_(x); } catch (e) { r = { ok: false, error: "ESPN read failed" }; } }
+    var dpb = { read: !!r, ok: !!(r && r.ok), pts: r && r.ok ? r.pts : null, started: !!(r && r.started), onRoster: !!(r && r.onRoster), final: !!(r && r.final), adj: r && r.ok ? r.adj : null, error: r && !r.ok ? r.error : "" };
+    return { id: x.id, owner: x.owner, tier: x.tier, perk: x.perk, qty: 1, week: x.week, player: x.player, pos: x.pos, swapWith: "", approved: x.approved,
+      when: when[x.id] || (dpb.final && x.whenFinal ? x.whenFinal : x.when), hand: true, dpb: dpb }; });
 }
 function desk_(me) {
   var lite = REEL_MODE === "desk"; // desk-only mode (11/24): no trades, beta or seed panels, so skip reading them (faster open)
@@ -125,6 +130,7 @@ function deskAct_(me, b) {
     if (!b.perk_id || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.when || ""))) return { ok: false, error: "Pick a date" };
     log_(me.owner, "espn_when", b.perk_id, "when:" + b.when, "", ""); return { ok: true }; }
   if (b.op === "ghostwrite") return ghostWrite_(me, String(b.perk_id || "")); // 👻 Send to ESPN (APP_DESIGN §10b)
+  if (b.op === "dpbwrite") return dpbWrite_(me, String(b.perk_id || "")); // ✖️2 Send +x to ESPN (commish 12/10)
   if (b.op === "sched") return sched_(me, b); // 🗓️ Schedule: a league's weeks from ESPN (APP_DESIGN §10h)
   if (b.op === "schedsave") return schedSave_(me, b); // 🗓️ one week's pairings → ESPN, read back
   if (b.op === "fixdo" && b.act === "tradeover") return fixTradeOver_(me, b); // 🛠️ past-deadline trade as LM drops + adds (rare; reason required)
