@@ -47,4 +47,4 @@ owners this at launch.
 
 Settings gets one 🔔 Push row next to the email toggles, using the same triggers as the emails: trade offer to
 you, offer answered, approvals, DM/@mention, 📣 commish alerts. Badge = unread chat + offers waiting on you.
-Owners who never added MAFFL HQ to their Home Screen keep email only. The welcome tour should say how to add it.
+Owners who never added MAFFL HQ to their Home Screen keep email only. Built 12/11: the sign-in screen on a phone browser shows an Add to Home Screen card first, and a 🔔 Turn on alerts card follows the welcome tour (iPhone asks once; Focus note). It shows for owners once `OWNER_ALERTS = true` in lab/index.html: flip it in the same push that opens `pushkey` / `pushsub` to owners and adds their triggers.

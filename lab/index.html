@@ -638,6 +638,13 @@
   .welcome .logo{width:84px;height:84px;display:block;margin:0 auto}
   .welcome h1{font:700 32px var(--display);text-align:center;margin-top:8px}
   .welcome .p{text-align:center}
+  /* 📲 Add to Home Screen card (rollout guide 12/11): shown before sign-in on a phone browser, so owners sign in once, inside the icon */
+  .welcome h2.a2h{font:700 24px/1.15 var(--display);text-align:center;margin:14px auto 6px;max-width:420px;color:var(--navy)}
+  .welcome .a2hs{list-style:none;margin:16px auto 0;padding:0;max-width:420px;display:flex;flex-direction:column;gap:10px}
+  .welcome .a2hs li{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:12px;padding:12px 14px;font:500 15px/1.4 var(--body);color:var(--ink2)}
+  .welcome .a2hs li b{color:var(--navy)}
+  .welcome .a2hs li b.n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font:700 14px var(--display)}
+  .welcome .a2hs svg{width:15px;height:18px;vertical-align:-3px;color:var(--navy)}
   .pick{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px}
   .pick b{font:700 17px var(--display);display:block}
   .pick small{color:var(--muted);font-size:12px}
@@ -1048,6 +1055,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   if (STAGE === "live") { var stageBar = document.getElementById("stagebar"); if (stageBar) stageBar.remove(); }
   function contactOf(owner) { return (SUM.contacts || []).filter(function (c) { return norm(c.owner) === norm(owner); })[0] || {}; }
   function fmtPhone(d) { d = String(d || ""); return d.length === 10 ? "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6) : d; }
+  // 📲 Rollout guide (12/11): is this the Home-Screen app, and which phone is it? The Add to Home Screen card shows only on a
+  // phone browser, before sign-in; "Continue in Safari instead" hides it for this visit (sessionStorage).
+  function isStandalone() { return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); }
+  function phoneOS() { var u = navigator.userAgent || ""; if (/iPhone|iPad|iPod/.test(u) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios"; return /Android/.test(u) ? "android" : ""; }
+  function a2hsWanted() { if (isStandalone() || !phoneOS()) return false; try { return sessionStorage.getItem("maffl_a2hs_skip") !== "1"; } catch (e) { return true; } }
   function smsHref(phone, body) { return "sms:" + (phone || "") + "?&body=" + encodeURIComponent(body); } // ?& works on iOS and Android
   function mailHref(email, subject, body) { return "mailto:" + encodeURIComponent(email || "") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body); }
   function listText(players, credits) { var p = (players || []).slice(); if (credits) p.push(credits + " credit" + (credits === 1 ? "" : "s")); return p.join(", ") || "nothing"; }
@@ -2684,6 +2696,20 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
 
   // ---------- WELCOME (pick team; PINs connect to the league Sheet) ----------
+  // 📲 Add to Home Screen card (rollout guide 12/11). On iPhone the Home-Screen app can keep its own sign-in, apart from Safari,
+  // so the card comes before the passphrase screen: owners add the icon first and sign in once, inside it.
+  function a2hsCard(el, h) {
+    var ios = phoneOS() === "ios", share = '<svg viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M8 13V1M4.5 4.5 8 1l3.5 3.5M5 8H2v11h12V8h-3"/></svg>';
+    var steps = ios ? ['Tap <b>Share</b> ' + share + ' at the bottom of Safari. Only see <b>&bull;&bull;&bull;</b>? Tap that first, then Share.',
+      'Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'Close Safari and open <b>MAFFL HQ</b> from your Home Screen. Sign in there.']
+      : ['Tap <b>&#8942;</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.', 'Open <b>MAFFL HQ</b> from your Home Screen and sign in there.'];
+    h += '<h2 class="a2h">First, put MAFFL HQ on your Home Screen</h2><p class="p">It opens like an app from there, and it\'s the only way to get alerts.</p>' +
+      '<ol class="a2hs">' + steps.map(function (x, i) { return '<li><b class="n">' + (i + 1) + '</b><span>' + x + '</span></li>'; }).join("") + '</ol>' +
+      '<p class="meta" style="text-align:center;margin-top:14px">Already have the MAFFL HQ icon? Just open it.</p>' +
+      '<p style="text-align:center;margin-top:18px"><button class="rv" id="a2hsSkip">Continue in ' + (ios ? 'Safari' : 'the browser') + ' instead ›</button></p>';
+    el.innerHTML = h; el.classList.add("on"); el.scrollTop = 0;
+    $("a2hsSkip").onclick = function () { try { sessionStorage.setItem("maffl_a2hs_skip", "1"); } catch (e) {} showWelcome("pin"); };
+  }
   function showWelcome(requestMode, msg) {
     var el = $("welcome"), h = '<img class="logo" src="../maffl-logo-192.png" alt=""><h1>MAFFL HQ</h1>';
     if (requestMode === true) {
@@ -2705,6 +2731,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return;
     }
     if (requestMode === "pin" || (API_URL && !requestMode)) {
+      if (!msg && a2hsWanted()) { a2hsCard(el, h); return; }
       h += '<p class="p">Enter your passphrase.</p>' +
         '<input class="field pinpad" id="pin" type="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="GRONK-PISTOL-427">' +
         '<p id="pinErr" role="alert" style="text-align:center;margin-top:8px;color:#b42318;font-weight:700;min-height:1px">' + esc(msg || "") + '</p>' +
@@ -4180,16 +4207,16 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       .then(function (sub) { return sub && sub.unsubscribe(); }).then(function () { busy(0); store("maffl_lab_push", ""); pushOn(); }).catch(function (e) { busy(0); toast(String((e && e.message) || e).slice(0, 90)); }); }
   function pushIsOn() { return store("maffl_lab_push") === "on"; }
   function b64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
-  function pushOn() {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) { toast("Alerts need the Home Screen app"); return; }
+  function pushOn(done) { // done(ok, error): the welcome tour's alerts step (12/11); without it, the desk's toast + redraw
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) { if (done) return done(false, "Alerts need the Home Screen app"); toast("Alerts need the Home Screen app"); return; }
     busy(1); var reg;
     navigator.serviceWorker.register("sw.js").then(function () { return navigator.serviceWorker.ready; }).then(function (r) { reg = r; return api("pushkey", creds()); }).then(function (k) {
       if (!k || !k.ok) throw new Error((k && k.error) || "No answer");
       return reg.pushManager.getSubscription().then(function (old) { return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.pub) }); });
     }).then(function (sub) { return api("pushsub", Object.assign(creds(), { sub: JSON.parse(JSON.stringify(sub)) })); }).then(function (r) { busy(0);
       if (!r || !r.ok) throw new Error((r && r.error) || "Didn't save");
-      store("maffl_lab_push", "on"); toast("🔔 Alerts on"); drawDesk();
-    }).catch(function (e) { busy(0); toast(String((e && e.message) || e).slice(0, 90)); });
+      store("maffl_lab_push", "on"); toast("🔔 Alerts on"); if (done) done(true); else drawDesk();
+    }).catch(function (e) { busy(0); var m = String((e && e.message) || e).slice(0, 90); if (done) done(false, m); else toast(m); });
   }
   function pushTest() { busy(1); api("deskact", Object.assign(creds(), { op: "pushtest", target: "", badge: deskTodo() })).then(function (r) { busy(0);
     toast(r && r.ok ? "Sent. Close the app: it lands in about a minute" : (r && r.error) || "Didn't send"); }); }
@@ -4231,8 +4258,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function issueBox(r) {
     var msg = "Your MAFFL HQ passphrase: " + r.pin + "\nSign in at " + APP_LINK + " (caps and dashes don't matter).";
+    // 📨 Invite (rollout guide 12/11): the first text an owner gets, with the link, the passphrase and what the app walks them through.
+    var first = function (x) { return String(x || "").split(/[ \/]/)[0]; }, invite = "Hey " + first(r.owner) + ", it's " + first(ME && ME.owner) + ". MAFFL HQ has a new league app. Open this on your phone: " + APP_LINK +
+      "\nYour passphrase: " + r.pin + " (caps and dashes don't matter)\nThe app shows you how to put it on your Home Screen" + (OWNER_ALERTS ? " and turn on alerts" : "") + ". Takes two minutes.";
     $("cbox").innerHTML = '<h3>Passphrase for ' + esc(r.team || r.owner) + '</h3><p class="p" style="font:700 22px var(--display);letter-spacing:.06em;text-align:center;margin:10px 0">' + esc(r.pin) + '</p>' +
-      '<p class="meta">' + (r.self ? 'Your new passphrase: write it down. This phone stays signed in; your other phones will ask for it.' : 'Shown once. It isn\'t stored anywhere readable. Their old one (if any) stopped working.') + '</p><div class="nudge"><a href="' + esc(smsHref(r.phone, msg)) + '">💬 Text it to them</a><a href="' + esc(mailHref(r.email, "Your MAFFL HQ passphrase", msg)) + '">✉️ Email it</a></div>' +
+      '<p class="meta">' + (r.self ? 'Your new passphrase: write it down. This phone stays signed in; your other phones will ask for it.' : 'Shown once. It isn\'t stored anywhere readable. Their old one (if any) stopped working.') + '</p><div class="nudge">' + (r.self ? '' : '<a href="' + esc(smsHref(r.phone, invite)) + '">📨 Text the invite</a>') + '<a href="' + esc(smsHref(r.phone, msg)) + '">💬 Text ' + (r.self ? 'it' : 'just the passphrase') + '</a><a href="' + esc(mailHref(r.email, "Your MAFFL HQ passphrase", msg)) + '">✉️ Email it</a></div>' +
       (r.phone || r.email ? '' : '<p class="meta" style="margin-top:4px">No number or email on file; you\'ll pick the contact.</p>') + '<div class="btns"><button class="b pri" id="cno">Done</button></div>';
     $("cwrap").classList.add("on"); $("cno").onclick = function () { $("cwrap").classList.remove("on"); };
   }
@@ -4671,6 +4701,35 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["league", "[data-tab='league']", "🏆 League", "Standings, the board, rules, dues, the auction, key dates and every season since 2002. Tap League again to come back to the buttons."],
     ["", "#chip", "👤 You", "Tap your initials for Settings: pick your @handle (it's how owners tag you everywhere), choose which emails you get, and add your email and mobile so owners can reach you about trades. Only signed-in owners ever see them. Show this tour again from there too."]];
   var TOUR = {}; // the per-tab first-visit tips now live inside the one tour above
+  // 🔔 Alerts step (rollout guide 12/11): after the welcome tour (Got it, Skip or ✕), a last card offers alerts. Owners get it once
+  // OWNER_ALERTS is true (flip it with PUSH_PLAN phase 3: the backend's pushkey/pushsub are still commish-only); the commish now.
+  // Home-Screen app: Turn on alerts (iPhone asks once, from a tap), then a local test alert + the Focus note.
+  // Phone browser: a card saying alerts need the Home Screen icon.
+  var OWNER_ALERTS = false;
+  function alertsOffer() { if (!ME || !(ME.commish || OWNER_ALERTS) || !API_URL || !phoneOS()) return "";
+    if (!isStandalone()) return "icon";
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return "";
+    return Notification.permission === "default" || (Notification.permission === "granted" && !pushIsOn()) ? "ask" : ""; }
+  function alertsCard() { var ios = phoneOS() === "ios", st = TR.stage, li = function (i, b, t) { return '<li><span>' + i + '</span><p><b>' + b + '</b>' + t + '</p></li>'; }, h, go, no = "";
+    if (st === "ask") { h = '<div class="tkick">One last thing</div><h2>🔔 Turn on alerts</h2><ul>' +
+        li("📣", "Know when it matters.", "Trade offers, DMs, @mentions and commish alerts, with a number on the icon.") +
+        li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
+      go = "Turn on alerts"; no = "Not now"; }
+    else if (st === "on") { h = '<h2>✅ Alerts are on</h2><ul>' + li("🧪", "A test alert just went to this phone.", "No banner? Swipe down from the top of the screen to see it.") +
+        (ios ? li("🌙", "Using a Focus?", "Personal, Work or Sleep can hide alerts. Add MAFFL HQ to its allowed apps in Settings → Focus, or alerts arrive quietly in Notification Center.") : '') + '</ul>'; go = "Done"; }
+    else if (st === "icon") { h = '<h2>🔔 Want alerts?</h2><ul>' + li("📲", "Alerts only work from the Home Screen icon.", ios ? "In Safari, tap Share, then Add to Home Screen, and open MAFFL HQ from there." : "In Chrome, tap ⋮, then Add to Home screen, and open MAFFL HQ from there.") + '</ul>'; go = "Got it"; }
+    else { h = '<h2>Alerts are off</h2><ul>' + li("🔕", TR.err ? "That didn't work." : "No problem.", TR.err ? " " + esc(TR.err) + ". Tell the commish if it keeps happening." : ios ? "You can turn them on any time in Settings → Notifications → MAFFL HQ." : "You can turn them on any time in Chrome's site settings for MAFFL HQ.") + '</ul>'; go = "Got it"; }
+    tourPaint("", '<div class="twel">' + h + '<div class="tbtn"><button id="tskip">' + no + '</button><small></small><button class="go" id="tnext">' + go + '</button></div></div>');
+  }
+  function alertsNext() {
+    if (TR.stage !== "ask") return tourEnd();
+    var set = function (st, err) { TR = { t: "alerts", stage: st, err: err || "" }; tourDraw(); };
+    var go = function () { pushOn(function (ok, err) { if (ok) alertsLocalTest(); set(ok ? "on" : "off", ok ? "" : err); }); };
+    if (Notification.permission === "granted") return go();
+    Notification.requestPermission().then(function (p) { if (p === "granted") go(); else set("off"); }).catch(function () { set("off"); });
+  }
+  function alertsLocalTest() { if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification("🔔 MAFFL HQ", { body: "You're all set. This is what an alert looks like.", tag: "welcome" }); }).catch(function () {}); }
   var TR = null;
   function tourKey(t) { return "maffl_lab_tour_" + t + "_" + norm(ME && ME.owner); }
   function tourClear() { ["welcome", "home", "league"].concat(Object.keys(TOUR)).forEach(function (t) { store(tourKey(t), ""); }); }
@@ -4713,6 +4772,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("tnext").onclick = tourNext; $("tskip").onclick = tourEnd; if ($("tx")) $("tx").onclick = tourEnd; }
   function tourDraw() {
     var o = $("tour"); if (!TR) { o.className = "tour"; o.innerHTML = ""; return; }
+    if (TR.t === "alerts") return alertsCard();
     if (TR.t === "welcome" && TR.i == null) return tourCard();
     if (TR.t === "welcome") { var s = TR.steps[TR.i]; if (!s) return tourEnd();
       if (s[0] && CUR_TAB !== s[0]) { tab(s[0]); o.className = "tour"; o.innerHTML = ""; var at = TR.i; setTimeout(function () { if (TR && TR.i === at) tourDraw(); }, 350); return; } // let the tab paint first
@@ -4725,9 +4785,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     tourSpot(e2, "", st[1], TR.i + 1, TR.steps.length);
   }
   function tourNext() { if (!TR) return;
+    if (TR.t === "alerts") return alertsNext();
     if (TR.t === "welcome" && TR.i == null) { TR.i = 0; return tourDraw(); }
     TR.i++; if (TR.i >= TR.steps.length) tourEnd(); else tourDraw(); }
-  function tourEnd() { var w = TR && TR.t === "welcome"; TR = null; tourDraw(); if (w && CUR_TAB !== "home") tab("home"); }
+  function tourEnd() { var w = TR && TR.t === "welcome", a = w ? alertsOffer() : ""; TR = null; tourDraw(); if (w && CUR_TAB !== "home") tab("home");
+    if (a) { TR = { t: "alerts", stage: a }; tourDraw(); } }
   window.addEventListener("resize", function () { if (TR) tourDraw(); });
   // 🏅 Credit awards from the daily run: EARNED during the season (just shown), PENDING once Week 17 is final (approve → ledger).
   function awardsPanel(d, part) { // part: "todo" = waiting to issue, "earned" = earned so far, none = both
