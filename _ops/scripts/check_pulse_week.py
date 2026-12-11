@@ -1,6 +1,7 @@
 # ============================================================
 # MAFFL Pulse week checker
-# VERSION: 0.1 (2026-10-06)
+# VERSION: 0.2 (2026-12-10): commish notes (_ops/pulse_notes/YYYY_WeekWW.md) MUST MENTION lines are ERRORs if missing
+#          0.1 (2026-10-06)
 #
 # Mechanical check of the Week W object in weekly.html, so a missing section can't slip
 # through on the robot's say-so (Week 4 2026: the PR summary listed Coach of the Week but
@@ -150,6 +151,16 @@ def main(w):
         errors.append(f"News reel has {n_items} items (needs 5–6).")
     if reel and not (2 <= len(reel) <= 4):
         errors.append(f"News reel has {len(reel)} sections (needs 2–4).")
+    # Commish notes (recipe §0 5b): every MUST MENTION line needs one of its | options in the headline, subhead or news reel.
+    notes_path = os.path.join(root, "_ops", "pulse_notes", f"{YEAR}_Week{w:02d}.md")
+    if os.path.exists(notes_path):
+        story = "\n".join(story_text(wk))
+        for line in open(notes_path, encoding="utf-8").read().splitlines():
+            mm = re.match(r"\s*MUST MENTION:\s*(.+)", line)
+            if mm:
+                opts = [o.strip() for o in mm.group(1).split("|") if o.strip()]
+                if opts and not any(o in story for o in opts):
+                    errors.append(f"Commish note: the headline, subhead or news reel must mention {' or '.join(repr(o) for o in opts)} ({os.path.relpath(notes_path, root)}).")
     blob = json.dumps(wk, ensure_ascii=False)
     for bad in ("NEEDS COMMISH", "CONFIRM", "TODO", "placeholder"):
         if bad in blob:

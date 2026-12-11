@@ -1,6 +1,6 @@
 # Robot recipe — draft the Weekly Pulse from the ESPN pull
 
-VERSION: 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
+VERSION: 0.7 (2026-12-10): §0 5b commish notes (`_ops/pulse_notes/`), covered in §4 and checked by check_pulse_week.py. 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
 
 You are Claude Code running unattended in GitHub Actions on the draft branch. The workflow's
 Windows job has **already** appended the week to the gold CSVs, run the CE-1 generator and
@@ -20,6 +20,9 @@ The week number is given in your prompt as **W**. Files below use two-digit week
 5. `_ops/inbox/MAFFL_2026_WeekWW_datalog.md`: what the data job did (ingest, generator, validate).
 5a. `_ops/inbox/MAFFL_2026_WeekWW_corrections.md` **if it exists**: stat corrections the data job
    already applied to gold.
+5b. `_ops/pulse_notes/2026_WeekWW.md` **if it exists**: the commissioner's notes for this week (stories he wants
+   featured, facts he supplies, watch-outs). Cover every note as it asks (§4). Its facts are safe to state; every number
+   still comes from the report or facts file. Each `MUST MENTION:` line is checked (§5). Read-only: never edit it.
 6. `_ops/inbox/MAFFL_2026_WeekWW_facts.md`: every number you need (see §3).
 7. The **previous week's object** in `weekly.html` (the first element after `const WEEKS = [`).
    It is your template for field names, order, formatting, owner spellings and comment style.
@@ -107,6 +110,9 @@ Exception: never copy a `scenarios` object (the one-off 🚨 mid-week clinch-sce
   from OUTPUT 2c. **Waiver claims carry ESPN's processing time: never present that as when a
   team picked someone up** (editorial §4 "Waiver times"). "Bench beat every starter" facts
   (OUTPUT 2d) are good Can You Believe This? material.
+- **Commish notes** (§0 5b): every note in this week's notes file gets the coverage it asks for (usually a news-reel
+  item, a Results note, or both), and counts toward the 5–6 items. Its `MUST MENTION:` text (any one `|` option per line)
+  goes in the headline, subhead or news reel. A note beats the Coverage targets above when they conflict; say so in the summary.
 - **📰 Headline options → `_ops/inbox/MAFFL_2026_WeekWW_headlines.json`** (commish 11/24: he picks on his desk after
   the Pulse publishes). Exactly this shape: `{"week": W, "options": [{"headline": "…", "subhead": "…"}, …]}` with **3
   options**. Option 1 is **exactly** the headline and subhead you put in the page. Options 2 and 3 lead with a
