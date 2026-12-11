@@ -541,11 +541,17 @@
   .ibar{justify-content:flex-end}
   .feed{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
   .fslot{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 14px 12px;display:flex;flex-direction:column}
-  /* Each card snaps into place, sized to its story and centered (commish 11/7); short cards keep a floor, long ones fill and scroll. */
+  /* Each card snaps into place, sized to its story and centered (commish 11/7); short cards keep a floor, long ones fill the screen.
+     One card = one screen (commish 12/11): nothing scrolls inside a reel card, since swiping up/down moves between cards; fitFeed() trims instead. */
   .fslot{justify-content:center}
   #hstack .fslot>.dcard{position:relative;inset:auto;flex:0 1 auto;min-height:min(62%,460px);max-height:100%;margin:0}
   #hstack .fslot>.dcard.done-card{flex:1 1 auto}
-  #hstack .fslot>.dcard .dbody{overflow-y:auto;overscroll-behavior-y:auto}
+  #hstack .fslot>.dcard .dbody{overflow:hidden}
+  .fitx{display:none!important}
+  .fitm{flex:none;display:block;width:100%;padding:9px 16px;background:none;border:0;border-top:1px solid var(--border);font:700 13px var(--display);color:var(--navy);text-align:center}.dcard.navyc .fitm{color:var(--gold);border-color:rgba(255,255,255,.15)}
+  .dcard.tight .dhead{padding:10px 16px 6px}.dcard.tight .dhead h3{font-size:20px}.dcard.tight .fc{padding:6px 4px 8px}.dcard.tight .fc h3{font-size:26px}
+  .dcard.tight .fc .fs{margin-top:8px;font-size:14px}.dcard.tight .btns{margin-top:10px}.dcard.tight .frow,.dcard.tight .otrow{padding:6px 0}
+  .dcard.tight .mstory{font-size:15px;margin-top:8px}.dcard.tight .frows{margin-top:8px}.dcard.tight .fchips{margin-top:8px}
   .idots i.s{background:#b8c3d6}
   .needc{margin-bottom:14px}.needc .dcard{position:relative;inset:auto}
   /* swipe ← done / → save (commish 11/8) */
@@ -1270,7 +1276,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
     $("ttl").textContent = TITLES[t]; $("views").scrollTop = 0;
     if (location.hash !== "#" + t) try { history.replaceState(null, "", "#" + t); } catch (e) {}
-    CUR_TAB = t; tap("tab", t); tourMaybe(t); setTimeout(uvCheck, 0);
+    CUR_TAB = t; tap("tab", t); tourMaybe(t); setTimeout(uvCheck, 0); if (t === "home") setTimeout(fitFeed, 0); // the reel may have been drawn while hidden
   }
   document.querySelectorAll("#tabs button").forEach(function (b) { b.onclick = function () { if (!b.dataset.tab) return; if (CH.open) closeChat(); if (b.dataset.tab === "league" && LEAGUE_SUB) { LEAGUE_SUB = ""; if (RENDER.league && $("v-league").innerHTML.trim()) renderLeague(); } tab(b.dataset.tab); }; });
   document.addEventListener("click", function (e) {
@@ -2030,9 +2036,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var wc = W === LATEST ? wireCard(me) : null; if (wc) { wc.scope = me.tier; all.push(wc); }
     var mc = mathCard(me); if (mc) all.push(mc);
     boardCards().forEach(function (c) { all.push(c); });
-    var dms = by("dm").concat(by("group"));
-    if (dms.length) all.push({ id: "msgs", icon: "💬", scope: "me", c: dms.length === 1 ? dms[0] : { eb: "💬 Chat", t: dms.length + " chats with new messages", body: '<div class="chlist">' + dms.map(function (d) { // one row per conversation (11/9)
-      return '<button class="chrow" data-chat-room="' + esc(d.room) + '">' + avatar(d.who || "", true) + '<span><b>' + esc(d.t) + '</b><small>' + esc(d.prev || "") + '</small></span>' + (d.n ? '<i>' + d.n + '</i>' : '') + '</button>'; }).join("") + '</div>' } });
+    // No "new in chat" cards (commish 12/11): the 💬 Chat tab's badge already says there's something to read, so a card
+    // that only points at a chat post is a duplicate. Trade offers that need you still lead the reel (above).
     // One quiz a week (REEL_SERIES v2.0): only about facts no other card shows (top score, the other tier's leader and
     // streaks are on Week awards / The other tier / the tier card, so they're out).
     var qs = []; ["blunder", "survivor", "benchbeat", "bid"].forEach(function (k) {
@@ -2139,8 +2144,38 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     swipeFeed(f);
     $("idots").onclick = function (ev) { var d = ev.target.closest("[data-go-k]"); if (d) f.scrollTo({ top: +d.dataset.goK * f.clientHeight, behavior: "smooth" }); };
     var again = $("dagain"), dc = $("dchat"); if (dc) dc.onclick = function () { openChat(); }; if (again) again.onclick = function () { f.scrollTo({ top: 0, behavior: "smooth" }); };
-    paint($("hstack"));
+    paint($("hstack")); fitFeed();
   }
+  // 📏 One card = one screen (commish 12/11): a reel card never scrolls inside itself, because swiping up and down moves
+  // between cards. Measured on the phone in hand, so a big screen shows more and a small one less: a card that's too tall
+  // first tightens its spacing, then drops notes and footers, then rows from the bottom of its longest list, and gets a
+  // "More ›" button that opens the whole card in a sheet. Re-runs on every redraw and when the screen size changes.
+  var FIT_EXTRA = ".tbfoot,.tbnote,.mxdone", FIT_ROW = ".tbbuy,.frow,.otrow,.alive>span,.chrow,.orow,.blt>li,.mxp,.tbdiv>div,.cwin,.row,.payclues>li";
+  function fitFeed() {
+    var f = $("hstack"); if (!f || !f.clientHeight) return;
+    f.querySelectorAll(".fslot>.dcard").forEach(function (card) {
+      var b = card.querySelector(".dbody"); if (!b || card.classList.contains("done-card")) return;
+      card.classList.remove("tight"); b.querySelectorAll(".fitx").forEach(function (e) { e.classList.remove("fitx"); });
+      var m = card.querySelector(".fitm"); if (m) m.remove();
+      var over = function () { return b.scrollHeight > b.clientHeight + 2; };
+      if (!over()) return;
+      card.classList.add("tight"); if (!over()) return;
+      b.insertAdjacentHTML("afterend", '<button class="fitm" data-fitk="' + card.parentNode.dataset.k + '">See the whole card ›</button>'); // under the body, so it's never cut off
+      for (var guard = 0; guard < 60 && over(); guard++) {
+        var ex = [].filter.call(b.querySelectorAll(FIT_EXTRA), function (e) { return !e.closest(".fitx"); });
+        if (ex.length) { ex[ex.length - 1].classList.add("fitx"); continue; }
+        var lists = {}, best = null;
+        [].forEach.call(b.querySelectorAll(FIT_ROW), function (e) { if (e.closest(".fitx") || e.closest(".btns")) return; var p = e.parentNode, id = p.__fid || (p.__fid = Math.random());
+          (lists[id] = lists[id] || { n: 0, last: null }).n++; lists[id].last = e; if (!best || lists[id].n > best.n) best = lists[id]; });
+        if (!best || best.n < 2) break; // nothing left to drop: the card is clipped at the bottom and More › shows the rest
+        best.last.classList.add("fitx");
+      }
+    });
+  }
+  window.addEventListener("resize", function () { clearTimeout(fitFeed.t); fitFeed.t = setTimeout(fitFeed, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitFeed(); });
+  document.addEventListener("click", function (e) { var el = e.target.closest("[data-fitk]"); if (!el) return; var x = INBOX[+el.dataset.fitk]; if (!x) return;
+    openSheet("card", '<div class="needc fitfull">' + cardHTML(x) + '</div>'); });
   function markSeen() { var x = INBOX[pos]; if (!x) { if (pos === INBOX.length && INBOX.length) nudge("inbox0", "You're caught up. How's the new app treating you?"); return; } var sn = seen(); if (!sn[x.id]) { sn[x.id] = 1; store(seenKey(), JSON.stringify(sn)); homeBadge(); drawDeck(true); } }
   function cardHTML(x) {
     var cl = clearable().length, nn = INBOX.length - cl;

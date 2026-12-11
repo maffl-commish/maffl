@@ -17,7 +17,7 @@ The backend runs at 5 AM and 5 PM. A drop goes out with the run that first sees 
 | THU 5 PM | ⏭️ Preview | Your next game + this week in history | 2 |
 | FRI 5 PM | 💡 Weekend | An insight, a milestone if one is close | 1–2 |
 | MON 5 PM | 🧮 Tonight's math | Only if your game is still alive for Monday night | 0–1 |
-| ANYTIME | ⚡ Instant | Trade offers, chats, polls, dues, key dates, commish alerts, perk news | as they happen |
+| ANYTIME | ⚡ Instant | Trade offers, polls, dues, key dates, commish alerts, perk news | as they happen |
 
 ### Order inside a drop
 
@@ -39,7 +39,8 @@ The backend runs at 5 AM and 5 PM. A drop goes out with the run that first sees 
 1. One fact, one card. A number appears on one card per drop (the top score lives on Week awards only).
 2. Quizzes ask about what no other card has shown yet.
 3. League and tier cards never say "you" in the headline; your angle is a highlighted row or chip.
-4. Every card fits one phone screen at 390 px. Longer = cut or move behind a tap.
+4. **Every card fits one phone screen, and nothing scrolls inside a card** (standing rule, commish 12/11: swiping up and down moves between cards, so an inner scroll fights it). Design for 390 × 844 with room to spare. Longer = cut or move behind a tap. Backstop in the app: `fitFeed()` measures each card on the phone in hand, tightens spacing, drops notes and then rows from the bottom of the longest list, and adds "See the whole card ›" (opens it in a sheet). A card that needs the backstop on a normal phone should be redesigned, not left to it.
+9. **No card that only points at chat** (commish 12/11). The 💬 Chat tab's badge already says there's something new; a "N new in League chat" card is a duplicate. Trade offers that need you are actions, not chat news, and stay.
 5. Published words don't change (drops). Numbers can't change either once a week is final.
 6. Each drop opens with your cards, then your tier, then the league, then play, then the Vault.
 8. Owners are named by @handle on every card (tappable → their profile); teams by team name (11/9).
@@ -67,7 +68,7 @@ Status after the 11/9 build: 🛠️ fixed 11/9 · ✅ kept as is.
 | 🛡️ Division / 📈 Promotion race | `div` | me | TUE 5 AM | Until next Tuesday | data | Built | 🛠️ Fixed 11/9 | Fixed 11/9: says what it means ('You're 1 game behind BJ in Division A'); this week's rival results under it. |
 | 💳 Credit races | `credits` | tier | TUE 5 AM | Until next Tuesday | data | Built | 🛠️ Fixed 11/9 | Fixed 11/9: headline is the races ('3 credit races'); 'You lead…' moved to the line under it. |
 | ⏭️ Up next | `next` | me | THU 5 PM | Until kickoff | data + robot line | Built | ✅ Keep | Great matchup hero. Now drops Thursday with the preview. |
-| 💬 Chats | `msgs` | me | Instant | Until read | data | Built | 🛠️ Fixed 11/9 | Fixed 11/9: several conversations = one compact list, one row each (who, last message, unread count). |
+| 💬 Chats | `msgs` | me | Instant | Until read | data | ❌ Dropped 12/11 | | Dropped 12/11 (commish): the Chat tab's badge covers it; a card that only says there's something in chat is a duplicate (rule 9). |
 | 💰 Waiver auction | `wire` | tier | When waivers run | 4 days | data (drop) | Built | ✅ Keep | Add the biggest overpay / steal as a story line once real bids flow. |
 
 ### League week
