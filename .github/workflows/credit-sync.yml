@@ -10,6 +10,9 @@
 #   3. build\validate.ps1 must pass (Gate 4: balances == sum of the log)
 #   4. LIVE: commit straight to main. TEST: dry run, nothing committed; the run summary shows what would change.
 #
+# REGEN (12/10): a hand-entered Credit_Log.csv row (CE-4, e.g. a credit spend from the Google Form) pushed to main
+# starts this too: skip step 1, run steps 2-3 and commit credits.html. The commish's cloud chat can't run build\ scripts.
+#
 # The app reads credits.html's registry, so balances everywhere in the app follow within a minute or two;
 # the next Weekly Pulse picks the new balances up from the Owners Sheet. Design: _ops/docs/APP_DESIGN.md §9.
 name: Credit sync
@@ -17,7 +20,7 @@ name: Credit sync
 on:
   push:
     branches: [main]
-    paths: ['_ops/inbox/credit_ledger.json', '_ops/inbox/credit_ledger_test.json']
+    paths: ['_ops/inbox/credit_ledger.json', '_ops/inbox/credit_ledger_test.json', 'data/Credit_Log.csv']
   workflow_dispatch:
     inputs:
       mode:
@@ -25,7 +28,7 @@ on:
         required: true
         default: test
         type: choice
-        options: [test, live]
+        options: [test, live, regen]
 
 permissions:
   contents: write
@@ -51,8 +54,9 @@ jobs:
           $mode = '${{ inputs.mode }}'
           if (-not $mode) {
             $changed = git diff --name-only ${{ github.event.before }} ${{ github.sha }} 2>$null
-            $mode = if ($changed -match 'credit_ledger\.json$') { 'live' } else { 'test' }
+            $mode = if ($changed -match 'credit_ledger\.json$') { 'live' } elseif ($changed -match 'credit_ledger_test\.json$') { 'test' } else { 'regen' }
           }
+          if ($mode -eq 'regen') { "mode=regen" >> $env:GITHUB_OUTPUT; exit 0 }
           $file = if ($mode -eq 'live') { '_ops/inbox/credit_ledger.json' } else { '_ops/inbox/credit_ledger_test.json' }
           if (-not (Test-Path $file)) { Write-Output "::notice::No $file yet; nothing to do."; "skip=1" >> $env:GITHUB_OUTPUT; exit 0 }
           "mode=$mode" >> $env:GITHUB_OUTPUT; "file=$file" >> $env:GITHUB_OUTPUT
@@ -62,8 +66,8 @@ jobs:
         shell: pwsh
         run: |
           $sum = @("## Credit sync · ${{ steps.mode.outputs.mode }}", '')
-          $out = python _ops/scripts/apply_credit_ledger.py "${{ steps.mode.outputs.file }}" 2>&1
-          $code = $LASTEXITCODE
+          if ('${{ steps.mode.outputs.mode }}' -eq 'regen') { $out = 'Hand-entered Credit_Log row: ledger step skipped, regenerating credits.html.'; $code = 10 }
+          else { $out = python _ops/scripts/apply_credit_ledger.py "${{ steps.mode.outputs.file }}" 2>&1; $code = $LASTEXITCODE }
           $sum += '```'; $sum += $out; $sum += '```'
           if ($code -eq 1) { $sum | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append; Write-Output "::error::apply_credit_ledger.py failed"; $out; exit 1 }
           if ($code -eq 0) { $sum += 'Gold already matches the ledger.'; $sum | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append; exit 0 }
@@ -84,7 +88,7 @@ jobs:
           "changed=1" >> $env:GITHUB_ENV
 
       - name: Commit (live only)
-        if: steps.mode.outputs.mode == 'live' && env.changed == '1'
+        if: (steps.mode.outputs.mode == 'live' || steps.mode.outputs.mode == 'regen') && env.changed == '1'
         shell: pwsh
         run: |
           git config user.name "maffl-credit-robot"
@@ -92,7 +96,8 @@ jobs:
           git add data/Credit_Log.csv data/MAFFL_Owners_Sheet_revised.csv credits.html
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Output "Nothing to commit."; exit 0 }
-          git commit -m "Credit sync: app-approved credit moves -> Credit_Log, balances, credits.html"
+          $msg = if ('${{ steps.mode.outputs.mode }}' -eq 'regen') { 'Credit sync: regenerate credits.html from Credit_Log' } else { 'Credit sync: app-approved credit moves -> Credit_Log, balances, credits.html' }
+          git commit -m $msg
           for ($i = 0; $i -lt 3; $i++) { git pull --rebase origin main; git push origin HEAD:main; if ($LASTEXITCODE -eq 0) { exit 0 }; Start-Sleep 10 }
           exit 1
 
