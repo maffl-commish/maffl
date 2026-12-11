@@ -82,6 +82,12 @@ out("feedback", P(Object.assign({ action: "feedback", mood: "up", note: "nice", 
   out("feedback rate empty", P(Object.assign({ action: "feedback", kind: "rate", stars: 0, note: " ", where: "Ideas & feedback" }, tb)));
   out("feedback rate desk", (P(Object.assign({ action: "chat", room: "desk" }, me)).messages || []).filter((l) => l.event === "rate").map((l) => l.text)); }
 out("taplog",P(Object.assign({ action: "taplog", taps: [["tab", "home", "Home"]], session: "s1" }, me)));
+{ const tb = { owner: "Dan Reilly", pin: pins["Dan Reilly"] }, now = Date.now(); // 👀 usage: any owner tracks; only the commish reads
+  out("track", P(Object.assign({ action: "track", ev: [{ k: "open", w: "app", t: now - 5000 }, { k: "view", s: "home", w: "📰 The wire", n: 42, t: now - 4000 }, { k: "tap", s: "home", w: "=HYPERLINK(\"x\")", t: now - 3000 }, { k: "bogus", w: "x" }, { k: "view", s: "team:roster", n: 99999, t: 5 }] }, tb)));
+  out("track signed out", P({ action: "track", owner: "Dan Reilly", pin: "nope", ev: [{ k: "open", w: "app" }] }).ok);
+  out("usage owner", P(Object.assign({ action: "usage" }, tb)).error);
+  const u = P(Object.assign({ action: "usage", days: 7 }, me));
+  out("usage commish", { ok: u.ok, days: u.days, rows: (u.rows || []).map((r) => r.slice(1)), people: (u.people || []).length, noPass: (u.people || []).filter((p) => !p.hasPass).map((p) => p.owner), commish: (u.people || []).filter((p) => p.commish).map((p) => p.owner) }); }
 out("resync", P(Object.assign({ action: "resync" }, me)));
 out("request", P({ action: "request", owner: "Tony Brooks", note: "pls" }));
 out("botpost badkey", P({ action: "botpost", key: "nope", title: "x" }));

@@ -860,6 +860,16 @@
   .dkh{display:flex;align-items:baseline;gap:8px;margin:18px 2px 0}.dkh h3{font:700 13px var(--display);text-transform:uppercase;letter-spacing:.14em;color:var(--navy);margin:0}.dkh small{font:600 12px var(--body);color:var(--muted)}
   .dkchips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}.dkchips::-webkit-scrollbar{display:none}
   .dkchips button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:7px 11px;font:700 12px var(--body);color:var(--ink2)}
+  .dkpills{margin:0 0 4px}.dkpills button{font-size:14px;padding:9px 14px}
+  .usgt b small{font:700 14px var(--body);color:var(--muted)}.usgt span small{font-weight:500}
+  .usgbars{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--border);margin-top:6px}
+  .usgb{flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer;min-width:0}.usgb i{display:block;width:100%;background:var(--navy);border-radius:3px 3px 0 0}.usgb.on i{background:var(--gold)}
+  .usgax{display:flex;justify-content:space-between;font:600 11px var(--body);color:var(--muted);margin-top:4px}
+  .usgr{padding:8px 0;border-top:1px solid var(--border);cursor:pointer}.usgr:first-of-type{border-top:0}
+  .usgl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.usgl b{min-width:0;overflow:hidden;text-overflow:ellipsis}.usgv{font:700 13px var(--body);color:var(--navy);flex:0 0 auto}.usgn{display:inline-block;width:20px;color:var(--muted)}
+  .usgm{height:5px;background:var(--border);border-radius:3px;margin:5px 0 3px}.usgm i{display:block;height:100%;background:var(--gold);border-radius:3px}
+  .usgkv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font:500 14px var(--body)}.usgkv b{flex:0 0 auto}
+  .usglog{padding:6px 0;border-bottom:1px solid var(--border);font:500 13px/1.35 var(--body)}.usglog .meta{display:block;font-size:11px}
   .dkchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}.dkchips i{font-style:normal;opacity:.6;margin-left:2px}
   .dklog{margin-top:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
   .dkday{font:700 11px var(--display);text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:10px 12px 4px;background:var(--page-bg)}
@@ -1260,7 +1270,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.tab === t); });
     $("ttl").textContent = TITLES[t]; $("views").scrollTop = 0;
     if (location.hash !== "#" + t) try { history.replaceState(null, "", "#" + t); } catch (e) {}
-    CUR_TAB = t; tap("tab", t); tourMaybe(t);
+    CUR_TAB = t; tap("tab", t); tourMaybe(t); setTimeout(uvCheck, 0);
   }
   document.querySelectorAll("#tabs button").forEach(function (b) { b.onclick = function () { if (!b.dataset.tab) return; if (CH.open) closeChat(); if (b.dataset.tab === "league" && LEAGUE_SUB) { LEAGUE_SUB = ""; if (RENDER.league && $("v-league").innerHTML.trim()) renderLeague(); } tab(b.dataset.tab); }; });
   document.addEventListener("click", function (e) {
@@ -3691,7 +3701,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   // ================= 📥 COMMISH DESK: its own screen (commish 11/6: a button like Feedback, command-center feel) =====
   // Status board → To do → credits / feedback / owners → robots → log (newest first, filters, tap a row for detail).
-  var DK = { open: false, log: null, filter: "all", openRow: null, loading: false };
+  var DK = { open: false, log: null, filter: "all", openRow: null, loading: false, view: "desk" };
   function deskKind(m) { if (m.kind === "trade" || m.kind === "offer") return "trades"; if (m.kind === "alert" || (m.kind === "robot" && m.event === "FAIL")) return "alerts"; if (m.kind === "robot") return "robots";
     if (m.kind === "feedback") return "feedback"; if (m.owner !== BOTN && m.kind === "text") return "notes"; return "owners"; }
   var DK_IC = { trades: "🤝", alerts: "⚠️", robots: "🤖", owners: "👥", feedback: "🧪", notes: "📝" };
@@ -4077,7 +4087,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function drawDesk() {
     if (!DK.open) return; var d = DESK, b = $("dkbody"), st = b.scrollTop;
-    if (!d) { b.innerHTML = ld("Opening the desk…"); return; }
+    if (DK.view === "usage") { b.innerHTML = deskPills() + usageHTML(); b.scrollTop = st; return; }
+    if (!d) { b.innerHTML = deskPills() + ld("Opening the desk…"); return; }
     var n = deskTodo();
     var todo = deskTodoHTML(d) + awardsPanel(d, "todo");
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
@@ -4092,6 +4103,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       espnSection() +
       '<div class="dkh"><h3>Go-live</h3><small>Launch tools</small></div>' + deskFeedbackHTML(d) + deskTourHTML() +
       deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML()) + acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML());
+    b.insertAdjacentHTML("afterbegin", deskPills());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
@@ -4147,9 +4159,146 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var early = window.__EARLY && window.__EARLY.log; if (early) window.__EARLY.log = null;
     return (early || api("chat", Object.assign(creds(), { room: "desk" }), true)).then(function (r) { if (r && r.ok) { DK.log = r.messages; drawDesk(); } }).catch(function () {});
   }
+  // ================= 👀 USAGE (commish 12/11: "my true gold data"; SPL HQ's Usage page, ported) =================
+  // Second pill on the desk (📥 Desk · 👀 Usage). One read of the raw rows (backend "usage", commish only, last 90 days),
+  // then every filter and count runs on this phone: range (Today / 7 / 30 / 90 calendar days, ET), one owner or everyone,
+  // one screen (tap a Top screens row), and you (the commish) left out unless "Include me". Visits = app opens (a new
+  // visit after 30+ min away); time = seconds on screens; taps = buttons and links.
+  var USG = { d: null, at: 0, busy: 0, sel: -1, err: "" };
+  function usf() { var f = {}; try { f = JSON.parse(store("maffl_lab_usf") || "{}"); } catch (e) {} return { days: f.days || 7, who: f.who || "", me: !!f.me, scr: f.scr || "" }; }
+  function usfSet(k, v) { var f = usf(); f[k] = f[k] === v && k !== "days" ? (k === "me" ? false : "") : v; store("maffl_lab_usf", JSON.stringify(f)); USG.sel = -1; drawDesk(); if (k !== "scr") $("dkbody").scrollTop = 0; }
+  var USG_ET = {}, USG_FMT = null;
+  function usgEt(t) { // [day "2026-12-11", hour 0–23] in Eastern time, memoized per clock hour (thousands of rows)
+    var h = Math.floor(t / 36e5); if (USG_ET[h]) return USG_ET[h];
+    if (!USG_FMT) USG_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+    var p = {}; USG_FMT.formatToParts(new Date(h * 36e5)).forEach(function (x) { p[x.type] = x.value; });
+    return (USG_ET[h] = [p.year + "-" + p.month + "-" + p.day, Number(p.hour) % 24]);
+  }
+  var USG_SHEET = { player: "Player card", builder: "Trade builder", perk: "Perk", settings: "Settings", owner: "Owner card", rules: "Rules", rule: "A rule", prizes: "Prizes", rivalry: "Rivalry" };
+  var USG_TAB = { home: "Home", match: "Match", team: "Team", league: "League", more: "You", chat: "Chat", desk: "Desk" };
+  function usgScr(s) { var p = String(s || "?").split(":"), cap = function (x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : ""; };
+    if (p[0] === "sheet") return USG_SHEET[p[1]] || cap(p[1]);
+    if (p[0] === "chat") return "Chat · " + ({ inbox: "Inbox", dm: "DMs", league: "League chat", tier: "Tier chat", desk: "Desk room" }[p[1]] || cap(p[1]));
+    return (USG_TAB[p[0]] || cap(p[0])) + (p[1] ? " · " + (p[1] === "usage" ? "Usage" : cap(p[1])) : ""); }
+  function usgDur(sec) { sec = Number(sec) || 0; return sec < 60 ? sec + "s" : sec < 3600 ? Math.round(sec / 60) + "m" : (Math.round(sec / 360) / 10) + "h"; }
+  function usgLoad() {
+    if (USG.busy || (USG.d && Date.now() - USG.at < 60000)) return; USG.busy = 1;
+    api("usage", Object.assign(creds(), { days: 90 }), true).then(function (d) { if (!d || !d.ok) throw new Error((d && d.error) || "No answer");
+      d.rows.forEach(function (r) { var e = usgEt(r[0]); r[6] = e[0]; r[7] = e[1]; }); USG.d = d; USG.at = Date.now(); USG.err = ""; })
+      .catch(function (e) { USG.err = String((e && e.message) || e).slice(0, 120); }).then(function () { USG.busy = 0; if (DK.open && DK.view === "usage") drawDesk(); });
+  }
+  function deskPills() { return '<div class="dkchips dkpills"><button data-dkview="desk"' + (DK.view !== "usage" ? ' class="on"' : '') + '>📥 Desk</button><button data-dkview="usage"' + (DK.view === "usage" ? ' class="on"' : '') + '>👀 Usage</button></div>'; }
+  function usageHTML() {
+    var d = USG.d; if (!d) return USG.err ? '<div class="dsk"><p class="meta" style="color:var(--loss)">' + esc(USG.err) + '</p></div>' : ld("Loading usage…");
+    var f = usf(), P = {}, now = Date.now(); d.people.forEach(function (p) { P[p.owner] = p; });
+    var nm = function (id) { return shortOf(id) || id; }, agoT = function (t) { var a = ago(t); return a === "now" ? "just now" : /\d[mhd]$/.test(a) ? a + " ago" : a; }, isMe = function (id) { return !!(P[id] && P[id].commish); };
+    // Calendar days in ET (SPL's "7 days" counted back 168 hours, so its chart and tiles could disagree): bins = the days shown.
+    var today = usgEt(now)[0], bins = [], i;
+    if (f.days === 1) for (i = 0; i < 24; i++) bins.push({ k: i, sec: 0, v: 0, who: {} });
+    else for (i = f.days - 1; i >= 0; i--) { var dk = usgEt(now - i * 864e5)[0]; if (!bins.length || bins[bins.length - 1].k !== dk) bins.push({ k: dk, sec: 0, v: 0, who: {} }); }
+    var inDay = {}; if (f.days > 1) bins.forEach(function (b) { inDay[b.k] = 1; });
+    var inWin = d.rows.filter(function (r) { return f.days === 1 ? r[6] === today : inDay[r[6]]; });
+    var base = inWin.filter(function (r) { return f.me || !isMe(r[1]) || f.who === r[1]; });
+    var rows = base.filter(function (r) { return (!f.who || r[1] === f.who) && (!f.scr || (r[2] !== "o" && r[4] === f.scr)); });
+    var chip = function (on, label, js) { return '<button' + (on ? ' class="on"' : '') + ' data-usf="' + esc(js) + '">' + label + '</button>'; };
+    var whoIds = {}; inWin.forEach(function (r) { if (f.me || !isMe(r[1])) whoIds[r[1]] = 1; });
+    var h = '<div class="dkchips">' + [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"]].map(function (x) { return chip(f.days === x[0], x[1], "days|" + x[0]); }).join("") + chip(f.me, "🛠️ Include me", "me|1") + '</div>' +
+      '<div class="dkchips">' + chip(!f.who, "👥 Everyone", "who|" + f.who) + Object.keys(whoIds).sort(function (a, b) { return nm(a) < nm(b) ? -1 : 1; }).map(function (id) { return chip(f.who === id, esc(nm(id)), "who|" + id); }).join("") + '</div>' +
+      (f.scr ? '<div class="dkchips">' + chip(true, "📄 " + esc(usgScr(f.scr)) + " ✕", "scr|" + f.scr) + '</div>' : '');
+    // ---- at a glance
+    var opens = rows.filter(function (r) { return r[2] === "o"; }), views = rows.filter(function (r) { return r[2] === "v"; }), taps = rows.filter(function (r) { return r[2] === "t"; });
+    var sec = views.reduce(function (a, r) { return a + r[5]; }, 0), act = {}; rows.forEach(function (r) { act[r[1]] = 1; });
+    var nOwners = d.people.filter(function (p) { return f.me || !p.commish; }).length, nAct = Object.keys(act).length;
+    var visits = f.scr ? views.length : opens.length, ops = base.filter(function (r) { return r[2] === "o" && (!f.who || r[1] === f.who); }), appN = ops.filter(function (r) { return r[3] === "app"; }).length;
+    var tile = function (v, l, sub) { return '<div class="dknt usgt"><b>' + v + '</b><span>' + l + (sub ? '<br><small>' + sub + '</small>' : '') + '</span></div>'; };
+    var rangeTxt = f.days === 1 ? "today" : "last " + f.days + " days";
+    h += '<div class="dkh"><h3>At a glance</h3><small>' + rangeTxt + (f.who ? ' · ' + esc(nm(f.who)) : '') + (f.scr ? ' · ' + esc(usgScr(f.scr)) : '') + '</small></div><div class="dkn" style="margin-top:8px">' +
+      tile(f.who ? (nAct ? "✓" : "–") : nAct + '<small>/' + nOwners + '</small>', f.who ? "active" : "owners active") + tile(visits, f.scr ? "screen views" : "visits") + tile(usgDur(sec), "time in app") +
+      tile(taps.length, "taps") + tile(visits && !f.scr ? usgDur(Math.round(sec / visits)) : views.length ? usgDur(Math.round(sec / views.length)) : "–", f.scr ? "avg view" : "avg visit") +
+      tile(ops.length ? Math.round(appN * 100 / ops.length) + "%" : "–", "Home Screen app", ops.length ? appN + " of " + ops.length + " opens" : "") + '</div>';
+    // ---- time in app over the range (by hour for Today); tap a bar for its numbers
+    var bi = {}; bins.forEach(function (b, j) { bi[b.k] = j; });
+    rows.forEach(function (r) { var b = bins[bi[f.days === 1 ? r[7] : r[6]]]; if (!b) return; if (r[2] === "v") b.sec += r[5]; if (r[2] === (f.scr ? "v" : "o")) b.v++; b.who[r[1]] = 1; });
+    var mx = Math.max.apply(null, bins.map(function (b) { return b.sec; }).concat([60])), any = bins.some(function (b) { return b.sec || b.v; });
+    var binLab = function (b) { if (f.days === 1) { var hh = b.k % 12 || 12; return hh + (b.k < 12 ? " AM" : " PM"); } var p = b.k.split("-"); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }); };
+    USG.bins = bins.map(function (b) { var w = Object.keys(b.who).length; return binLab(b) + ": " + b.v + (f.scr ? " view" : " visit") + (b.v === 1 ? "" : "s") + " · " + usgDur(b.sec) + (f.who ? "" : " · " + w + " owner" + (w === 1 ? "" : "s")); });
+    var sel = USG.sel >= 0 && USG.sel < bins.length ? USG.sel : -1, lastIdx = -1; bins.forEach(function (b, j) { if (b.sec || b.v) lastIdx = j; });
+    h += '<div class="dsk"><div class="dsec" style="margin-top:2px">' + (f.days === 1 ? "Time in app by hour (ET)" : "Time in app by day") + '</div><div class="usgbars" id="usgDay">' + bins.map(function (b, j) {
+        return '<div class="usgb' + (j === sel ? " on" : "") + '" data-usgsel="' + j + '"><i style="height:' + (b.sec ? Math.max(3, b.sec * 100 / mx) : 0) + '%"></i></div>'; }).join("") + '</div>' +
+      '<div class="usgax"><span>' + esc(binLab(bins[0])) + '</span><span>peak ' + usgDur(any ? mx : 0) + '</span><span>' + esc(binLab(bins[bins.length - 1])) + '</span></div>' +
+      '<p class="meta" id="usgSelT" style="margin:6px 0 2px">' + esc(sel >= 0 ? USG.bins[sel] : lastIdx >= 0 ? "Tap a bar · latest: " + USG.bins[lastIdx] : "Nothing in this range yet.") + '</p></div>';
+    // ---- when they come in (hour of day, ET), over more than one day
+    if (f.days > 1) {
+      var hr = []; for (i = 0; i < 24; i++) hr.push(0); (f.scr ? views : opens).forEach(function (r) { hr[r[7]]++; });
+      var hm = Math.max.apply(null, hr.concat([1])), pk = hr.indexOf(Math.max.apply(null, hr));
+      h += '<div class="dsk"><div class="dsec" style="margin-top:2px">When they come in · hour of day (ET)</div><div class="usgbars" style="height:56px">' + hr.map(function (n, j) {
+          return '<div class="usgb" data-usghr="' + esc((j % 12 || 12) + (j < 12 ? "a" : "p") + ": " + n + (f.scr ? " view" : " visit") + (n === 1 ? "" : "s")) + '"><i style="height:' + (n ? Math.max(4, n * 100 / hm) : 0) + '%"></i></div>'; }).join("") + '</div>' +
+        '<div class="usgax"><span>12a</span><span>6a</span><span>noon</span><span>6p</span><span>11p</span></div><p class="meta" id="usgHrT" style="margin:6px 0 2px">' + (hr[pk] ? 'Busiest: ' + ((pk % 12) || 12) + (pk < 12 ? " AM" : " PM") + ' (' + hr[pk] + ')' : 'No visits in this range.') + '</p></div>';
+    }
+    // ---- top users (everyone) or this owner's profile
+    var by = {}; rows.forEach(function (r) { var u = by[r[1]] = by[r[1]] || { id: r[1], o: 0, sec: 0, t: 0, v: 0, days: {}, last: 0 }; if (r[2] === "o") u.o++; if (r[2] === "v") { u.sec += r[5]; u.v++; } if (r[2] === "t") u.t++; u.days[r[6]] = 1; if (r[0] > u.last) u.last = r[0]; });
+    var ul = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.sec - a.sec || b.o - a.o; }), umx = Math.max.apply(null, ul.map(function (u) { return u.sec; }).concat([1]));
+    var meter = function (v, m) { return '<div class="usgm"><i style="width:' + (v ? Math.max(3, v * 100 / m) : 0) + '%"></i></div>'; };
+    var nd = function (o) { var n = Object.keys(o).length; return n + ' day' + (n === 1 ? '' : 's'); };
+    if (!f.who) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">👑 Top users · tap one to filter</div>' + (ul.length ? ul.map(function (u, j) {
+        return '<div class="usgr" data-usf="who|' + esc(u.id) + '"><div class="usgl"><span><b class="usgn">' + (j + 1) + '</b><b>' + esc(nm(u.id)) + '</b> <small class="meta">' + esc(teamOf(u.id).team || "") + (isMe(u.id) ? ' (you)' : '') + '</small></span><span class="usgv">' + usgDur(u.sec) + '</span></div>' + meter(u.sec, umx) +
+          '<small class="meta">' + (f.scr ? u.v + ' views' : u.o + ' visit' + (u.o === 1 ? '' : 's')) + ' · ' + u.t + ' taps · ' + nd(u.days) + ' · last ' + esc(agoT(u.last)) + '</small></div>'; }).join("") : '<p class="meta">Nobody in this range.</p>') + '</div>';
+    else {
+      var mine = d.rows.filter(function (r) { return r[1] === f.who; }), vis = mine.filter(function (r) { return r[2] === "o"; }), apps = vis.filter(function (r) { return r[3] === "app"; }).length, u = by[f.who];
+      var str = 0; for (var z = 0; z < 90; z++) { var dd = usgEt(now - z * 864e5)[0]; if (mine.some(function (r) { return r[6] === dd; })) str++; else if (z) break; }
+      var kv = function (k, v, last) { return '<div class="usgkv"' + (last ? ' style="border:0"' : '') + '><span>' + k + '</span><b>' + v + '</b></div>'; };
+      h += '<div class="dsk"><div class="dsec" style="margin-top:2px">👤 ' + esc(nm(f.who)) + ' · ' + esc(teamOf(f.who).team || "") + '</div>' +
+        kv("Last seen", mine.length ? esc(agoT(mine[mine.length - 1][0])) : "never") + kv("First seen (90 days)", mine.length ? new Date(mine[0][0]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "–") +
+        kv("Days in a row", str) + kv("Opens it from", vis.length ? (apps ? "Home Screen app" + (apps < vis.length ? " + browser" : "") : "browser only") : "–") + kv("Days active · " + rangeTxt, u ? Object.keys(u.days).length : 0, 1) + '</div>';
+    }
+    // ---- 🏠 reel cards they stop on (Home only: which card was showing, and for how long)
+    if (!f.scr || f.scr === "home") {
+      var cd = {}; views.forEach(function (r) { if (r[4] !== "home" || !r[3]) return; var c = cd[r[3]] = cd[r[3]] || { w: r[3], v: 0, sec: 0, who: {} }; c.v++; c.sec += r[5]; c.who[r[1]] = 1; });
+      var cl = Object.keys(cd).map(function (k) { return cd[k]; }).sort(function (a, b) { return b.sec - a.sec || b.v - a.v; }).slice(0, 12), cmx = Math.max.apply(null, cl.map(function (c) { return c.sec; }).concat([1]));
+      if (cl.length) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">🏠 Reel cards they stop on</div>' + cl.map(function (c) {
+          return '<div class="usgr" style="cursor:default"><div class="usgl"><b>' + esc(c.w) + '</b><span class="usgv">' + usgDur(c.sec) + '</span></div>' + meter(c.sec, cmx) +
+            '<small class="meta">' + c.v + ' stop' + (c.v === 1 ? '' : 's') + ' · avg ' + usgDur(Math.round(c.sec / c.v)) + (f.who ? '' : ' · ' + Object.keys(c.who).length + ' owner' + (Object.keys(c.who).length === 1 ? '' : 's')) + '</small></div>'; }).join("") + '</div>';
+    }
+    // ---- top screens
+    var pg = {}; views.forEach(function (r) { var p = pg[r[4]] = pg[r[4]] || { s: r[4], v: 0, sec: 0, who: {} }; p.v++; p.sec += r[5]; p.who[r[1]] = 1; });
+    var pl = Object.keys(pg).map(function (k) { return pg[k]; }).sort(function (a, b) { return b.sec - a.sec || b.v - a.v; }).slice(0, 15), pmx = Math.max.apply(null, pl.map(function (p) { return p.sec; }).concat([1]));
+    if (!f.scr) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">📄 Top screens · by time · tap one to filter</div>' + (pl.length ? pl.map(function (p) {
+        return '<div class="usgr" data-usf="scr|' + esc(p.s) + '"><div class="usgl"><b>' + esc(usgScr(p.s)) + '</b><span class="usgv">' + usgDur(p.sec) + '</span></div>' + meter(p.sec, pmx) +
+          '<small class="meta">' + p.v + ' view' + (p.v === 1 ? '' : 's') + ' · avg ' + usgDur(Math.round(p.sec / p.v)) + (f.who ? '' : ' · ' + Object.keys(p.who).length + ' owner' + (Object.keys(p.who).length === 1 ? '' : 's')) + '</small></div>'; }).join("") : '<p class="meta">No screen views in this range.</p>') + '</div>';
+    // ---- most tapped
+    var tp = {}; taps.forEach(function (r) { var k = r[4] + "\u0001" + r[3], t = tp[k] = tp[k] || { w: r[3], s: r[4], n: 0, who: {} }; t.n++; t.who[r[1]] = 1; });
+    var tl = Object.keys(tp).map(function (k) { return tp[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 15);
+    h += '<div class="dsk"><div class="dsec" style="margin-top:2px">👆 Most tapped</div>' + (tl.length ? tl.map(function (t) {
+        return '<div class="usgkv"><span>' + esc(t.w) + (f.scr ? '' : ' <small class="meta">on ' + esc(usgScr(t.s)) + '</small>') + '</span><b>' + t.n + '×' + (f.who ? '' : ' <small class="meta">' + Object.keys(t.who).length + '👤</small>') + '</b></div>'; }).join("") : '<p class="meta">No taps in this range.</p>') + '</div>';
+    // ---- missing (everyone): never opened it signed in (90 days), or not in this range
+    if (!f.who && !f.scr) {
+      var ever = {}; d.rows.forEach(function (r) { ever[r[1]] = 1; });
+      var never = d.people.filter(function (p) { return !ever[p.owner] && (f.me || !p.commish); }), quiet = d.people.filter(function (p) { return ever[p.owner] && !act[p.owner] && (f.me || !p.commish); });
+      var withPass = never.filter(function (p) { return p.hasPass; }), noPass = never.filter(function (p) { return !p.hasPass; }), names = function (l) { return l.map(function (p) { return esc(nm(p.owner)); }).join(", "); };
+      if (never.length || quiet.length) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">😴 Missing</div>' +
+        (withPass.length ? '<p class="meta" style="margin:4px 0"><b>Have a passphrase, never opened it (' + withPass.length + '):</b> ' + names(withPass) + '</p>' : '') +
+        (quiet.length ? '<p class="meta" style="margin:4px 0"><b>Not in ' + rangeTxt + ' (' + quiet.length + '):</b> ' + names(quiet) + '</p>' : '') +
+        (noPass.length ? '<p class="meta" style="margin:4px 0"><b>No passphrase yet (' + noPass.length + '):</b> ' + names(noPass) + '</p>' : '') + '</div>';
+    }
+    // ---- the log: latest 60 things in the filter
+    var when = function (t) { return new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }); };
+    h += '<div class="dsk"><div class="dsec" style="margin-top:2px">🕒 Latest</div>' + (rows.length ? rows.slice(-60).reverse().map(function (r) {
+        var what = r[2] === "o" ? '🚪 Opened MAFFL HQ' + (r[3] === "browser" ? ' <small class="meta">(browser)</small>' : '') : r[2] === "v" ? '👁 ' + esc(usgScr(r[4])) + (r[3] ? ' · ' + esc(r[3]) : '') + (r[5] ? ' <small class="meta">' + usgDur(r[5]) + '</small>' : '') : '👆 ' + esc(r[3]) + ' <small class="meta">on ' + esc(usgScr(r[4])) + '</small>';
+        return '<div class="usglog"><span class="meta">' + esc(when(r[0])) + '</span>' + (f.who ? '' : '<b>' + esc(nm(r[1])) + '</b> ') + what + '</div>'; }).join("") : '<p class="meta">Nothing yet.</p>') + '</div>' +
+      '<p class="meta" style="margin:10px 2px 4px">Signed-in owners only, first-party (no outside trackers). Never typed text or chat messages. Only you see this page. Kept 120 days; this page reads the last 90' + (d.capped ? ' (newest 25,000 rows)' : '') + '. Updated ' + esc(new Date(USG.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })) + '.</p>';
+    return h;
+  }
+  document.addEventListener("click", function (e) { var el;
+    if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-dkview]"))) { DK.view = el.dataset.dkview; $("dkbody").scrollTop = 0; if (DK.view === "usage") usgLoad(); drawDesk(); return; }
+    if ((el = e.target.closest("[data-usf]"))) { var kv = el.dataset.usf.split("|"), k = kv[0], v = kv.slice(1).join("|"); usfSet(k, k === "days" ? Number(v) : k === "me" ? true : v); return; }
+    if ((el = e.target.closest("[data-usgsel]"))) { var j = Number(el.dataset.usgsel); USG.sel = USG.sel === j ? -1 : j;
+      document.querySelectorAll("#usgDay .usgb").forEach(function (b, x) { b.classList.toggle("on", x === USG.sel); }); var t = $("usgSelT"); if (t) t.textContent = USG.sel >= 0 ? USG.bins[j] : "Tap a bar"; return; }
+    if ((el = e.target.closest("[data-usghr]"))) { var t2 = $("usgHrT"); if (t2) t2.textContent = el.dataset.usghr; }
+  });
   function deskRefresh() { if (!DK.open) return; DESK = null; loadDesk().then(drawDesk); loadDeskLog(); }
   function openDesk() {
-    if (!ME || !ME.commish) return; DK.open = true; DK.secs = {}; DK.days = 2; $("desk").classList.add("on"); document.body.style.overflow = "hidden"; tap("sheet", "desk");
+    if (!ME || !ME.commish) return; DK.open = true; DK.secs = {}; DK.days = 2; DK.view = "desk"; $("desk").classList.add("on"); document.body.style.overflow = "hidden"; tap("sheet", "desk");
     $("dkupd").textContent = ""; drawDesk(); loadDesk().then(function () { drawDesk(); $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
   }
   function closeDesk() { DK.open = false; $("desk").classList.remove("on"); document.body.style.overflow = ""; deskBadge(); }
@@ -4607,13 +4756,67 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // ---------- 🐞 app error reports (review F3): every phone sends its app errors to the desk. The 🧪 beta kit
   // (beta crew, tap log) was removed 12/11 (commish); feedback is now for every owner (below).
   var TAPS = [], TAP_SID = Math.random().toString(36).slice(2, 10);
-  function tap(type, what) { if (type === "error" && ME && API_URL) { TAPS.push([Date.now(), type, String(what || "").slice(0, 80), CUR_TAB]); clearTimeout(tap.t); tap.t = setTimeout(flushTaps, 5000); } }
+  function tap(type, what) { if (type === "reel" && String(what).split(":").length === 2) uvPush({ k: "tap", w: /^pin/.test(what) ? "👉 Swiped a card: Save" : "👈 Swiped a card: Done", s: "home" });
+    if (type === "error" && ME && API_URL) { TAPS.push([Date.now(), type, String(what || "").slice(0, 80), CUR_TAB]); clearTimeout(tap.t); tap.t = setTimeout(flushTaps, 5000); } }
   function flushTaps(beacon) {
     if (!TAPS.length || !API_URL || !ME) return; var ev = TAPS.splice(0, 300);
     var body = JSON.stringify(Object.assign({ action: "taplog", session: TAP_SID, events: ev }, creds()));
     try { fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: body, keepalive: !!beacon }).catch(function () {}); } catch (e) {}
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) flushTaps(true); });
+  // ---------- 👀 Usage (commish 12/11: "my true gold data"; same idea as SPL HQ's Usage page). First-party only: a
+  // signed-in phone queues its opens (Home Screen icon or browser), each stay on a screen (with seconds, and which reel
+  // card on Home) and each button / link tap, and posts them to our own backend ("track") every minute and when the app
+  // goes to the background. Never typed text, never a chat message (inside chat only a button's name), nothing for a
+  // signed-out visitor. Only the commish reads it: desk → 👀 Usage. Screen changes are noticed after each tap, on tab
+  // changes and by a 2-second check, so nothing on the render path changes.
+  var UV = { k: "", s: "", c: "", at: 0, opened: 0, away: 0 };
+  function uvOn() { return !!(ME && API_URL && store("maffl_lab_pin")); }
+  function uvQ() { try { return JSON.parse(store("maffl_lab_uq") || "[]"); } catch (e) { return []; } }
+  function uvPush(e) {
+    if (!uvOn()) return; var q = uvQ(), now = Date.now();
+    if (!UV.opened) { UV.opened = 1; q.push({ k: "open", w: isStandalone() ? "app" : "browser", t: now }); setTimeout(uvFlush, 4000); }
+    if (e) { e.t = e.t || now; q.push(e); }
+    store("maffl_lab_uq", JSON.stringify(q.slice(-300)));
+  }
+  function uvCard() { var x = INBOX[pos]; if (!x) return ""; var eb = x.c && x.c.eb ? String(x.c.eb).replace(/<[^>]*>/g, "").split(" · ")[0] : String(x.id || "").split(/[-:_|]/)[0]; return eb.trim().slice(0, 40); }
+  function uvWhere() {
+    if (DK.open) return [DK.view === "usage" ? "desk:usage" : "desk", ""];
+    if (CH.open) return ["chat:" + (!CH.room ? "inbox" : CH.room === "desk" ? "desk" : /^dm:/.test(CH.room) ? "dm" : CH.room === "league" ? "league" : "tier"), ""];
+    if (stackS.length && $("psheet").classList.contains("on")) return ["sheet:" + stackS[stackS.length - 1][0], ""];
+    var t = CUR_TAB; return [t === "team" ? "team:" + TEAM_SUB : t === "league" && LEAGUE_SUB ? "league:" + LEAGUE_SUB : t, t === "home" ? uvCard() : ""];
+  }
+  function uvEnd() { if (UV.s && UV.at) { var n = Math.round((Date.now() - UV.at) / 1000); if (n >= (UV.s === "home" ? 2 : 1)) uvPush({ k: "view", s: UV.s, w: UV.c, n: Math.min(n, 3600), t: UV.at }); } UV.at = 0; }
+  function uvCheck() {
+    if (!uvOn() || document.hidden) return; if (!UV.opened) uvPush();
+    var w; try { w = uvWhere(); } catch (e) { return; } var k = w[0] + "|" + w[1];
+    if (k === UV.k && UV.at) return; uvEnd(); UV.k = k; UV.s = w[0]; UV.c = w[1]; UV.at = Date.now();
+  }
+  function uvFlush(leaving) {
+    var q = uvQ(); if (!q.length || !uvOn() || !navigator.onLine || uvFlush.busy) return;
+    var batch = q.slice(0, 60), drop = function () { store("maffl_lab_uq", JSON.stringify(uvQ().slice(batch.length))); };
+    var req = fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, keepalive: !!leaving, body: JSON.stringify(Object.assign({ action: "track", ev: batch }, creds())) });
+    if (leaving) { drop(); req.catch(function () {}); return; } // the page may be gone before the answer
+    uvFlush.busy = true; req.then(function (r) { return r.json(); }).then(function (r) { if (r && r.ok) drop(); }).catch(function () {}).then(function () { uvFlush.busy = false; });
+  }
+  document.addEventListener("click", function (e) {
+    if (!uvOn()) return;
+    var el = e.target && e.target.closest && e.target.closest("button,a,summary,[role=button],[data-go]");
+    if (el && el.id !== "dkref") {
+      var inChat = !!el.closest("#chat"), w = el.getAttribute("aria-label") || el.getAttribute("title") || "";
+      if (!w) w = inChat ? (el.dataset.chatRoom ? "Open a chat" : "Chat button") : el.textContent; // chat: never message text
+      w = String(w).replace(/\s+/g, " ").trim().slice(0, 40);
+      if (w) uvPush({ k: "tap", w: w, s: UV.s || uvWhere()[0] });
+    }
+    setTimeout(uvCheck, 150);
+  }, true);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { uvEnd(); UV.k = ""; UV.away = Date.now(); uvFlush(true); return; }
+    if (UV.away && Date.now() - UV.away >= 18e5) UV.opened = 0; // back after 30+ min = a new visit
+    uvCheck();
+  });
+  window.addEventListener("pagehide", function () { uvEnd(); uvFlush(true); });
+  setInterval(uvCheck, 2000); setInterval(function () { if (!document.hidden) uvFlush(); }, 60000);
   // ---------- 💡 Feedback for every owner (commish 12/11: "feedback buttons and quick prompts to all users ... don't want to
   // overwhelm them"). A small gold 💡 button on every screen (12/11: not 💬, which is the Chat tab) (it grabs where you are), and now and then a one-tap 👍/👎 question
   // after a key moment: sent a trade offer, answered one, asked for a perk, sent a chat message, cleared the inbox.
@@ -4682,7 +4885,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       busy(1); api("feedback", Object.assign(creds(), { kind: "rate", stars: stars, note: note, where: "Ideas & feedback", ctx: screenCtx().ctx }), true).then(function (r) { busy(0); if (!r.ok) { toast(r.error || "Didn't send"); return; } $("cwrap").classList.remove("on"); toast("Sent to the commish. Thanks! 🙌"); })
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); };
   }
-  $("dkclose").onclick = closeDesk; $("dkref").onclick = function () { deskRefresh(); toast("Refreshing the desk…"); };
+  $("dkclose").onclick = closeDesk; $("dkref").onclick = function () { if (DK.view === "usage") { USG.at = 0; usgLoad(); drawDesk(); toast("Refreshing usage…"); return; } deskRefresh(); toast("Refreshing the desk…"); };
   // ---------- 👋 Welcome tour (commish 11/8 overhaul). First open: a welcome card over the app ("the new and improved
   // MAFFL HQ": it's yours now, ESPN is virtually live, everything but lineups happens here), then one stop per tab: the app
   // switches to that tab and rings its button, with the Team / Match tips and You (settings) folded in (11/11: one tour, not

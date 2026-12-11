@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "0.99";
+var VERSION = "1.00";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -146,6 +146,8 @@ function route_(b) {
       case "deskact":  return (withAuth_(b, function (o) { return o.commish ? deskAct_(o, b) : { ok: false, error: "Commish only" }; }));
       case "feedback": return (withAuth_(b, function (o) { return feedback_(o, b); }));
       case "taplog":   return (withAuth_(b, function (o) { return tapLog_(o, b); }));
+      case "track":    return (withAuth_(b, function (o) { return track_(o, b); })); // 👀 what owners open + tap (mod_social)
+      case "usage":    return (withAuth_(b, function (o) { return usage_(o, b); })); // 👀 desk Usage page (commish only)
       case "botpost":  return (botPost_(b));
       case "putlines": return (putLines_(b));
       case "pulseopts": return (pulseOpts_(b));
@@ -173,6 +175,7 @@ function sheetGet_(name) {
   if (!sh && name === "Reads") { sh = ss.insertSheet("Reads"); sh.appendRow(READS_HEAD); sh.setFrozenRows(1); }
   if (!sh && name === "Feedback") { sh = ss.insertSheet("Feedback"); sh.appendRow(FB_HEAD); sh.setFrozenRows(1); }
   if (!sh && name === "TapLog") { sh = ss.insertSheet("TapLog"); sh.appendRow(TAP_HEAD); sh.setFrozenRows(1); }
+  if (!sh && name === "Usage") { sh = ss.insertSheet("Usage"); sh.appendRow(USAGE_HEAD); sh.setFrozenRows(1); }
   return sh;
 }
 function rows_(name) {
@@ -227,7 +230,7 @@ function setCell_(name, row, header, value) {
 //    (signed-in phones keep working on their tokens) and alerts the commish;
 //  · owner + passphrase: OWNER_FAILS wrong per owner per hour, then that owner's passphrase checks pause for the hour.
 // The commish can still lock someone by hand (Owners "locked" = Y).
-var OWNER_FAILS = 3, LOCK_FREE = { summary: 1, inbox: 1, chat: 1 }, NO_LOCK = { login: 1, board: 1, settings: 1, desk: 1, react: 1 };
+var OWNER_FAILS = 3, LOCK_FREE = { summary: 1, inbox: 1, chat: 1 }, NO_LOCK = { login: 1, board: 1, settings: 1, desk: 1, react: 1, track: 1, usage: 1 };
 function me_(o) { return { ok: true, owner: o.owner, team: o.team, tier: o.tier, commish: String(o.is_commish) === "Y" }; }
 function signedOut_(msg) { return { ok: false, auth: false, error: msg || "You've been signed out (new passphrase?). Sign in again." }; }
 function loginByPhrase_(pin) {

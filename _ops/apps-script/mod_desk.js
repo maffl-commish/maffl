@@ -292,7 +292,7 @@ function tickRun_() {
     job("deadline", function () { return tickDeadline_(sent, now); });
     if (etHour_(now) >= 8 && Math.floor(now.getTime() / 9e5) % 2 === 0) job("espn", function () { return tickEspnMoves_(sent, now); }); // every 30 min, 8 AM–midnight
     var day = etDay_(now);
-    if (etHour_(now) >= 3 && props.getProperty("TICK_DAILY") !== day) { props.setProperty("TICK_DAILY", day); job("reconcile", function () { return tickReconcile_(sent, now); }); }
+    if (etHour_(now) >= 3 && props.getProperty("TICK_DAILY") !== day) { props.setProperty("TICK_DAILY", day); job("reconcile", function () { return tickReconcile_(sent, now); }); job("usagetrim", usageTrim_); }
     Object.keys(sent).forEach(function (k) { if (now - sent[k] > 21 * 864e5) delete sent[k]; }); // forget after 21 days (keeps the property chunks small; reminders are for 14-day windows)
     saveTickSent_(sent);
     props.setProperty("LAST_TICK", JSON.stringify({ at: now.toISOString(), log: log.slice(0, 12) }));

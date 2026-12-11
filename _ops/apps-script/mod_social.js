@@ -1,5 +1,5 @@
 /**
- * MAFFL HQ App backend PART: the beta feedback kit (feedback, tap log) and chat (rooms, DMs, posts, reads, moderation).
+ * MAFFL HQ App backend PART: feedback, app-error log, 👀 usage tracking and chat (rooms, DMs, posts, reads, moderation).
  * Not standalone: logic.js (the core) evaluates this file inside its own scope (see parts_ in logic.js), so it uses the
  * core's helpers by plain name and its functions are callable from every other part. Bump VERSION in logic.js when you
  * change this file. Keep it under ~90 KB.
@@ -44,6 +44,47 @@ function tapLog_(me, b) {
   var rows = ev.map(function (e) { return cells_([new Date(Number(e[0]) || Date.now()), me.owner, sid, String(e[1] || "").slice(0, 20), String(e[2] || "").slice(0, 80), String(e[3] || "").slice(0, 60)]); });
   var sh = sheet_("TapLog"); sh.getRange(sh.getLastRow() + 1, 1, rows.length, TAP_HEAD.length).setValues(rows);
   return { ok: true, n: rows.length };
+}
+// ---------------------------------------------------------------- 👀 Usage (commish 12/11: "my true gold data", like SPL HQ's Usage page)
+// First-party only: a signed-in owner's phone queues what it opens, which screen it is on (and for how long) and which
+// buttons get tapped, and posts them here in batches ("track", no script lock). Never typed text, never a chat message,
+// never a signed-out visitor. Rows land in the Usage tab:
+//   open = the app opened (or came back after 30+ min away) · what = "app" (Home Screen icon) | "browser"
+//   view = one stay on a screen, logged when it ends · where = screen key (home, team:roster, sheet:player, chat:dm…) ·
+//          what = the reel card on Home (its label) · n = seconds
+//   tap  = a button / link · what = its label (≤ 40 chars; inside chat only the button's name) · where = the screen
+// Only the commish reads it: desk → 👀 Usage (action "usage", raw rows, the app does the counting). Nothing is posted,
+// emailed or pushed to anyone. The 15-min robot trims rows past USAGE_KEEP_D days once a day.
+var USAGE_HEAD = ["ts","owner","kind","what","where","n"], USAGE_KEEP_D = 120, USAGE_MAX_BATCH = 60, USAGE_RAW_MAX = 25000;
+function clip_(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n); }
+function track_(me, b) {
+  var ev = Array.isArray(b && b.ev) ? b.ev.slice(0, USAGE_MAX_BATCH) : [], now = Date.now(), rows = [];
+  ev.forEach(function (e) {
+    if (!e || !/^(open|view|tap)$/.test(e.k)) return;
+    var t = Number(e.t); if (!(t > now - 7 * 864e5 && t <= now + 6e4)) t = now; // a phone with a wrong clock or an old queue
+    rows.push(cells_([new Date(t), String(me.owner), e.k, clip_(e.w, 40), clip_(e.s, 30), Math.max(0, Math.min(3600, Math.round(Number(e.n) || 0)))]));
+  });
+  if (rows.length) { var sh = sheet_("Usage"); sh.getRange(sh.getLastRow() + 1, 1, rows.length, USAGE_HEAD.length).setValues(rows); } // one write per batch
+  return { ok: true, n: rows.length };
+}
+// Desk → 👀 Usage: the raw rows for the window, compact, oldest first: [ms, owner, o|v|t, what, where, n], plus every owner.
+function usage_(me, b) {
+  if (!me.commish) return { ok: false, error: "Commish only" };
+  var days = Math.max(1, Math.min(USAGE_KEEP_D, Number(b && b.days) || 90)), since = Date.now() - days * 864e5;
+  var sh = SpreadsheetApp.getActive().getSheetByName("Usage"), v = sh ? sh.getDataRange().getValues().slice(1) : [], rows = [];
+  v.forEach(function (r) { var t = r[0] ? new Date(r[0]).getTime() : 0; if (t >= since) rows.push([t, String(r[1]), String(r[2]).charAt(0), String(r[3] || ""), String(r[4] || ""), Number(r[5]) || 0]); });
+  rows.sort(function (a, c) { return a[0] - c[0]; });
+  var capped = rows.length > USAGE_RAW_MAX; if (capped) rows = rows.slice(rows.length - USAGE_RAW_MAX);
+  var people = owners_().filter(function (o) { return String(o.owner || "").trim(); }).map(function (o) { return { owner: String(o.owner), team: String(o.team || ""), tier: String(o.tier || ""), commish: String(o.is_commish) === "Y", hasPass: !!o.pin_hash }; });
+  return { ok: true, days: days, rows: rows, people: people, capped: capped };
+}
+// 15-min robot, once a day: drop rows older than USAGE_KEEP_D days (rows are appended in time order).
+function usageTrim_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName("Usage"); if (!sh || sh.getLastRow() < 2) return 0;
+  var ts = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), cut = Date.now() - USAGE_KEEP_D * 864e5, old = 0;
+  while (old < ts.length && ts[old][0] && new Date(ts[old][0]).getTime() < cut) old++;
+  if (old) sh.deleteRows(2, old);
+  return old;
 }
 // Desk 💡 Ideas & feedback inbox (commish 11/11; beta crew panel removed 12/11): the last 40 Feedback rows, newest first.
 function fbNotes_() {
