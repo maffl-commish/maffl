@@ -848,9 +848,6 @@
   .dkhead .cb{color:var(--gold);font-size:24px;min-width:44px;min-height:44px;border:0;background:none}
   .dkhead{padding-left:18px;gap:2px}.dkhead .dkx{color:#fff;font-size:22px;margin-right:-6px}
   .dkbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom) + 30px)}
-  .dkn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .dknt{font:inherit;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-  .dknt b{font:800 28px/1 var(--display);color:var(--navy)}.dknt span{font:600 12px/1.25 var(--body);color:var(--muted)}
   .poseeds{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-bottom:8px}.psd{display:flex;gap:6px;align-items:baseline;font:600 13px var(--body);padding:3px 0;min-width:0}
   .psd b{font:800 13px var(--display);color:var(--navy);min-width:28px}.psd span{min-width:0}.psd small{display:block;font-weight:500;font-size:11px;color:var(--muted)}.psd.cut{border-bottom:2px solid var(--gold)}
   .powk{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--surface)}.powh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -864,7 +861,6 @@
   .sct small{display:block;font-size:11px;color:var(--muted);font-weight:500}.sct.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);background:var(--gold-soft)}.sct[disabled]{opacity:.7}
   .scpo{grid-column:1/-1;font:700 10px var(--display);letter-spacing:.08em;text-transform:uppercase;color:#9a6200}
   .scwk{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.scwk .chip2{flex:none}.scwk .chip2.lk{opacity:.5}
-  .dknt.hot{background:var(--gold-soft);border-color:var(--gold)}.dknt.hot b{color:#9a6200}.dknt.zero b{color:var(--border)}
   .dknm{font:600 12px var(--body);color:var(--muted);margin:8px 2px 0}
   .dkrb{font:inherit;width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:10px 2px}
   .dkrb>span{font-size:18px}.dkrb div{flex:1;min-width:0;display:flex;flex-direction:column}.dkrb b{font:700 14px var(--body);color:var(--navy)}.dkrb small{font:600 11px var(--body);color:var(--muted)}
@@ -875,6 +871,17 @@
   .dktiles.five .dkt:nth-child(4),.dktiles.five .dkt:nth-child(5){grid-column:span 1}
   .dkt span{font-size:18px}.dkt b{font:700 11px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--navy)}.dkt small{font:600 12px var(--body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dkt.ok{border-top-color:var(--win,#1f9d6a)}.dkt.warn{border-top-color:var(--gold)}.dkt.bad{border-top-color:var(--loss)}.dkt.bad small{color:var(--loss)}
+  /* 📥 desk sections (commish 12/12): one folded card per job; the label's right side says how it stands */
+  .dkg{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--navy);border-radius:12px;padding:2px 12px;margin-top:10px}
+  .dkg.hot{border-left-color:var(--gold)}.dkg.bad{border-left-color:var(--loss)}
+  .dkg>details>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font:700 16px var(--body);color:var(--navy);padding:13px 0;min-height:48px}
+  .dkg>details>summary::-webkit-details-marker{display:none}.dkg>details>summary>span{flex:1;min-width:0}
+  .dkg>details>summary small{font:600 12px var(--body);color:var(--muted);text-align:right;max-width:55%}.dkg.bad>details>summary small{color:var(--loss)}.dkg.hot>details>summary small{color:#9a6200}
+  .dkg>details>summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform .15s}.dkg>details[open]>summary::after{transform:rotate(90deg)}
+  .dkgb{border-top:1px solid var(--border);padding-bottom:6px}
+  .dkg .dsk{border:0;border-top:1px solid var(--border);border-radius:0;margin:0;padding:8px 0;background:none}.dkgb>.dsk:first-child,.dkgb>.dkchips:first-child+.dsk{border-top:0}
+  .dkg .dsk.acc{padding:0}.dkg .dsk.acc>details>summary,.dkg .dsk>details>summary{font-size:14px}
+  .dkwarn{display:block;width:100%;text-align:left;font:600 14px var(--body);color:var(--loss);border-left-color:var(--loss)}
   .dkh{display:flex;align-items:baseline;gap:8px;margin:18px 2px 0}.dkh h3{font:700 13px var(--display);text-transform:uppercase;letter-spacing:.14em;color:var(--navy);margin:0}.dkh small{font:600 12px var(--body);color:var(--muted)}
   .dkchips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}.dkchips::-webkit-scrollbar{display:none}
   .dkchips button{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:7px 11px;font:700 12px var(--body);color:var(--ink2)}
@@ -3978,32 +3985,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b><div class="btns">' + deskBtn("unlock", o, "Unlock") + deskBtn("issue", o, "New passphrase", 1) + '</div></div>'; }).join(""), 1);
     var en = espnNow(); if (en.length) h += acc("espn", "🏈 Do on ESPN", en.length, en.map(espnItem).join(""), 1);
     var ls = d.sync && d.sync.last; if (ls && ls.ok === false) h += acc("sync", "💳 Credit sync failed", 1, '<div class="ditem">⚠️ ' + esc(ls.error || "Last push failed") + '<div class="btns"><button class="b pri" data-resync="1">Re-send ledger</button></div></div>', 1);
-    var el = espnLater(); if (el.length) h += acc("sched", "📅 Scheduled", el.length, el.map(espnItem).join("") + '<p class="meta">Moves to To do on its day.</p>');
+    var el = espnLater(); if (el.length) h += acc("sched", "📅 Coming up", el.length, el.map(espnItem).join("") + '<p class="meta">Moves to To do on its day.</p>');
     return h;
   }
-  function deskPeopleHTML(d) { var h = "";
-    if ((d.noPin || []).length) h += '<div class="dsk"><details><summary>👥 ' + d.noPin.length + ' owner' + (d.noPin.length === 1 ? '' : 's') + ' without a passphrase yet</summary>' + d.noPin.map(function (o) {
-      return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b> <span class="meta">' + esc(o) + '</span><div class="btns">' + deskBtn("issue", o, "🔑 Issue passphrase", 1) + '</div></div>'; }).join("") + '</details></div>';
-    if ((d.oldPin || []).length) h += '<div class="dsk"><details' + (d.legacyPins ? '' : ' open') + '><summary>⚠️ ' + d.oldPin.length + ' owner' + (d.oldPin.length === 1 ? '' : 's') + ' on an old two-word passphrase' + (d.legacyPins ? ' (easy to guess: reissue before go-live)' : ' (these no longer work: reissue)') + '</summary>' + d.oldPin.map(function (o) {
-      return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b> <span class="meta">' + esc(o) + '</span><div class="btns">' + deskBtn("issue", o, "🔑 Issue a new one", 1) + '</div></div>'; }).join("") + '</details></div>'; // review B6
-    // 🔐 Go-live switch (audit 12/12): turn the old two-word passphrases off once every owner has a new one.
-    if (d.legacyCan) h += '<div class="dsk"><div class="dkpoll"><span>🔐 Old passphrases: ' + (d.legacyPins ? 'still work' : 'off') + '</span><button class="b sm' + (d.legacyPins ? ' pri' : '') + '" data-oldpins="' + (d.legacyPins ? 'off' : 'on') + '">' + (d.legacyPins ? 'Turn off' : 'Turn back on') + '</button></div><div class="meta">' + (d.legacyPins ? 'Turn these off once every owner has a passphrase from the desk (go-live night).' : 'Only passphrases issued from the desk work. Signed-in phones stay signed in.') + '</div></div>';
-    return h; }
-  function deskRobotsHTML(d) { var h = "";
-    var ls2 = d.sync && d.sync.last, tk = d.tick || {}, tkAge = tk.at ? (Date.now() - new Date(tk.at).getTime()) / 6e4 : null;
-    h += '<div class="dsk"><h4><span>⏱️ 15-minute robot</span>' + deskBtn("tick", "", "Run it now") + '</h4><p class="meta">' +
-      (tkAge === null ? '⚠️ Hasn\'t run yet. Add the time trigger (APP_DESIGN §10f).' : (tkAge > 60 ? '⚠️ ' : '✅ ') + 'Last ran ' + ago(tk.at) + (tkAge > 60 ? ' (should be every 15 min; check the trigger)' : '') +
-        ((tk.log || []).length ? ' · ' + esc(tk.log.join(" · ")) : ' · nothing new')) + '</p></div>';
-    var dy = d.daily || {};
-    h += '<div class="dsk"><h4><span>🌅 Daily run · 5 AM + 5 PM</span>' + deskBtn("daily", "", "Run it now") + '</h4><p class="meta">' +
-      (!dy.at ? 'Hasn\'t run yet. It starts at the next 5 AM / 5 PM slot.' : ((dy.problems || []).length ? '⚠️ ' : '✅ ') + 'Last ran ' + ago(dy.at) + (ago(dy.at) === "now" ? "" : " ago") + (dy.secs ? ' (' + dy.secs + ' s)' : '') +
-        ((dy.log || []).length ? ' · ' + esc(dy.log.join(" · ")) : ' · scores, rosters, Coach, Survivor refreshed') + ((dy.problems || []).length ? '<br>⚠️ ' + esc(dy.problems.join(" · ")) : '') + (dy.lines ? '<br>' + (dy.lines === "started" ? '✍️ Card lines robot started' : '⚠️ Card lines ' + esc(dy.lines)) : '')) + '</p></div>';
-    h += '<p class="meta" style="text-align:center;margin:8px 0 2px">Backend v' + esc(d.version || "?") + ' · credits ' + esc((d.sync || {}).mode || "test").toUpperCase() + (ls2 && ls2.at ? ' · last ledger push ' + ago(ls2.at) + (ls2.ok ? ' ✓' : ' ⚠️') : '') + '</p>';
-    return h; }
-  function deskTop() { // (old chat-room layout; kept for any caller) — the desk is its own screen now: openDesk()
-    if (!DESK) return '<div class="dsk"><h4>To do</h4><p class="meta">Loading…</p></div>';
-    var d = DESK; return deskTodoHTML(d) + awardsPanel(d) + deskPeopleHTML(d) + deskRobotsHTML(d);
-  }
+  // 🔐 Go-live switch (audit 12/12): turn the old two-word passphrases off once every owner has a new one. Lives in the 👥 Owners card.
+  function deskOldPinsHTML(d) { if (!d.legacyCan) return ""; return '<div class="dsk"><div class="dkpoll"><span>🔐 Old passphrases: ' + (d.legacyPins ? 'still work' : 'off') + '</span><button class="b sm' + (d.legacyPins ? ' pri' : '') + '" data-oldpins="' + (d.legacyPins ? 'off' : 'on') + '">' + (d.legacyPins ? 'Turn off' : 'Turn back on') + '</button></div><div class="meta">' + (d.legacyPins ? 'Turn these off once every owner has a passphrase from the desk (go-live night).' : 'Only passphrases issued from the desk work. Signed-in phones stay signed in.') + '</div></div>'; }
+  // Chat's "Commish desk" room (commish 12/12): it used to repeat To do, awards, owners and robots above the log. Now one line
+  // that opens the desk; the room keeps the log and your notes to self.
+  function deskChatCard() { if (!ME || !ME.commish) return ""; var n = DESK ? deskTodo() : 0;
+    return '<div class="dsk"><div class="dkpoll"><span>📥 ' + (n ? n + ' waiting on you' : 'Nothing waiting on you') + '</span><button class="b sm pri" data-desk-open="1">Open the desk</button></div><div class="meta">Approvals and tools live on the desk. This room keeps the log and your notes to self.</div></div>'; }
   // ================= 📥 COMMISH DESK: its own screen (commish 11/6: a button like Feedback, command-center feel) =====
   // Status board → To do → credits / feedback / owners → robots → log (newest first, filters, tap a row for detail).
   var DK = { open: false, log: null, filter: "all", openRow: null, loading: false, view: "desk" };
@@ -4025,31 +4015,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       ["lines", "✍️", "Home card headlines", "after each final week", ln[0], ln[1]],
       ["mail", "✉️", "Email quota", "100 a day (Google)", d.mailLeft == null ? "Unknown" : d.mailLeft + " left today", d.mailLeft != null && d.mailLeft < 20 ? (d.mailLeft < 10 ? "bad" : "warn") : "ok"], // review F4
       ["sync", "💳", "Credits → official log", mode === "live" ? "LIVE" : "TEST (practice until go-live)", ls && ls.ok === false ? "Last push failed" : ls && ls.at ? "Pushed " + ago2(ls.at) : "Nothing pushed yet", ls && ls.ok === false ? "bad" : "ok"]];
-  }
-  function deskTilesLite(d) { // desk-only mode: just what's on your plate + the robots that still run
-    var N = [["espn", "🏈", espnNow().length, "Do on ESPN"], ["pulse", "📰", pulseOpen(d) ? 1 : 0, "Headline pick"]];
-    var R = robotRows(d).filter(function (r) { return r[0] === "tick" || r[0] === "daily" || r[0] === "mail"; }), bad = R.filter(function (r) { return r[5] !== "ok"; }).length;
-    R.forEach(function (r) { if (r[0] === "tick") { r[2] = "Desk robot"; r[3] = "every 15 min · emails you"; } });
-    return '<div class="dkn">' + N.map(function (t) { return '<button class="dknt' + (t[2] ? ' hot' : ' zero') + '" data-dkgo="' + t[0] + '"><b>' + t[2] + '</b><span>' + t[1] + ' ' + esc(t[3]) + '</span></button>'; }).join("") + '</div>' +
-      '<p class="dknm">REEL is resting until the off-season. This desk keeps your weekly commish jobs.</p>' +
-      '<div class="dsk acc"><details data-sec="robots"><summary><span>' + (bad ? '⚠️ Robots · ' + bad + ' need' + (bad === 1 ? 's' : '') + ' a look' : '🤖 Robots · all running') + '</span></summary>' +
-      R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
-      '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + '.</p></details></div>';
-  }
-  // Desk mode (commish 12/5): To do sits on top and is the only "what's waiting" list (the count tiles repeated it);
-  // the robots + 🔔 alerts rows sit together under "Desk".
-  function deskRobotsLite(d) { var h = deskTilesLite(d); return h.slice(h.indexOf('<div class="dsk acc"><details data-sec="robots">')); }
-  function deskTiles(d) {
-    var oc = d.offers || {}, fb = fbRecent(d) != null ? fbRecent(d) : "–";
-    var N = [["review", "⏳", deskReview().length, "Trades to approve", 1], ["perks", "🎟️", deskOpenPerks().length, "Perks to approve", 1], ["espn", "🏈", espnNow().length, "Do on ESPN", 1],
-      ["access", "🔑", (d.access || []).length + (d.locked || []).length, "Sign-in help", 1], ["trades", "🤝", oc.open != null ? oc.open : "–", "Offers out", 0], ["feedback", "💬", fb, "Feedback (7 days)", 0]];
-    var R = robotRows(d), bad = R.filter(function (r) { return r[5] !== "ok"; }).length;
-    return '<div class="dkn">' + N.map(function (t) { var hot = t[4] && t[2] > 0;
-        return '<button class="dknt' + (hot ? ' hot' : '') + (!t[2] ? ' zero' : '') + '" data-dkgo="' + t[0] + '"><b>' + t[2] + '</b><span>' + t[1] + ' ' + esc(t[3]) + '</span></button>'; }).join("") + '</div>' +
-      '<p class="dknm">' + (oc.review || oc.open ? 'League-wide: ' + (oc.open || 0) + ' offer' + (oc.open === 1 ? '' : 's') + ' waiting on an answer · ' + (oc.review || 0) + ' in review' + (oc.approved7 ? ' · ' + oc.approved7 + ' approved this week' : '') : 'No trades moving right now.') + '</p>' +
-      '<div class="dsk acc"><details data-sec="robots"><summary><span>' + (bad ? '⚠️ Robots · ' + bad + ' need' + (bad === 1 ? 's' : '') + ' a look' : '🤖 Robots · all running') + '</span></summary>' +
-      R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
-      '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + '.</p></details></div>';
   }
   // 🧾 Trade audit (commish 11/9): every step of every offer from the backend's Events tab (DESK.trades), as log rows.
   // Tap one for both sides, the offer ID, where it stands now and its whole timeline. Search covers owners, teams, players, IDs.
@@ -4109,21 +4074,24 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if ($("cyes")) $("cyes").addEventListener("click", function () { $("cwrap").classList.remove("on"); });
   }
   // 💳 Credits (earned so far; awards to issue live in To do) · 🤝 Trades · 🔑 Owner access — the go-live desk.
-  function deskTradesHTML() {
-    var offs = (SUM.offers || []).slice().sort(function (a, b) { return new Date(b.updated || b.ts) - new Date(a.updated || a.ts); });
-    var by = function (st) { return offs.filter(function (o) { return o.status === st; }); }, open = by("PROPOSED"), rev = by("ACCEPTED"), done = by("APPROVED");
-    var line = function (o) { return '<div class="ditem"><b>' + esc(shortOf(o.from)) + ' ↔ ' + esc(shortOf(o.to)) + '</b> <span class="meta">' + esc({ PROPOSED: "Offer open", ACCEPTED: "In review", APPROVED: "Approved", NEGATED: "Negated", DECLINED: "Declined", WITHDRAWN: "Withdrawn" }[o.status] || o.status) + ' · ' + ago(o.updated || o.ts) + '</span><p class="meta">' + esc(listText(o.give, o.giveCredits)) + ' ⇄ ' + esc(listText(o.get, o.getCredits)) + '</p></div>'; };
-    var live = rev.concat(open); // only what's still moving (commish 11/9): declined / withdrawn / negated live in the log, approved count stays in the line
-    return '<div class="dsk"><details data-sec="trades"><summary>🤝 Trades · ' + open.length + ' open · ' + rev.length + ' in review' + (done.length ? ' · ' + done.length + ' approved' : '') + '</summary>' +
-      (live.length ? live.map(line).join("") : '<p class="meta" style="padding:8px 0">No open or pending trades.</p>') +
-      '<p class="meta">Trades in review show in To do with Approve / Negate. Trade deadline: Wed Dec 2, 12:00 PM ET.</p></details></div>';
+  // 🤝 Trades card (commish 12/12): what's moving, league-wide counts, the deadline, and ↩️ Reverse for recent approvals.
+  function dkTrades() { var offs = (SUM.offers || []).slice().sort(function (a, b) { return new Date(b.updated || b.ts) - new Date(a.updated || a.ts); });
+    var by = function (st) { return offs.filter(function (o) { return o.status === st; }); }; return { open: by("PROPOSED"), rev: by("ACCEPTED"), done: by("APPROVED") }; }
+  function dkTradesGroup(d) {
+    var T = dkTrades(), oc = d.offers || {}, now = Date.now(), dl = (window.MAFFL_KEY_DATES || []).filter(function (x) { return x.id === "trade-deadline"; })[0];
+    var line = function (o) { return '<div class="ditem"><b>' + esc(shortOf(o.from)) + ' ↔ ' + esc(shortOf(o.to)) + '</b> <span class="meta">' + esc({ PROPOSED: "Offer open", ACCEPTED: "In review" }[o.status] || o.status) + ' · ' + ago(o.updated || o.ts) + '</span><p class="meta">' + esc(listText(o.give, o.giveCredits)) + ' ⇄ ' + esc(listText(o.get, o.getCredits)) + '</p></div>'; };
+    var live = T.rev.concat(T.open); // declined / withdrawn / negated live in the Log
+    var inner = '<div class="dsk"><p class="meta" style="margin:0">' + (oc.review || oc.open ? 'League-wide: ' + (oc.open || 0) + ' offer' + (oc.open === 1 ? '' : 's') + ' waiting on an answer · ' + (oc.review || 0) + ' in review' + (oc.approved7 ? ' · ' + oc.approved7 + ' approved this week' : '') : 'No trades moving right now.') +
+      (dl ? '<br>' + (dl.dueMs > now ? 'Trade deadline: ' + esc(dl.when) + '.' : 'The trade deadline passed (' + esc(dl.when.split(" · ")[0]) + '). No trades in the postseason.') : '') + '</p>' +
+      (live.length ? live.map(line).join("") : '') + '<p class="meta">Trades in review come to Needs you with Approve / Negate.</p></div>' + deskUndoHTML("trades");
+    return dkGroup("trades", "🤝 Trades", T.open.length + " open · " + T.rev.length + " in review" + (T.done.length ? " · " + T.done.length + " approved" : ""), "", inner);
   }
   // ↩️ Reverse (review F7) lives here now, not in Team (commish 11/11): approved trades + perks from the last 14 days.
-  function deskUndoHTML() {
+  function deskUndoHTML(kind) { // "trades" (Trades card) or "perks" (Credits & perks card), commish 12/12
     var since = Date.now() - 14 * 864e5, rec = function (x) { return new Date(x.updated || x.ts).getTime() > since; };
-    var ts = (SUM.offers || []).filter(function (o) { return o.status === "APPROVED" && rec(o); }), ps = (SUM.perks || []).filter(function (p) { return p.status === "APPROVED" && rec(p); });
+    var ts = kind === "perks" ? [] : (SUM.offers || []).filter(function (o) { return o.status === "APPROVED" && rec(o); }), ps = kind === "trades" ? [] : (SUM.perks || []).filter(function (p) { return p.status === "APPROVED" && rec(p); });
     var n = ts.length + ps.length; if (!n) return '';
-    return acc("undo", "↩️ Approved · last 14 days", n, ts.map(function (o) { return tradeMini(o) .replace(/<\/div>$/, '<div class="btns"><button class="b" data-act="reverse" data-id="' + esc(o.id) + '">↩️ Reverse</button></div></div>'); }).join("") +
+    return acc("undo" + (kind || ""), "↩️ " + (kind === "perks" ? "Perks" : kind === "trades" ? "Trades" : "") + " approved · last 14 days", n, ts.map(function (o) { return tradeMini(o) .replace(/<\/div>$/, '<div class="btns"><button class="b" data-act="reverse" data-id="' + esc(o.id) + '">↩️ Reverse</button></div></div>'); }).join("") +
       ps.map(function (p) { return perkCard(p, true); }).join("") + '<p class="meta">Reverse undoes a mistaken approval: credits go back on the record, both teams and the league are told.</p>', 0);
   }
   // 🧪 Feedback inbox (commish 11/11: "where do I see what I sent?"): every note from the 💡 button, the quick questions and 💡 Ideas & feedback,
@@ -4136,6 +4104,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return '<div class="ditem"><b>' + esc(f.mood || (f.kind === "rate" ? "💡" : "💬")) + ' ' + esc(f.team || f.owner) + '</b> <span class="meta">' + esc(f.kind === "rate" ? "Ideas & feedback" : f.where || "Feedback button") + ' · ' + ago(f.ts) + (ago(f.ts) === "now" ? "" : " ago") + '</span>' +
         (f.note ? '<p class="p" style="margin:4px 0 0">' + esc(f.note) + '</p>' : '') + '</div>'; }).join("") : '<p class="meta" style="padding:8px 0">No feedback yet.</p>', 0);
   }
+  function dkAccess(d) {
+    var no = {}, old = {}; (d.oldPin || []).forEach(function (o) { old[norm(o)] = 1; }); (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; });
+    var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; });
+    return { total: owners.length, can: owners.filter(function (t) { return !no[norm(t.owner)] && (d.legacyPins !== false || !old[norm(t.owner)]); }).length }; }
   function deskAccessHTML(d) {
     var no = {}, lock = {}, req = {}, old = {}; (d.oldPin || []).forEach(function (o) { old[norm(o)] = 1; }); (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; }); (d.locked || []).forEach(function (o) { lock[norm(o)] = 1; }); (d.access || []).forEach(function (a) { req[norm(a.owner)] = 1; });
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; }).sort(function (a, b) { return a.team.localeCompare(b.team); });
@@ -4252,7 +4224,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function seg(attr, cur, opts) { return '<div class="chips" style="margin:6px 0 4px">' + opts.map(function (o) { return '<button class="chip2' + (cur === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div>'; }
   function deskPostHTML() { return seg("psv", PSV, [["plan", "🏁 Playoffs"], ["faab", "💰 FAAB"]]) + (PSV === "plan" ? deskPlanHTML() : deskFaabHTML()); }
   function deskFixAllHTML() { return seg("fxv", FXV, [["team", "🛠️ A team"], ["week", "✏️ A week's matchups"]]) + (FXV === "team" ? deskFixHTML() : deskSchedHTML()); }
-  function espnSection() { return '<div class="dkh"><h3>ESPN</h3><small>MAFFL HQ runs it</small></div>' + acc("post", "🏁 Postseason", "Wks 15–17", deskPostHTML()) + acc("fix", "🛠️ Fix ESPN", "rulings", deskFixAllHTML()); }
   function deskFaabHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
     var NM = { test: "🧪 Test league", U: "Upper", L: "Lower" };
@@ -4390,25 +4361,56 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<div class="btns">' + deskBtn("tour", "", "Replay for them") + deskBtn("tour", "*", "Everyone") + '</div></div>' +
       '<p class="meta">They see it the next time they open the app, on any phone they use. Each tab\'s part plays on their first visit to it.</p></details></div>';
   }
+  // ================= 📥 Desk layout (commish 12/12: "this whole page has gotten unwieldy… there's duplication").
+  // One action list, then one folded card per job: Needs you (the only place counts show) → Season → Credits & perks → Trades →
+  // ESPN → Owners → System → Log. Each card's label says how it stands. New controls go in the card for their job:
+  // off-season steps (Division Swaps, Upper schedule) → Season; sign-in / rollout tools → Owners; monitoring, backups → System.
+  function dkGroup(key, title, state, tone, inner) { return '<div class="dkg' + (tone ? ' ' + tone : '') + '"><details data-sec="g_' + key + '"><summary><span>' + title + '</span>' + (state ? '<small>' + state + '</small>' : '') + '</summary><div class="dkgb">' + inner + '</div></details></div>'; }
+  function dkNeedsHTML(d) {
+    var n = deskTodo(), todo = deskTodoHTML(d) + awardsPanel(d, "todo"), bad = robotRows(d).filter(function (r) { return r[5] === "bad" && r[0] !== "sync"; }); // a failed credit sync already has its own Needs you row
+    if ((n || bad.length) && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
+    return '<div class="dkh"><h3>Needs you</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' +
+      (bad.length ? '<button class="dsk dkwarn" data-dkopen="system">⚠️ ' + esc(bad.map(function (r) { return r[2] + ": " + r[4]; }).join(" · ")) + ' · open System ›</button>' : '') + todo;
+  }
+  function dkSeasonGroup(d) {
+    var off = offSeason(), now = Date.now(), up = lDates().filter(function (x) { return x.dueMs > now; }).slice(0, 4);
+    var dates = '<div class="dsk"><div class="dkpoll"><span>📆 Key dates</span><button class="b sm" data-dkdates="1">All key dates ›</button></div>' + (up.length ? up.map(function (x) { var dd = Math.ceil((x.dueMs - now) / 864e5);
+      return '<div class="ditem"><b>' + esc(x.label) + '</b> <span class="meta">' + esc(x.when) + (x.tier && x.tier !== "All" ? ' · ' + esc(x.tier) : '') + ' · ' + (dd <= 1 ? 'within a day' : 'in ' + dd + ' days') + '</span></div>'; }).join("") : '<p class="meta">Nothing coming up.</p>') + '</div>';
+    return dkGroup("season", "🗓️ Season", (off ? "Off-season" : "In season") + (up[0] ? " · next: " + esc(up[0].when.split(" · ")[0]) : ""), "",
+      deskSeasonHTML(d) + dates + (off ? "" : acc("post", "🏁 Postseason · Weeks 15–17", "", deskPostHTML())) + deskOffHTML(d));
+  }
+  function dkCreditsGroup(d) {
+    var mode = ((d.sync || {}).mode || "test").toUpperCase(), ls = d.sync && d.sync.last, earned = (d.awards || []).filter(function (a) { return a.status === "EARNED"; }), tot = earned.reduce(function (a, x) { return a + (+x.credits || 0); }, 0);
+    var setup = '<div class="dsk"><div class="dkpoll"><span>💳 Credit mode</span><span class="stp' + (mode === "LIVE" ? ' ok' : ' gold') + '">' + (mode === "LIVE" ? 'Live' : 'Test') + '</span></div><div class="meta">' +
+      (mode === "LIVE" ? 'Approvals that move credits (perks, credit trades, awards) post to the official credit log and balances.' : 'Practice: approvals that move credits don\'t change the official credit log yet. Going live = set CREDIT_SYNC to live in Apps Script (Project settings → Script properties).') +
+      ' ' + (ls && ls.at ? 'Last ledger push ' + (ago(ls.at) === "now" ? "just now" : ago(ls.at) + " ago") + (ls.ok === false ? ' ⚠️ ' + esc(ls.error || "failed") : ' ✓') : 'No ledger push yet.') + '</div>' +
+      '<div class="btns"><a class="b sm" href="../credits.html" target="_blank" rel="noopener">Official balances</a>' + (ls && ls.ok === false ? '<button class="b sm pri" data-resync="1">Re-send ledger</button>' : '') + '</div></div>';
+    var prices = acc("perkprices", "🎟️ Perk prices", "", PERKS.map(function (p) { return '<div class="ditem"><b>' + p.ic + ' ' + esc(p.name) + '</b> <span class="meta">' + p.cost + ' credit' + (p.cost === 1 ? '' : 's') + (p.unit ? ' ' + esc(p.unit) : '') + ' · ' + esc(p.blurb) + '</span></div>'; }).join("") + '<p class="meta">Full rules: Rulebook → Credit System.</p>');
+    return dkGroup("credits", "💳 Credits & perks", (mode === "LIVE" ? "Live" : "Test mode") + (earned.length ? " · " + tot + " earned" : ""), ls && ls.ok === false ? "bad" : "",
+      setup + (awardsPanel(d, "earned") || '<div class="dsk"><p class="meta" style="margin:0">🏅 No credit awards earned yet.</p></div>') + deskUndoHTML("perks") + prices);
+  }
+  function dkEspnGroup() {
+    var H = HUB.data, can = H ? (H.can || []).filter(function (c) { return c[2] !== "parked"; }) : [], live = can.filter(function (c) { return c[2] === "live"; }).length;
+    return dkGroup("espn", "🏈 ESPN", H ? live + " of " + can.length + " live" : "Connection · fixes · history", "",
+      acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("fix", "🛠️ Fix ESPN", "rulings", deskFixAllHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML()));
+  }
+  function dkOwnersGroup(d) { var a = dkAccess(d), fb = fbRecent(d);
+    return dkGroup("owners", "👥 Owners", a.can + " of " + a.total + " can sign in" + ((d.locked || []).length ? " · " + d.locked.length + " locked" : "") + (fb ? " · " + fb + " new idea" + (fb === 1 ? "" : "s") : ""), (d.locked || []).length ? "hot" : "",
+      deskAccessHTML(d) + deskOldPinsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
+  function dkSystemGroup(d) {
+    var R = robotRows(d), bad = R.filter(function (r) { return r[5] === "bad"; }).length, warn = R.filter(function (r) { return r[5] === "warn"; }).length, ls = d.sync && d.sync.last;
+    var rows = '<div class="dsk"><div class="dkpoll"><span>🤖 Robots</span></div>' + R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
+      '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + (ls && ls.at ? ' · last ledger push ' + ago(ls.at) + (ls.ok ? ' ✓' : ' ⚠️') : '') + '.</p></div>';
+    return dkGroup("system", "⚙️ System", bad ? "⚠️ " + bad + " need" + (bad === 1 ? "s" : "") + " a look" : warn ? warn + " to check" : "All running · v" + esc(d.version || "?"), bad ? "bad" : warn ? "hot" : "", rows + deskIconHTML());
+  }
   function drawDesk() {
     if (!DK.open) return; var d = DESK, b = $("dkbody"), st = b.scrollTop;
     if (DK.view === "usage") { b.innerHTML = deskPills() + usageHTML(); b.scrollTop = st; return; }
     if (!d) { b.innerHTML = deskPills() + ld("Opening the desk…"); return; }
-    var n = deskTodo();
-    var todo = deskTodoHTML(d) + awardsPanel(d, "todo");
-    if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
-    if (DESKMODE) { b.innerHTML = '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>Desk</h3><small>Robots, ESPN link, alerts</small></div>' + deskRobotsLite(d) + deskSeasonHTML(d) + deskOffHTML(d) + acc("hub", deskHubTitle(), "", deskHubHTML()) + deskIconHTML() +
-      espnSection() +
-      '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML()); }
-    else b.innerHTML = deskTiles(d) +
-      '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>League</h3></div>' + deskSeasonHTML(d) + deskOffHTML(d) + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
-      espnSection() +
-      '<div class="dkh"><h3>Go-live</h3><small>Launch tools</small></div>' + deskFeedbackHTML(d) + deskTourHTML() +
-      deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML()) + acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML());
-    b.insertAdjacentHTML("afterbegin", deskPills());
+    b.innerHTML = deskPills() + dkNeedsHTML(d) + (DESKMODE ? '<p class="dknm">REEL is resting until the off-season. This desk keeps your weekly commish jobs.</p>' : '') +
+      '<div class="dkh"><h3>Run the league</h3></div>' + dkSeasonGroup(d) + dkCreditsGroup(d) + dkTradesGroup(d) + dkEspnGroup() + dkOwnersGroup(d) + dkSystemGroup(d) +
+      dkGroup("log", "🗒️ Log", today ? today + " today" : "Newest first", "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
@@ -4776,11 +4778,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!DK.open || !e.target.closest("#desk")) return;
     if ((el = e.target.closest("[data-dkf]"))) { DK.filter = el.dataset.dkf; DK.openRow = null; drawDesk(); return; }
     if ((el = e.target.closest("[data-dktile]"))) { deskTileBox(el.dataset.dktile); return; }
-    if ((el = e.target.closest("[data-dkgo]"))) { var g = el.dataset.dkgo, n = Number((el.querySelector("b") || {}).textContent) || 0;
-      if (!n && g !== "trades" && !(g === "feedback" && fbNotes(DESK))) { toast("Nothing waiting"); return; }
-      if (g === "feedback" && !fbNotes(DESK)) { DK.filter = "feedback"; g = "log"; }
-      DK.secs = DK.secs || {}; DK.secs[g] = true; if (g === "access") DK.secs.locked = true; drawDesk();
-      var tgt = $("dkbody").querySelector('details[data-sec="' + g + '"]'); if (tgt) $("dkbody").scrollTop = tgt.closest(".dsk").offsetTop - 8; return; }
+    if ((el = e.target.closest("[data-dkopen]"))) { DK.secs = DK.secs || {}; DK.secs["g_" + el.dataset.dkopen] = true; drawDesk();
+      var tgt = $("dkbody").querySelector('details[data-sec="g_' + el.dataset.dkopen + '"]'); if (tgt) $("dkbody").scrollTop = tgt.parentNode.offsetTop - 8; return; }
+    if (e.target.closest("[data-dkdates]")) { closeDesk(); LEAGUE_SUB = "dates"; tab("league"); renderLeague(); return; }
     if ((el = e.target.closest("[data-dkrow]")) && !e.target.closest("button,a,input")) { DK.openRow = DK.openRow === el.dataset.dkrow ? null : el.dataset.dkrow; drawDesk(); return; }
   });
   function deskMsg(m) {
@@ -4932,7 +4932,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var body = $("cbody"), d = CH.data, nearBottom = CH.room !== "desk" && body.scrollHeight - body.scrollTop - body.clientHeight < 90;
     if (!d) { body.innerHTML = ld("Loading messages…"); return; }
     var latestOf = {}; if (CH.room !== "desk") d.messages.forEach(function (m) { if (m.kind === "offer") latestOf[m.ref] = m.id; });
-    var h = CH.room === "desk" ? deskTop() : "";
+    var h = CH.room === "desk" ? deskChatCard() : "";
     h += (d.pinned || []).map(function (p) { return '<div class="cpin"><b>📌 Pinned · ' + esc(p.owner === BOTN ? "MAFFL HQ" : shortOf(p.owner)) + '</b>' + (p.kind === "offer" ? esc(evtLine(p)) : (p.kind === "announce" ? "📣 " : "") + fmtText(p.text)) + '</div>'; }).join("");
     if (d.more) h += '<p class="meta" style="text-align:center;margin-top:10px">Showing the latest ' + d.messages.length + ' messages</p>';
     if (d.local) h += ld("Loading earlier messages…");
