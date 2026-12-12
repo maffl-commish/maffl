@@ -1,5 +1,5 @@
 /* =====================================================================
- * MAFFL PLAYOFF ENGINE (Playoff Center math, commish 12/12: "the math engine" first)
+ * MAFFL PLAYOFF ENGINE (Postseason Center math, commish 12/12: "the math engine" first)
  * ---------------------------------------------------------------------
  * One copy of MAFFL's seeding rules plus the race math on top of it, for the app
  * (window.MAFFL_PO), the Pulse robot and GitHub Actions (require in Node), and

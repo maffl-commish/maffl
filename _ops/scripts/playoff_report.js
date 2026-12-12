@@ -1,4 +1,4 @@
-// Readable Playoff Center report for one week: seeds, odds, clinched / out, magic numbers, next week's stakes and, for the last
+// Readable Postseason Center report for one week: seeds, odds, clinched / out, magic numbers, next week's stakes and, for the last
 // week, every team's scenarios. Read-only; prints to the terminal.
 //   node _ops/scripts/playoff_report.js 2026 U 13          (season, tier, standings through that week)
 //   node _ops/scripts/playoff_report.js 2026 L 12 --exact 20

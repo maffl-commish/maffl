@@ -1,4 +1,4 @@
-// Checks lab/playoff-engine.js (Playoff Center math) against what we already trust:
+// Checks lab/playoff-engine.js (Postseason Center math) against what we already trust:
 //  1. Records: the engine's W-L from the gold games file = the Pulse's standings, Weeks 9-13, both tiers.
 //  2. Seeds: same order as the desk's Postseason plan (mod_sched.js poSeeds_, with Relegation Insurance) on 3,000 random tables.
 //  3. The Week 14 Playoff Scenarios card (weekly.html, hand-checked Dec 10 over all 64 Upper / 32 Lower outcomes):
@@ -108,6 +108,17 @@ for (const T of ["U", "L"]) { let prev = null;
   rows[7].ins = 2; rows[10].ins = 1; // t7 is higher in the standings but bought second
   const s = PO.seedTable("U", rows).map((r) => r.id); ok(s[6] === "t10" && s[7] === "t7", "earliest insurance purchase takes #7: " + s.join(",")); checks++;
   rows[10].ins = true; rows[7].ins = true; const s2 = PO.seedTable("U", rows).map((r) => r.id); ok(s2[6] === "t7" && s2[7] === "t10", "no purchase order known: standings order"); checks++; }
+
+// ---- 8. card(): Week 14 in words, as the Postseason Center and the reel card show it (2026 Week 13 data)
+{ const CU = PO.card(buildInput(2026, "U", 13)), CL = PO.card(buildInput(2026, "L", 13)), row = (C, n) => C.teams.find((t) => t.team === n);
+  ok(CU.ok !== false && /^Week 14 still decides both byes, the last playoff spot and the last relegation spot\.$/.test(CU.headline), "card U headline: " + CU.headline);
+  const sh = row(CU, "South Hills FunShiners"); ok(sh && sh.goals[0] && sh.goals[0].label === "Div A, the #1 seed and a bye with" && sh.goals[0].items.join() === "Win", "card: South Hills wins Div A and #1 with a win");
+  ok(sh && sh.otherwise === "Lose and it's the #5 seed, in the Wild Card round.", "card: South Hills otherwise: " + (sh && sh.otherwise));
+  const ss = row(CU, "Southside Shooters"); ok(ss && /^Spoiler role: a win over Hadley's Comets helps Happy Valley Hammer Time\.$/.test(ss.otherwise || ""), "card: Southside spoiler line");
+  ok(CU.games.length === 5 && CU.games.every((g) => g.stakes.length), "card: the five games with something on the line (Hadley v Southside only moves a seed)");
+  ok(CL.ok !== false && /promotion spot/.test(CL.headline), "card L headline: " + CL.headline);
+  const tp = row(CL, "Tommy Phamclub"); ok(tp && tp.goals[0] && tp.goals[0].any && tp.goals[0].items.length === 2, "card: Tommy Phamclub moves up with a win or a Ghost win");
+  const C12 = PO.card(buildInput(2026, "U", 12)); ok(C12.ok === false, "card: refuses when more than one week is open"); }
 
 if (bad.length) { console.log(bad.slice(0, 40).join("\n")); console.log(`${bad.length} of ${checks} checks failed`); process.exit(1); }
 console.log(`playoff engine OK (${checks} checks)`);
