@@ -30,7 +30,7 @@
 <!--
   MAFFL HQ app — PROTOTYPE v0 (lab). Read-only, real data, not linked from the site.
   Design: _ops/docs/APP_DESIGN.md. Reads: ../weekly.html (latest WEEKS object, at runtime),
-  ../schedule-data.js, ../matchups-data.js, ../key-dates-data.js. Writes nothing.
+  ../schedule-data.js, ../matchups-data.js, ../key-dates-data.js, playoff-engine.js. Writes nothing.
   Identity is "pick your team" (stored on this phone) until passphrases are connected.
 -->
 <style>
@@ -496,6 +496,10 @@
   .stt tr.cut td{color:var(--navy)}
   .spill{display:inline-block;min-width:30px;text-align:center;font:700 11px/1.5 var(--display);border-radius:999px;padding:1px 6px;background:var(--navy-soft);color:var(--navy)}
   .spill.bye{background:var(--gold-soft);color:var(--navy)}.spill.po{background:#eaf6f1;color:#1d6b4f}.spill.sd{background:#fff3cf;color:#7a5200}.spill.rel{background:#fdecec;color:#a32020}
+  .pct tr.pcr{cursor:pointer}.pct tr.pcr.open td{background:var(--navy-soft)}.pct .pco{font:700 12px var(--display);color:var(--navy);white-space:nowrap}.pct tr.pcd td{padding:4px 6px 10px;background:var(--navy-soft);border-radius:0 0 10px 10px}
+  .pcch{display:block;margin-top:2px}.pcc{display:inline-block;font:700 10px/1.5 var(--display);font-style:normal;border-radius:999px;padding:0 6px;margin:0 3px 0 0;white-space:nowrap}.pcc.ok{background:#eaf6f1;color:#1d6b4f}.pcc.no{background:#fdecec;color:#a32020}
+  .pcl{font-size:12.5px;line-height:1.4;margin:3px 0}.pcg .pcgh{display:flex;justify-content:space-between;gap:8px;font:700 14px var(--display);color:var(--navy)}.pcg .pcgh small{color:var(--muted);font-weight:700;font-size:11px;white-space:nowrap}.pcg .pcgh+.pcgh{margin-bottom:6px}
+  .pcs{padding:8px 0;border-top:1px solid var(--border)}.pcs:first-child{border-top:0}.pcs.me b{color:var(--navy)}
   .bk .eb{margin-top:8px}.bk .eb:first-child{margin-top:0}.bkg,.bks{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:6px}
   .bkg>div,.bks>div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;font:600 14px var(--body);color:var(--ink2)}.bkg>div+div,.bks>div+div{border-top:1px solid var(--border)}
   .bkg .w,.bks .w{background:var(--gold-soft);color:var(--navy);font-weight:800}.bks small{display:block;padding:5px 10px 0;font:700 10px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -1000,6 +1004,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
 </script>
 <script src="../schedule-data.js"></script>
 <script src="../matchups-data.js"></script>
+<script src="playoff-engine.js"></script>
 <script src="../key-dates-data.js"></script>
 <script src="weekfacts-data.js"></script>
 <script src="vault-data.js"></script>
@@ -3035,8 +3040,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return row('data-player="' + esc(pkeyHist(p.nm, p.pos)) + '"', esc(p.nm) + (p.pos ? ' <small class="meta">' + esc(p.pos) + '</small>' : ''), 'Drafted ' + p.n + 'x · top price $' + p.top + ' · last ' + p.last, '🏈'); }));
     return out.length ? out.join("") : '<p class="meta" style="padding:10px 2px">Nothing matches "' + esc(q) + '". Try a rule word, a team, an owner, a year or a player.</p>';
   }
-  // ---- Standings: Upper has two views, Divisions (four small tables) and Seeds (the 1–12 playoff picture; once the regular
-  // season is done, the bracket and the 3-game series). Lower is one table with the promotion lines. Off-season: 2026 final,
+  // ---- Standings: Upper has two views, Divisions (four small tables) and the Playoff Center (below; it replaced the Seeds view
+  // 12/12). Lower opens straight on its Playoff Center. Off-season: 2026 final,
   // plus the 2027 divisions once posted.
   function fmtGB(g) { return !g ? "–" : (Math.floor(g) || "") + (g % 1 ? "½" : ""); }
   function seedPill(t) { if (!t.rank || /ghost/i.test(t.team)) return ""; var c = t.tier === "U" ? (t.rank <= 2 ? "bye" : t.rank <= 6 ? "po" : t.rank >= 11 ? "rel" : t.rank >= 9 ? "sd" : "") : (t.rank <= 2 ? "po" : t.rank <= 4 ? "sd" : "");
@@ -3090,14 +3095,137 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function lAlign27() { var a = postedAlign(); if (!a) return "";
     return '<div class="sh" style="padding-left:0"><h2>2027 divisions</h2><small>' + (a.final ? 'final' : 'posted · Division Swap open') + '</small></div><div class="card" style="margin-top:0"><div class="tbdiv">' +
       Object.keys(a.divs).sort().map(function (k) { return '<div><small>Division ' + k + '</small>' + a.divs[k].map(function (o) { return '<div' + (sameO(o, ME.owner) ? ' style="font-weight:800;color:var(--navy)"' : '') + '>' + esc(teamOf(o).team || o) + '</div>'; }).join("") + '</div>'; }).join("") + '</div></div>'; }
+  // ---- 🎯 Playoff Center (commish 12/12: "the seed pill/view in standings ... is obviously replaced"; name picked 12/12).
+  // Takes over the Seeds view. Math: playoff-engine.js (window.MAFFL_PO, same rules as the desk's poSeeds_, Relegation Insurance
+  // in purchase order). Views: Picture (seeds, cut lines, odds, ✓ clinched / ✗ out; tap a team for its paths) and This week
+  // (what rides on each game; in the last regular week, every team's scenarios). After Week 14: Bracket and the final Picture.
+  // Odds start once Week 9 is final (Week 10 is being played); before that the Picture shows seeds only.
+  // Inputs: Pulse results for each week (Ghost games included), the games file as a fallback, SCHEDULE_DATA for games left,
+  // live credits from TEAMS, insurance buyers from the official credit log in row order.
+  var PC = { view: "", open: "", cache: {}, busy: "" };
+  function pcId(owner, team) { return /ghost/i.test(String(team || "") + " " + String(owner || "")) || owner === "—" ? "ghost" : norm(owner); }
+  function pcInput(tier) {
+    var y = (window.SCHEDULE_DATA && SCHEDULE_DATA.year) || 2026, wk = Math.min(W.weekNumber, 14), teams = [], have = {}, ins = {}, buys = 0, played = [];
+    CREDIT_LOG.forEach(function (r) { if (+r.season === y && r.approved !== false && /insurance/i.test(String(r.creditType || "") + " " + String(r.notes || ""))) { var k = norm(r.owner); if (!ins[k]) ins[k] = ++buys; } });
+    TEAMS.forEach(function (t) { if (t.tier !== tier) return; var id = pcId(t.owner, t.team); have[id] = 1;
+      teams.push(id === "ghost" ? { id: id, team: "Ghost", ghost: true } : { id: id, team: shortOf(t.owner), div: t.div, cr: t.credits, ins: ins[id] || false }); });
+    for (var k = 1; k <= wk; k++) (function (k) {
+      var P = WEEKS.filter(function (x) { return x.weekNumber === k; })[0], res = P ? (P.results || []).filter(function (g) { return g.tier === tier; }) : [];
+      if (res.length) res.forEach(function (g) { var a = pcId(g.ownerA, g.teamA), b = pcId(g.ownerB, g.teamB); if (have[a] && have[b]) played.push({ wk: k, a: a, b: b, as: +g.scoreA, bs: +g.scoreB }); });
+      else (window.MATCHUPS_DATA || []).forEach(function (r) { if (r[0] !== y || r[1] !== k || r[2] !== tier || (r[7] && r[7] !== "R")) return;
+        var a = pcId(r[3]), b = pcId(r[5]); if (have[a] && have[b]) played.push({ wk: k, a: a, b: b, as: +r[4], bs: +r[6] }); });
+    })(k);
+    var remaining = ((window.SCHEDULE_DATA && SCHEDULE_DATA.games) || []).filter(function (g) { return g[0] > wk && g[0] <= 14 && g[1] === tier; })
+      .map(function (g) { return { wk: g[0], a: pcId(g[2], g[2]), b: pcId(g[3], g[3]) }; }).filter(function (g) { return have[g.a] && have[g.b]; });
+    return { tier: tier, teams: teams, played: played, remaining: remaining };
+  }
+  function pcKey(tier) { return tier + ":" + W.weekNumber + ":" + TEAMS.filter(function (t) { return t.tier === tier; }).map(function (t) { return t.credits + "/" + t.w + "-" + t.l; }).join(",") + ":" + CREDIT_LOG.length; }
+  // Cached per tier, week, credits and records. The first open of a week works it out after a short pause, so the page draws first.
+  function pcData(tier) {
+    if (!window.MAFFL_PO) return { err: "The playoff math didn't load. Pull down to refresh." };
+    var key = pcKey(tier), hit = PC.cache[key]; if (hit) return hit;
+    if (PC.busy !== key) { PC.busy = key; setTimeout(function () {
+      var D; try { var inp = pcInput(tier), A = MAFFL_PO.analyze(inp, W.weekNumber < 9 ? { exactMax: -1, sims: 200 } : undefined), S = null; // before Week 10 only the seeds show
+          if (A.mode === "exact" && A.open && A.open <= 12 && inp.remaining.every(function (g) { return g.wk === A.week; })) S = MAFFL_PO.scenarios(inp);
+          D = { inp: inp, A: A, S: S && S.teams ? S : null, by: {}, off: [] }; A.teams.forEach(function (t) { D.by[t.id] = t; });
+          // a week missing from the files (say a Ghost game) would leave a record short: say so rather than show odds off by a game
+          TEAMS.forEach(function (t) { var x = t.tier === tier && D.by[pcId(t.owner, t.team)]; if (x && (x.w !== t.w || x.l !== t.l)) D.off.push(shortOf(t.owner)); }); }
+        catch (e) { D = { err: "The playoff math hit a snag (" + (e && e.message || e) + ")." }; }
+      PC.cache[key] = D; PC.busy = "";
+      if (CUR_TAB === "league" && LEAGUE_SUB === "standings") renderLeague(); }, 30); }
+    return null;
+  }
+  function pcPct(v, st) { return st === "clinched" ? "✓" : st === "out" ? "–" : v >= 99.5 ? ">99%" : v > 0 && v < 0.5 ? "<1%" : Math.round(v) + "%"; }
+  var PC_SHORT = { div: "Div title", bye: "Bye", playoff: "Playoffs", safe: "Top 8", showdown: "Top 10", seed1: "#1 seed", promo: "Move up", top4: "Top 4" };
+  function pcChips(tier, t) { var s = t.status, c = [];
+    var best = (tier === "U" ? ["bye", "div", "playoff", "safe", "showdown"] : ["seed1", "promo", "top4"]).filter(function (k) { return s[k] === "clinched"; })[0];
+    if (best) c.push('<i class="pcc ok">✓ ' + PC_SHORT[best] + '</i>');
+    if (tier === "U") { if (s.showdown === "out") c.push('<i class="pcc no">⬇️ Relegated</i>'); else if (s.safe === "out" && best !== "showdown") c.push('<i class="pcc no">⚔️ Showdown or worse</i>'); else if (s.playoff === "out" && !best) c.push('<i class="pcc no">✗ Playoffs</i>'); }
+    else { if (s.top4 === "out") c.push('<i class="pcc no">✗ Top 4</i>'); else if (s.promo === "out" && !best) c.push('<i class="pcc no">✗ Top 2</i>'); }
+    return c.join(""); }
+  function pcName(D, id) { var t = TEAMS.filter(function (x) { return pcId(x.owner, x.team) === id; })[0]; return t ? t : { team: "MAFFL Ghost", owner: "—" }; }
+  function pcStake(D, g, id) { // the biggest thing a game moves for one team: [label, if a wins, if b wins]
+    var r = g.stakes[id]; if (!r) return null; var best = null;
+    D.A.goals.forEach(function (G) { var v = r[G.k]; if (v && (!best || Math.abs(v[0] - v[1]) > Math.abs(best[1] - best[2]) + 0.01)) best = [PC_SHORT[G.k], v[0], v[1]]; });
+    if (best && Math.abs(best[1] - best[2]) >= 1) return best;
+    if (r.seed && Math.round(r.seed[0]) !== Math.round(r.seed[1])) return ["Seed", r.seed[0], r.seed[1], true];
+    return best; }
+  function pcStakeText(s, aNm, bNm) { var f = function (v) { return s[3] ? "#" + Math.round(v) : pcPct(v); };
+    return s[0] + ' ' + f(s[1]) + ' if ' + esc(aNm) + ' wins, ' + f(s[2]) + ' if ' + esc(bNm) + ' wins'; }
+  function pcWhen(g) { if (!g.when) return g.note ? esc(g.note) : ""; var w = g.when;
+    return w.anyOf ? w.anyOf.map(function (x) { return x.map(esc).join(" and "); }).join("; or ") : w.items.map(esc).join(w.any ? " or " : " and "); }
+  function pcGoal(g) { return '<div class="pcl">' + esc(g.label) + (g.when ? ' with <b>' + pcWhen(g) + '</b>' : ': only through a points tiebreak') + '</div>'; }
+  function pcDetail(tier, D, t) {
+    var T = pcName(D, t.id), sc = D.S && D.S.teams.filter(function (x) { return x.id === t.id; })[0], h = '';
+    h += '<div class="pcl"><b>Seed range</b> #' + t.best + (t.worst !== t.best ? '–#' + t.worst : '') + (t.points ? ' · a spot may come down to points' : '') + '</div>';
+    h += '<div class="pcl">' + D.A.goals.map(function (G) { return PC_SHORT[G.k] + ' <b>' + pcPct(t.odds[G.k], t.status[G.k]) + '</b>'; }).join(' · ') + '</div>';
+    if (tier === "U" && t.magic != null && t.status.div !== "clinched") h += '<div class="pcl"><b>Division magic number ' + t.magic + '</b>: your wins plus rival losses that lock Division ' + esc(T.div) + '.</div>';
+    if (sc) {
+      if (sc.ifWin) h += '<div class="pcl"><b>Win</b>: #' + sc.ifWin[0] + (sc.ifWin[1] !== sc.ifWin[0] ? '–#' + sc.ifWin[1] : '') + ' · <b>Lose</b>: #' + sc.ifLose[0] + (sc.ifLose[1] !== sc.ifLose[0] ? '–#' + sc.ifLose[1] : '') + '</div>';
+      sc.goals.filter(function (g) { return g.kind !== "seed"; }).forEach(function (g) { h += pcGoal(g); });
+    } else {
+      D.inp.remaining.filter(function (g) { return g.a === t.id || g.b === t.id; }).forEach(function (g) {
+        var opp = g.a === t.id ? g.b : g.a, O = pcName(D, opp), gm = D.A.games.filter(function (x) { return x.wk === g.wk && (x.a === t.id || x.b === t.id); })[0], s = gm && pcStake(D, gm, t.id), me = gm && gm.a === t.id;
+        h += '<div class="pcl">Wk ' + g.wk + ' v ' + esc(O.team) + (s ? ' · ' + s[0] + ' ' + (s[3] ? '#' + Math.round(me ? s[1] : s[2]) : pcPct(me ? s[1] : s[2])) + ' with a win, ' + (s[3] ? '#' + Math.round(me ? s[2] : s[1]) : pcPct(me ? s[2] : s[1])) + ' with a loss' : '') + '</div>'; });
+    }
+    return h + '<div class="btns" style="margin-top:6px"><button class="b" style="padding:7px 12px;font-size:12px;min-height:0" data-owner="' + esc(T.owner) + '">Owner card ›</button></div>';
+  }
+  function pcPicture(tier, D, post) {
+    var rows = TEAMS.filter(function (t) { return t.tier === tier; }), ghost = rows.filter(function (t) { return /ghost/i.test(t.team); }), odds = D && W.weekNumber >= 9;
+    var cuts = tier === "U" ? { 1: "Bye", 3: "Wild Card round", 7: "Consolation series", 9: "Relegation Showdown", 11: "Relegated" } : { 1: "Move up to Upper", 3: "Promotion Showdown", 5: "Stay in Lower" };
+    var cols = tier === "U" ? ["playoff", "safe"] : ["promo", "top4"], heads = tier === "U" ? ["Playoffs", "Top 8"] : ["Up", "Top 4"];
+    var list = D ? D.A.teams.slice().sort(function (a, b) { return a.seedNow - b.seedNow; }) : [], n = odds ? 5 : 4;
+    var h = '<div class="card stt pct" style="margin-top:0;padding:4px 10px"><table><tr><th>#</th><th>Team</th><th class="n">W-L</th><th class="n">💳</th>' + (odds ? '<th class="n">' + heads[0] + '</th><th class="n">' + heads[1] + '</th>' : '<th class="n">PF</th>') + '</tr>';
+    list.forEach(function (t) { var T = pcName(D, t.id), open = PC.open === t.id, pf = 0;
+      D.inp.played.forEach(function (g) { if (g.a === t.id) pf += g.as; if (g.b === t.id) pf += g.bs; });
+      h += (cuts[t.seedNow] ? '<tr class="cut"><td colspan="' + (n + 1) + '">' + cuts[t.seedNow] + '</td></tr>' : '') +
+        (odds || post ? '<tr data-pcteam="' + esc(t.id) + '" class="pcr' : '<tr data-owner="' + esc(T.owner) + '" class="') + (isMe(T.owner) ? ' me' : '') + (open ? ' open' : '') + '"><td>' + t.seedNow + '</td><td>' +
+        lTeamCell(T, (T.div ? 'Div ' + T.div : '') + (t.whyNow === "wc" ? ' · Wild Card' : t.whyNow === "div" ? ' · winner' : t.whyNow === "ins" ? ' · 🛡️ Insurance' : '')) + (odds || post ? '<span class="pcch">' + pcChips(tier, t) + '</span>' : '') +
+        '</td><td class="n">' + t.w + '–' + t.l + (t.t ? '–' + t.t : '') + '</td><td class="n">' + T.credits + '</td>' +
+        (odds ? cols.map(function (k) { return '<td class="n pco">' + pcPct(t.odds[k], t.status[k]) + '</td>'; }).join("") : '<td class="n">' + Math.round(pf) + '</td>') + '</tr>' +
+        (open && (odds || post) ? '<tr class="pcd"><td colspan="' + (n + 1) + '">' + pcDetail(tier, D, t) + '</td></tr>' : ''); });
+    ghost.forEach(function (t) { h += '<tr><td></td><td>' + lTeamCell(t, 'Never takes a spot') + '</td><td class="n">' + rec(t) + '</td><td class="n"></td>' + (odds ? '<td></td><td></td>' : '<td class="n">' + Math.round(t.points) + '</td>') + '</tr>'; });
+    h += '</table></div>';
+    var how = D.A.mode === "exact" ? 'Every one of the ' + D.A.outcomes.toLocaleString() + ' ways the last ' + D.A.open + ' games can go is checked.' : D.A.open ? 'Odds come from ' + D.A.outcomes.toLocaleString() + ' simulated seasons, each game\'s chances from the two teams\' scoring this year.' : '';
+    return h + '<p class="meta" style="margin-top:6px">' + (odds ? (tier === "U" ? 'Playoffs = top 6. Top 8 = no Relegation Showdown. ' : 'Up = top 2. Top 4 = at least the Promotion Showdown. ') + '✓ locked · – can\'t get there. ' + how + ' A spot that could come down to points is never called locked. ' :
+      W.weekNumber < 9 ? 'Odds and paths start in Week 10. ' : '') + (tier === "U" ? 'Division winners take #1–4, then two Wild Cards; ties go to record, then credits, then points. ' : 'Ties go to record, then credits, then points. ') + (odds || post ? 'Tap a team for its paths.' : 'Tap a team for its owner card.') + '</p>';
+  }
+  function pcWeek(tier, D) {
+    if (!D.A.games.length) return '<div class="card"><p>No regular-season games left.</p></div>';
+    var h = '', wk = D.A.week;
+    D.A.games.forEach(function (g) { var A = pcName(D, g.a), B = pcName(D, g.b), an = g.a === "ghost" ? "Ghost" : shortOf(A.owner), bn = g.b === "ghost" ? "Ghost" : shortOf(B.owner);
+      var lines = Object.keys(g.stakes).map(function (id) { var s = pcStake(D, g, id); return s ? { id: id, s: s, sw: s[3] ? Math.abs(s[1] - s[2]) * 10 : Math.abs(s[1] - s[2]) } : null; })
+        .filter(function (x) { return x && x.sw >= 5; }).sort(function (x, y) { return y.sw - x.sw; });
+      var side = function (T, nm, p) { return '<div class="pcgh"><span' + (isMe(T.owner) ? ' class="meb"' : '') + '>' + esc(T.team) + (nm !== "Ghost" ? ' <small>· ' + esc(nm) + '</small>' : '') + '</span><small>' + Math.round(p) + '% to win</small></div>'; };
+      h += '<div class="card pcg">' + side(A, an, g.pA) + side(B, bn, 100 - g.pA) +
+        (lines.length ? lines.slice(0, 4).map(function (x) { var T = pcName(D, x.id); return '<div class="pcl"><b' + (isMe(T.owner) ? ' class="meb"' : '') + '>' + esc(x.id === "ghost" ? "Ghost" : shortOf(T.owner)) + '</b>: ' + pcStakeText(x.s, an, bn) + '</div>'; }).join("") : '<div class="pcl meta">Nothing in the playoff picture rides on this one.</div>') + '</div>'; });
+    if (D.S) {
+      h += '<div class="sh" style="padding-left:0"><h2>Scenarios</h2><small>Week ' + wk + '</small></div><div class="card" style="margin-top:0">';
+      D.S.teams.forEach(function (sc) { var T = pcName(D, sc.id), goals = sc.goals.filter(function (g) { return g.kind !== "seed"; });
+        h += '<div class="pcs' + (isMe(T.owner) ? ' me' : '') + '"><b>' + esc(T.team) + '</b>' + (sc.clinched.length ? '<div class="pcl">✓ ' + esc(sc.clinched[0].replace(/ \(.*\)$/, "")) + ' locked</div>' : '') +
+          goals.map(pcGoal).join("") +
+          (sc.ifWin ? '<div class="pcl meta">Win: #' + sc.ifWin[0] + (sc.ifWin[1] !== sc.ifWin[0] ? '–#' + sc.ifWin[1] : '') + ' · Lose: #' + sc.ifLose[0] + (sc.ifLose[1] !== sc.ifLose[0] ? '–#' + sc.ifLose[1] : '') + '</div>' : '') + '</div>'; });
+      h += '</div><p class="meta" style="margin-top:6px">Every outcome of Week ' + wk + ' checked. Where a tie on record and credits would go to points, these lines assume the worst case for that team.</p>';
+    } else h += '<p class="meta" style="margin-top:6px">Win chances come from each team\'s scoring this year. Each line is the biggest thing the game moves for that team.</p>';
+    return h;
+  }
+  function pcCenter(tier, off, post) {
+    if (off) return lSeeds(tier, true);
+    var D = pcData(tier), views = post ? [["bk", "Bracket"], ["pic", "Picture"]] : W.weekNumber < 9 ? [["pic", "Picture"]] : [["pic", "Picture"], ["wk", "This week"]];
+    if (!views.some(function (v) { return v[0] === PC.view; })) PC.view = views[0][0];
+    var h = views.length < 2 ? '' : '<div class="seg seg2" id="pcview" style="margin:0 0 10px">' + views.map(function (v) { return '<button data-pcv="' + v[0] + '"' + (PC.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>';
+    if (PC.view === "bk") return h + lBracket(tier);
+    if (!D) return h + '<div class="card"><p class="meta">Working out the odds…</p></div>';
+    if (D.err) return h + '<div class="card"><p>' + esc(D.err) + '</p></div>' + lSeeds(tier, false);
+    return h + (D.off.length ? '<div class="card" style="margin-top:0"><p class="meta">Some results are still coming in (' + esc(D.off.join(", ")) + '), so these odds may be a game behind.</p></div>' : '') + (PC.view === "wk" ? pcWeek(tier, D) : pcPicture(tier, D, post));
+  }
   function lStandings() {
-    var off = offSeason(), post = !off && W && W.weekNumber >= 14, up = leagueTier === "U", h;
+    var off = offSeason(), post = !off && W && W.weekNumber >= 14, up = leagueTier === "U", pc = !up || LVIEW !== "div", h;
     h = '<div class="seg seg2" id="lseg"><button data-t="U"' + (up ? ' class="on"' : '') + '>Upper</button><button data-t="L"' + (!up ? ' class="on"' : '') + '>Lower</button></div>';
-    if (up) h += '<div class="seg seg2" id="lview"><button data-v="div"' + (LVIEW === "div" ? ' class="on"' : '') + '>Divisions</button><button data-v="seed"' + (LVIEW === "seed" ? ' class="on"' : '') + '>' + (post ? 'Playoffs' : 'Seeds') + '</button></div>';
-    h += '<div class="sh"><h2>' + (up ? (LVIEW === "div" ? 'Divisions' : post ? 'Playoffs' : 'Seeds') : 'Lower Tier') + '</h2><small>' + (off ? '2026 final' : 'Through Wk ' + W.weekNumber + (W.weekNumber >= 14 ? ' · regular season final' : '')) + '</small></div><div class="pad">';
-    if (up && LVIEW === "div") h += lDivisions(off);
-    else if (up && post) h += lBracket("U");
-    else h += lSeeds(leagueTier, off) + (post ? lBracket("L") : '');
+    if (up) h += '<div class="seg seg2" id="lview"><button data-v="div"' + (LVIEW === "div" ? ' class="on"' : '') + '>Divisions</button><button data-v="seed"' + (LVIEW === "seed" ? ' class="on"' : '') + '>' + (off ? 'Final seeds' : '🎯 Playoff Center') + '</button></div>';
+    h += '<div class="sh"><h2>' + (!pc ? 'Divisions' : off ? (up ? 'Final seeds' : 'Lower Tier') : '🎯 Playoff Center' + (up ? '' : ' · Lower')) + '</h2><small>' + (off ? '2026 final' : 'Through Wk ' + W.weekNumber + (W.weekNumber >= 14 ? ' · regular season final' : '')) + '</small></div><div class="pad">';
+    if (!pc) h += lDivisions(off);
+    else h += pcCenter(leagueTier, off, post);
     if (off) h += lAlign27();
     return h + '</div>';
   }
@@ -3159,6 +3287,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#v-league [data-lfrom]").forEach(function (b) { b.onclick = function () { var f = LFROM || "home"; LFROM = ""; LEAGUE_SUB = ""; renderLeague(); tab(f); }; });
     document.querySelectorAll("#lseg button").forEach(function (b) { b.onclick = function () { leagueTier = b.dataset.t; renderLeague(); }; });
     document.querySelectorAll("#lview button").forEach(function (b) { b.onclick = function () { LVIEW = b.dataset.v; renderLeague(); }; });
+    document.querySelectorAll("#pcview button").forEach(function (b) { b.onclick = function () { PC.view = b.dataset.pcv; PC.open = ""; renderLeague(); }; });
+    document.querySelectorAll("#v-league [data-pcteam]").forEach(function (r) { r.onclick = function () { PC.open = PC.open === r.dataset.pcteam ? "" : r.dataset.pcteam; renderLeague(); }; });
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
     var rq = $("lrq"); if (rq) { rq.oninput = function () { $("lrlist").innerHTML = ruleList(rq.value); }; }
     var vq = $("vq"); if (vq) { vq.oninput = function () { VQ = vq.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
