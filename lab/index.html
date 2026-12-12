@@ -500,6 +500,9 @@
   .pcch{display:block;margin-top:2px}.pcc{display:inline-block;font:700 10px/1.5 var(--display);font-style:normal;border-radius:999px;padding:0 6px;margin:0 3px 0 0;white-space:nowrap}.pcc.ok{background:#eaf6f1;color:#1d6b4f}.pcc.no{background:#fdecec;color:#a32020}
   .pcl{font-size:12.5px;line-height:1.4;margin:3px 0}.pcg .pcgh{display:flex;justify-content:space-between;gap:8px;font:700 14px var(--display);color:var(--navy)}.pcg .pcgh small{color:var(--muted);font-weight:700;font-size:11px;white-space:nowrap}.pcg .pcgh+.pcgh{margin-bottom:6px}
   .pcs{padding:9px 0;border-top:1px solid var(--border)}.pcsc .eb+.pcs{border-top:0}.pcs.me{background:var(--gold-soft);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:10px}.pcs.me b{color:var(--navy)}
+  .wig{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}.wig:first-of-type{border-top:0}.wig .wib{flex:1;text-align:center}.wib.me{border-color:var(--gold)}.wid summary{cursor:pointer;list-style:none}
+  .wir{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)}.wir.me{background:var(--gold-soft);margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:10px}.wis{font:800 14px var(--display);color:var(--navy);min-width:62px}.wicut{font:700 11px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 0 2px}
+  .wibar{z-index:3}.wiyou{display:block;width:100%;text-align:left;background:var(--navy);color:#fff;border-radius:10px;padding:9px 12px;font-size:14px}.wiyou .meta{color:rgba(255,255,255,.75)}
   .pch{display:flex;gap:10px;align-items:flex-start}.pcn{font:800 18px var(--display);color:var(--navy);min-width:20px;text-align:center}.pch .tl2{font-size:15px}.pcs .pcl{margin-left:30px}
   .bk .eb{margin-top:8px}.bk .eb:first-child{margin-top:0}.bkg,.bks{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:6px}
   .bkg>div,.bks>div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;font:600 14px var(--body);color:var(--ink2)}.bkg>div+div,.bks>div+div{border-top:1px solid var(--border)}
@@ -1433,11 +1436,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var DEEP_OFFER = null;
   // #offer-ID (from a trade text/email) opens Team → Trades on that offer. Scrolls once the summary arrives.
   function deepLink() {
+    if (/^#whatif-/.test(location.hash)) return wiDeepLink();
     var m = /^#offer-(\w+)$/.exec(location.hash); if (!m || !ME) return false;
     closeSheet(); TEAM_SUB = "trades"; renderTeam(); tab("team"); DEEP_OFFER = m[1];
     if (SUM.offers) loadSummary(); return true;
   }
-  window.addEventListener("hashchange", function () { if (/^#offer-/.test(location.hash)) deepLink(); }); // app already open
+  window.addEventListener("hashchange", function () { if (/^#(offer|whatif)-/.test(location.hash)) deepLink(); }); // app already open
   function loadSummary() {
     if (!API_URL || !ME) return;
     var early = EARLY_SUM && norm(store("maffl_lab_owner")) === norm(ME.owner) ? EARLY_SUM : null; EARLY_SUM = null; // already on its way
@@ -3225,14 +3229,117 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function pcCenter(tier, off, post) {
     if (off) return lSeeds(tier, true);
-    var D = pcData(tier), views = post ? [["bk", "Bracket"], ["pic", "Final seeds"]] : [["sc", ""]];
+    var D = pcData(tier), views = post ? [["bk", "Bracket"], ["pic", "Final seeds"]] : W.weekNumber >= 9 ? [["sc", "Scenarios"], ["wi", "What If"]] : [["sc", ""]];
     if (!views.some(function (v) { return v[0] === PC.view; })) PC.view = views[0][0];
     var h = views.length < 2 ? '' : '<div class="seg seg2" id="pcview" style="margin:0 0 10px">' + views.map(function (v) { return '<button data-pcv="' + v[0] + '"' + (PC.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>';
     if (PC.view === "bk") return h + lBracket(tier);
+    if (PC.view === "wi") return h + wiPage(tier);
     if (!D) return h + '<div class="card"><p class="meta">Working out the scenarios…</p></div>';
     if (D.err) return h + '<div class="card"><p>' + esc(D.err) + '</p></div>' + lSeeds(tier, false);
     return h + (D.off.length ? '<div class="card" style="margin-top:0"><p class="meta">Some results are still coming in (' + esc(D.off.join(", ")) + '), so these scenarios may be a game behind.</p></div>' : '') +
       (post || W.weekNumber < 9 ? pcPicture(tier, D, post) : pcScen(tier, D));
+  }
+  // 🔮 What If (commish 12/12 "Build What If"; plan: the Playoff Center doc). Pick winners of the games left and the seeds
+  // move: every outcome of the open games is checked when 16 or fewer are left (each team's best and worst seed), otherwise
+  // a quick simulation ("about"). No percentages on the page (commish 12/12). Picks stay on this phone per tier and week;
+  // Share makes a link (#whatif-U13-abx…: one letter per game left, a = first team, b = second, x = open); posting to
+  // League chat only fills the message box, the owner sends it with their own tap.
+  var WI = { picks: {}, cache: {}, busy: "" };
+  function wiStoreKey(tier) { return "maffl_whatif_" + tier + "_" + W.weekNumber; }
+  function wiPicks(tier) {
+    if (!WI.picks[tier]) { var v = null; try { v = JSON.parse(store(wiStoreKey(tier)) || "null"); } catch (e) {} WI.picks[tier] = v && typeof v === "object" ? v : {}; }
+    return WI.picks[tier];
+  }
+  function wiSave(tier) { store(wiStoreKey(tier), JSON.stringify(WI.picks[tier] || {})); }
+  function wiCode(tier, D) { var pk = wiPicks(tier); return D.inp.remaining.map(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a ? "a" : w === g.b ? "b" : "x"; }).join(""); }
+  function wiResult(tier, D) {
+    var pk = wiPicks(tier), live = {}; D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g); if (pk[k] === g.a || pk[k] === g.b) live[k] = pk[k]; });
+    var key = pcKey(tier) + "|" + JSON.stringify(live), hit = WI.cache[key]; if (hit) return hit;
+    if (WI.busy !== key) { WI.busy = key; setTimeout(function () {
+      var R; try { R = MAFFL_PO.analyze(Object.assign({}, D.inp, { picks: live }), { sims: 4000, exactMax: 14 }); /* 14 open games = 16,384 outcomes, about a second on a phone */ } catch (e) { R = { err: "The What If math hit a snag (" + (e && e.message || e) + ")." }; }
+      WI.cache[key] = R; WI.busy = "";
+      if (CUR_TAB === "league" && LEAGUE_SUB === "standings" && PC.view === "wi" && !CH.open) renderLeague(); }, 30); }
+    return null;
+  }
+  function wiNm(D, id) { return id === "ghost" ? "Ghost" : shortOf(pcName(D, id).owner); }
+  function wiRange(R, t) { return (R.mode === "exact" ? "" : "about ") + '#' + t.best + (t.worst !== t.best ? '–' + t.worst : ''); }
+  function wiFill(tier, D, how) {
+    var pk = {}, me = pcMyId(), ppg = {}, n = {};
+    D.inp.played.forEach(function (g) { ppg[g.a] = (ppg[g.a] || 0) + g.as; n[g.a] = (n[g.a] || 0) + 1; ppg[g.b] = (ppg[g.b] || 0) + g.bs; n[g.b] = (n[g.b] || 0) + 1; });
+    var avg = function (id) { return n[id] ? ppg[id] / n[id] : 0; };
+    if (how !== "clear") D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g), fav = avg(g.a) >= avg(g.b) ? g.a : g.b, dog = fav === g.a ? g.b : g.a;
+      if (how === "fav") pk[k] = fav; else if (how === "upset") pk[k] = dog; else if (how === "me") { if (g.a === me || g.b === me) pk[k] = me; else if (wiPicks(tier)[k]) pk[k] = wiPicks(tier)[k]; } });
+    WI.picks[tier] = pk; wiSave(tier);
+  }
+  function wiPage(tier) {
+    var D = pcData(tier);
+    if (!D) return '<div class="card"><p class="meta">Working out the games left…</p></div>';
+    if (D.err) return '<div class="card"><p>' + esc(D.err) + '</p></div>';
+    var rem = D.inp.remaining, pk = wiPicks(tier), me = pcMyId(), mine = tier === ME.tier && D.by[me];
+    if (!rem.length) return '<div class="card"><p class="meta">No regular-season games are left to pick.</p></div>';
+    var picked = rem.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; }).length, R = wiResult(tier, D);
+    var h = '<div class="card" style="margin-top:0"><p class="meta" style="margin:0 0 8px">Pick winners for the games left and watch the seeds move. Tap a team again to clear it.</p><div class="chips">' +
+      '<button class="chip2" data-wif="fav">Favorites win</button>' + (mine ? '<button class="chip2" data-wif="me">I win out</button>' : '') +
+      '<button class="chip2" data-wif="upset">Upsets</button><button class="chip2" data-wif="clear">Clear</button></div>' +
+      '<p class="meta" style="margin:8px 0 0;font-size:12px">Favorites = the team scoring more per game this year.</p></div>';
+    var wks = []; rem.forEach(function (g) { if (wks.indexOf(g.wk) < 0) wks.push(g.wk); });
+    wks.forEach(function (wk, i) {
+      var gs = rem.filter(function (g) { return g.wk === wk; }), np = gs.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; }).length;
+      var rows = gs.map(function (g) { var k = MAFFL_PO.gameKey(g), w = pk[k], side = function (id) {
+          return '<button class="chip2 wib' + (w === id ? ' on' : '') + (id === me ? ' me' : '') + '" data-wip="' + esc(k) + '|' + esc(id) + '">' + (w === id ? '✓ ' : '') + esc(wiNm(D, id)) + '</button>'; };
+        return '<div class="wig">' + side(g.a) + '<span class="meta">vs</span>' + side(g.b) + '</div>'; }).join("");
+      var head = 'Week ' + wk + ' <small class="meta">· ' + np + ' of ' + gs.length + ' picked</small>';
+      h += i === 0 ? '<div class="card"><div class="eb">' + head + '</div>' + rows + '</div>'
+        : '<details class="card wid"' + (np ? ' open' : '') + '><summary class="eb">' + head + '</summary>' + rows + '</details>';
+    });
+    if (!R) h += '<div class="card" id="wiseeds"><p class="meta">Working out the seeds…</p></div>';
+    else if (R.err) h += '<div class="card" id="wiseeds"><p>' + esc(R.err) + '</p></div>';
+    else {
+      var list = R.teams.filter(function (t) { return t.id !== "ghost"; }), avgS = function (t) { return t.seedOdds.reduce(function (s, p, k) { return s + p * (k + 1); }, 0); };
+      list.sort(function (a, b) { return avgS(a) - avgS(b) || a.best - b.best || a.seedNow - b.seedNow; });
+      var cuts = PC_CUTS[tier], shown = {}, pts = list.some(function (t) { return t.points; }), fixed = R.mode === "exact" && list.every(function (t) { return t.best === t.worst; }); // cut lines only once every seed is settled
+      h += '<div class="card" id="wiseeds"><div class="eb">Seeds with your picks</div>';
+      list.forEach(function (t, i) { var T = pcName(D, t.id), cut = cuts[i + 1];
+        if (fixed && cut && !shown[cut]) { shown[cut] = 1; h += '<div class="wicut">' + cut + '</div>'; }
+        h += '<div class="wir' + (t.id === me ? ' me' : '') + '"><span class="wis">' + wiRange(R, t) + '</span><span style="flex:1;min-width:0"><b>' + esc(T.team) + '</b> <small class="meta">' + esc(shortOf(T.owner)) + ' · ' + t.w + '–' + t.l + (t.t ? '–' + t.t : '') + '</small>' +
+          (t.best === t.worst && R.mode === "exact" ? '<br><small class="meta">' + pcTag(tier, t.best) + (t.points ? ' · points tiebreak' : '') + '</small>' : t.points ? '<br><small class="meta">a points tiebreak can move this</small>' : '') + '</span></div>'; });
+      h += '<p class="meta" style="margin:8px 0 0;font-size:12px">' + (R.mode === "exact" && !R.open ? 'Every game is picked.' : R.mode === "exact" ? 'Every outcome of the ' + R.open + ' open game' + (R.open === 1 ? '' : 's') + ' is checked; a range is the best and worst seed a team can still finish.' : 'Too many open games to check them all, so these come from simulated seasons. Pick ' + (R.open - 14) + ' more to see exact ranges.') +
+        (pts ? ' Where a spot comes down to points, the range covers both ways.' : '') + '</p></div>';
+    }
+    var mt = R && !R.err && mine ? R.teams.filter(function (t) { return t.id === me; })[0] : null;
+    h += '<div class="sticky wibar"><button class="wiyou" data-wigo="1">' + (mt ? '<b>You: ' + wiRange(R, mt) + '</b>' + (mt.best === mt.worst && R.mode === "exact" ? ' · ' + pcTag(tier, mt.best) : '') : '<b>' + (tier === "U" ? 'Upper' : 'Lower') + ' seeds ↓</b>') +
+      '<small class="meta"> · ' + picked + ' of ' + rem.length + ' picked</small></button><div class="btns" style="margin-top:6px"><button class="b" data-wishare="1">Share</button>' +
+      (chatOn() ? '<button class="b" data-wipost="1"' + (picked ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
+    return h;
+  }
+  function wiText(tier, D) {
+    var pk = wiPicks(tier), R = WI.cache[pcKey(tier) + "|" + JSON.stringify((function () { var live = {}; D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g); if (pk[k] === g.a || pk[k] === g.b) live[k] = pk[k]; }); return live; })())];
+    var ps = D.inp.remaining.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; }).map(function (g) { var w = pk[MAFFL_PO.gameKey(g)], l = w === g.a ? g.b : g.a; return { wk: g.wk, t: wiNm(D, w) + ' over ' + wiNm(D, l) }; }), one = ps.every(function (x) { return x.wk === ps[0].wk; });
+    ps = ps.map(function (x) { return one ? x.t : 'Wk ' + x.wk + ' ' + x.t; });
+    var t = '🔮 My What If (' + (tier === "U" ? 'Upper' : 'Lower') + (one && ps.length ? ', Week ' + D.inp.remaining.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; })[0].wk : '') + '): ' + ps.slice(0, 6).join(', ') + (ps.length > 6 ? ', +' + (ps.length - 6) + ' more' : '') + '.';
+    if (R && !R.err) { var top = R.teams.filter(function (x) { return x.id !== "ghost" && x.best === x.worst; }).sort(function (a, b) { return a.best - b.best; }).slice(0, tier === "U" ? 6 : 4);
+      if (top.length) t += '\nLocked in: ' + top.map(function (x) { return '#' + x.best + ' ' + wiNm(D, x.id); }).join(', ') + (R.mode === "exact" ? '' : ' (about)') + '.'; }
+    return t + '\n👉 ' + APP_LINK + '#whatif-' + tier + W.weekNumber + '-' + wiCode(tier, D);
+  }
+  // #whatif-U13-abx… opens What If with those picks (only for the same week's games).
+  function wiDeepLink() {
+    var m = /^#whatif-([UL])(\d+)-([abx]+)$/.exec(location.hash); if (!m || !ME) return false;
+    try { history.replaceState(null, "", "#league"); } catch (e) {}
+    var tier = m[1], open = function (msg) { PC.view = "wi"; LVIEW = "seed"; leagueGo("standings:" + tier); if (msg) toast(msg); return true; };
+    var inp = pcInput(tier); if (+m[2] !== W.weekNumber || inp.remaining.length !== m[3].length) return open("That What If was for an earlier week, so it starts fresh here");
+    var pk = {}; inp.remaining.forEach(function (g, i) { var c = m[3][i]; if (c === "a") pk[MAFFL_PO.gameKey(g)] = g.a; else if (c === "b") pk[MAFFL_PO.gameKey(g)] = g.b; });
+    WI.picks[tier] = pk; wiSave(tier); return open("");
+  }
+  function wiBind() {
+    var tier = leagueTier, D = PC.cache[pcKey(tier)]; if (!D || D.err) return;
+    document.querySelectorAll("#v-league [data-wip]").forEach(function (b) { b.onclick = function () { var x = b.dataset.wip.split("|"), pk = wiPicks(tier);
+      if (pk[x[0]] === x[1]) delete pk[x[0]]; else pk[x[0]] = x[1]; wiSave(tier); renderLeague(); }; });
+    document.querySelectorAll("#v-league [data-wif]").forEach(function (b) { b.onclick = function () { wiFill(tier, D, b.dataset.wif); renderLeague(); }; });
+    var go = document.querySelector("#v-league [data-wigo]"); if (go) go.onclick = function () { var s2 = $("wiseeds"); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ block: "start", behavior: "smooth" }); };
+    var sh = document.querySelector("#v-league [data-wishare]"); if (sh) sh.onclick = function () { var txt = wiText(tier, D);
+      if (navigator.share) navigator.share({ text: txt }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Copied. Paste it anywhere."); }, function () { toast("Couldn't copy"); }); else toast("Couldn't copy"); };
+    var po = document.querySelector("#v-league [data-wipost]"); if (po) po.onclick = function () { CH.draft.league = wiText(tier, D); openChat("league"); toast("Check it over, then tap send"); };
   }
   // 🎯 Playoff reel cards (commish 12/12 "Build the cards"; plan: the Playoff Center doc). W = the last final week, so
   // W 9–13 = Weeks 10–14 being played. 🛡️ Your race (Tue, Weeks 10–14: the Division / Promotion race card with your seed,
@@ -3454,6 +3561,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#lseg button").forEach(function (b) { b.onclick = function () { leagueTier = b.dataset.t; renderLeague(); }; });
     document.querySelectorAll("#lview button").forEach(function (b) { b.onclick = function () { LVIEW = b.dataset.v; renderLeague(); }; });
     document.querySelectorAll("#pcview button").forEach(function (b) { b.onclick = function () { PC.view = b.dataset.pcv; renderLeague(); }; });
+    if (LEAGUE_SUB === "standings" && PC.view === "wi") wiBind();
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
     var rq = $("lrq"); if (rq) { rq.oninput = function () { $("lrlist").innerHTML = ruleList(rq.value); }; }
     var vq = $("vq"); if (vq) { vq.oninput = function () { VQ = vq.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
