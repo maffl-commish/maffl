@@ -3334,7 +3334,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // 🔮 What If (commish 12/12 "Build What If"; plan: the Postseason Center doc). Pick winners of the games left and the seeds
   // move: every outcome of the open games is checked when 16 or fewer are left (each team's best and worst seed), otherwise
   // a quick simulation ("about"). No percentages on the page (commish 12/12). Picks stay on this phone per tier and week;
-  // Share makes a link (#whatif-U13-abx…: one letter per game left, a = first team, b = second, x = open); posting to
+  // Sharing is League chat only, no link (commish 12/12); old #whatif-U13-abx… links (a/b/x per game left) still open. Posting to
   // League chat only fills the message box, the owner sends it with their own tap.
   var WI = { picks: {}, cache: {}, busy: "" };
   function wiStoreKey(tier) { return "maffl_whatif_" + tier + "_" + W.weekNumber; }
@@ -3424,8 +3424,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     }
     var mt = R && !R.err && mine ? R.teams.filter(function (t) { return t.id === me; })[0] : null;
     h += '<div class="' + (own ? 'sticky ' : '') + 'wibar"><button class="wiyou" data-wigo="1">' + (mt ? '<b>You: ' + wiRange(R, mt) + '</b>' + (mt.best === mt.worst && R.mode === "exact" ? ' · ' + pcTag(tier, mt.best) : '') : '<b>' + (tier === "U" ? 'Upper' : 'Lower') + ' seeds ↓</b>') +
-      '<small class="meta"> · ' + picked + ' of ' + rem.length + ' picked</small></button><div class="btns" style="margin-top:6px"><button class="b" data-wishare="1">Share</button>' +
-      (chatOn() ? '<button class="b" data-wipost="1"' + (picked || Object.keys(wiPts(tier)).length ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
+      '<small class="meta"> · ' + picked + ' of ' + rem.length + ' picked</small></button>' + (chatOn() ? '<div class="btns" style="margin-top:6px"><button class="b" data-wipost="1"' + (picked || Object.keys(wiPts(tier)).length ? '' : ' disabled') + '>Post to League chat</button></div>' : '') + '</div>';
     return h;
   }
   function wiText(tier, D) {
@@ -3437,7 +3436,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (pl.length) t += '\nPoints: ' + pl.join(', ') + '.';
     if (R && !R.err) { var top = R.teams.filter(function (x) { return x.id !== "ghost" && x.best === x.worst; }).sort(function (a, b) { return a.best - b.best; }).slice(0, tier === "U" ? 6 : 4);
       if (top.length) t += '\nLocked in: ' + top.map(function (x) { return '#' + x.best + ' ' + wiNm(D, x.id); }).join(', ') + (R.mode === "exact" ? '' : ' (about)') + '.'; }
-    return t + '\n👉 ' + APP_LINK + '#whatif-' + tier + W.weekNumber + '-' + wiCode(tier, D);
+    return t; // League chat only, no link (commish 12/12)
   }
   // #whatif-U13-abx… opens What If with those picks (only for the same week's games).
   function wiDeepLink() {
@@ -3457,9 +3456,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         if (pp[k] === x[2]) delete pp[k]; else pp[k] = x[2]; wiPtsSave(tier); renderLeague(); }; });
       box.querySelectorAll("[data-wif]").forEach(function (b) { b.onclick = function () { wiFill(tier, D, b.dataset.wif); renderLeague(); }; });
       var go = q("[data-wigo]"); if (go) go.onclick = function () { var s2 = $("wiseeds" + tier); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ block: "start", behavior: "smooth" }); };
-      var sh = q("[data-wishare]"); if (sh) sh.onclick = function () { var txt = wiText(tier, D);
-        if (navigator.share) navigator.share({ text: txt }).catch(function () {});
-        else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Copied. Paste it anywhere."); }, function () { toast("Couldn't copy"); }); else toast("Couldn't copy"); };
       var po = q("[data-wipost]"); if (po) po.onclick = function () { CH.draft.league = wiText(tier, D); openChat("league"); toast("Check it over, then tap send"); };
     });
   }
@@ -3829,7 +3825,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<p class="meta" style="margin:8px 0 0;font-size:12px">' + (open ? open + ' team' + (open === 1 ? '\'s' : 's\'') + ' finish still depends on games you haven\'t picked. ' : 'Every finish is set. ') + 'Credits are the rulebook\'s Earning Credits for each finish.</p></div>';
     var npk = Object.keys(pk).length;
     h += '<div class="' + (own ? 'sticky ' : '') + 'wibar"><button class="wiyou" data-wpgo="1">' + (mine && own ? '<b>You: ' + (mine.open ? 'still open' : mine.lab + ' · ' + psCr(mine.cr)) + '</b>' : '<b>' + (U ? 'Upper' : 'Lower') + ' finish ↓</b>') + '</button>' +
-      '<div class="btns" style="margin-top:6px"><button class="b" data-wpshare="1">Share</button>' + (chatOn() ? '<button class="b" data-wppost="1"' + (npk ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
+      (chatOn() ? '<div class="btns" style="margin-top:6px"><button class="b" data-wppost="1"' + (npk ? '' : ' disabled') + '>Post to League chat</button></div>' : '') + '</div>';
     return h;
   }
   function psWiText(tier) {
@@ -3840,7 +3836,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (U) { var ch = F.filter(function (x) { return x.lab === "1st"; })[0], dn = F.filter(function (x) { return x.mv === "down" && !x.open; });
       if (ch) t += '\nChampion: ' + n(ch.t) + '.'; if (dn.length) t += '\nDown to Lower: ' + dn.map(function (x) { return n(x.t); }).join(', ') + '.'; }
     else { var up = F.filter(function (x) { return x.mv === "up" && !x.open; }); if (up.length) t += '\nUp to Upper: ' + up.map(function (x) { return n(x.t); }).join(', ') + '.'; }
-    return t + '\n👉 ' + APP_LINK;
+    return t;
   }
   function psWiBind() {
     document.querySelectorAll("#v-league [data-pstier]").forEach(function (box) {
@@ -3849,9 +3845,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         if (pk[x[0]] === x[1]) delete pk[x[0]]; else pk[x[0]] = x[1]; psWiSave(tier); renderLeague(); }; });
       box.querySelectorAll("[data-wpf]").forEach(function (b) { b.onclick = function () { psWiFill(tier, b.dataset.wpf); renderLeague(); }; });
       var go = q("[data-wpgo]"); if (go) go.onclick = function () { var s2 = $("pswres" + tier); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ block: "start", behavior: "smooth" }); };
-      var sh = q("[data-wpshare]"); if (sh) sh.onclick = function () { var txt = psWiText(tier);
-        if (navigator.share) navigator.share({ text: txt }).catch(function () {});
-        else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Copied. Paste it anywhere."); }, function () { toast("Couldn't copy"); }); else toast("Couldn't copy"); };
       var po = q("[data-wppost]"); if (po) po.onclick = function () { CH.draft.league = psWiText(tier); openChat("league"); toast("Check it over, then tap send"); };
     });
   }
