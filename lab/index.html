@@ -1196,7 +1196,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["announce", "Commish announcements", "📣 Alerts from the commish (dues, rules, deadlines)"]]]];
   var SET = null, SET_INTRO = false;
   // 🔔 How MAFFL HQ reaches you (commish 12/12): phone alerts from the app are the way, every kind on by default once the
-  // phone allows them; emails (and texts) stay off unless the owner turns them on. The welcome tour ends here (SET_INTRO).
+  // phone allows them; emails stay off unless the owner turns them on; MAFFL HQ never texts. The welcome tour ends here (SET_INTRO).
   function alertsHere() { // this phone's alert state, for Settings
     if (pushIsOn()) return { on: true, t: "On for this phone." };
     if (!phoneOS()) return { t: "Phone alerts come to the MAFFL HQ icon on your phone. Open MAFFL HQ on your phone to turn them on." };
@@ -1211,7 +1211,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var ah = alertsHere(), pu = SET.push || {};
     return '<div class="sh" style="padding-left:0"><h2>⚙️ Settings</h2></div>' +
       '<div class="card' + (SET_INTRO ? ' stintro' : '') + '"><div class="eb">🔔 How MAFFL HQ reaches you</div>' +
-      '<p class="meta">' + (SET_INTRO ? '<b>Last stop of the tour.</b> ' : '') + 'Alerts on your phone, from this app. That\'s it: no emails or texts unless you turn them on. The red number on the app icon counts trade offers waiting on you and unread chats.</p>' +
+      '<p class="meta">' + (SET_INTRO ? '<b>Last stop of the tour.</b> ' : '') + 'Alerts on your phone, from this app. That\'s it: MAFFL HQ never texts you, and no emails unless you turn them on. The red number on the app icon counts trade offers waiting on you and unread chats.</p>' +
       '<p class="stah' + (ah.on ? ' on' : '') + '">' + (ah.on ? '✅ ' : '🔕 ') + esc(ah.t) + (ah.btn ? ' <button class="b pri" id="stPushOn">Turn on alerts</button>' : '') + '</p>' +
       '<div class="lbl" style="margin-top:10px">Alert me when…</div><p class="meta">All on to start. Turn off anything you\'d rather not hear about.</p>' +
       NOTIFY.map(function (g) { return '<div class="lbl" style="margin-top:12px">' + g[0] + '</div>' +
@@ -1220,8 +1220,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<div class="hfield"><span>@</span><input class="field" id="stHandle" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(SET.handle || "") + '"></div></div>' +
       '<div class="card"><div class="eb">Your contact info</div><p class="meta">Only signed-in owners see it (never the public site). Used for trade texts and emails.</p>' +
       '<label class="lbl" for="stEmail">Email <small>(two? separate with a comma)</small></label><input class="field" id="stEmail" type="email" multiple inputmode="email" autocomplete="email" maxlength="120" value="' + esc(SET.email) + '" placeholder="you@example.com">' +
-      '<label class="lbl" for="stPhone">Mobile</label><p class="meta" style="margin:2px 0 6px">Used only if another owner wants to text you directly, like about a trade. MAFFL HQ won\'t text you unless you turn texts on below.</p><input class="field" id="stPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(fmtPhone(SET.phone)) + '" placeholder="(412) 555-0123">' +
-      '<label class="tg" style="margin-top:8px"><div><b>Texts from MAFFL HQ</b><small>Off until you turn it on. Owners can still text you about a trade from their own phone.</small></div><input type="checkbox" id="stTexts"' + (SET.texts ? ' checked' : '') + '></label></div>' + // 📱 commish 12/12: texts are opt-in
+      '<label class="lbl" for="stPhone">Mobile</label><p class="meta" style="margin:2px 0 6px">Used only if another owner wants to text you directly, like about a trade.</p><input class="field" id="stPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(fmtPhone(SET.phone)) + '" placeholder="(412) 555-0123">' +
+      '</div>' + // 📱 commish 12/12: MAFFL HQ never texts anyone; owners text each other from their own phones
       '<div class="card"><div class="eb">✉️ Email me too, when…</div><p class="meta">Optional. Everything here is off unless you turn it on; your phone alerts already cover the same things.</p>' +
       '<div class="btns" style="margin:6px 0 2px"><button class="b" id="stAllOn">All on</button><button class="b" id="stAllOff">All off</button></div>' +
       NOTIFY.map(function (g) { return '<div class="lbl" style="margin-top:12px">' + g[0] + '</div>' +
@@ -1245,8 +1245,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     b.onclick = function () {
       var n = {}, pu = {}; document.querySelectorAll("[data-nt]").forEach(function (x) { n[x.dataset.nt] = x.checked; });
       document.querySelectorAll("[data-pt]").forEach(function (x) { pu[x.dataset.pt] = x.checked; });
-      var tx = $("stTexts") ? $("stTexts").checked : null; if (tx && $("stPhone").value.replace(/\D/g, "").length < 10) { toast("Add your mobile number to turn texts on"); return; }
-      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, texts: tx, notify: n, push: pu, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
+      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, notify: n, push: pu, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
         busy(0); if (!r.ok) { toast(r.error); return; } SET = r; if (SUM && SUM.handles && r.handle) SUM.handles[ME.owner] = r.handle; closeSheet(); afterChange("Settings saved ✓");
       }).catch(function () { busy(0); toast("Couldn't reach the league server"); });
     };
@@ -5309,16 +5308,16 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   });
   // 👋 Welcome tour: replay the first-visit tour for you (right now), one owner, or everyone (on their next open).
   // 📇 Phone numbers (commish 12/12): the commish loads owners' numbers here, one at a time or as a pasted list. They're stored only in
-  // the backend's Owners tab (never the repo or a public page); signed-in owners see them for trade texts. Each owner's "Texts from
-  // MAFFL HQ" switch stays off until they turn it on in Settings; nothing here changes it, and nothing here texts anyone.
+  // the backend's Owners tab (never the repo or a public page); signed-in owners see them to text each other (trades). MAFFL HQ
+  // itself never texts anyone (commish 12/12); nothing here texts anyone.
   function deskContactsHTML(d) {
     var cs = d && d.contacts; if (!cs) return '';
-    var list = cs.slice().sort(function (a, b) { return String(a.team || a.owner).localeCompare(String(b.team || b.owner)); }), nP = list.filter(function (c) { return c.phone; }).length, nT = list.filter(function (c) { return c.texts; }).length;
-    return acc("contacts", "📇 Phone numbers · " + nP + " of " + list.length + " on file", nT ? nT + " texts on" : "",
+    var list = cs.slice().sort(function (a, b) { return String(a.team || a.owner).localeCompare(String(b.team || b.owner)); }), nP = list.filter(function (c) { return c.phone; }).length;
+    return acc("contacts", "📇 Phone numbers · " + nP + " of " + list.length + " on file", "",
       '<div class="btns" style="margin:6px 0"><button class="b pri" data-ctpaste="1">📋 Paste a list</button></div>' +
-      list.map(function (c) { return '<div class="ditem"><b>' + esc(c.team || c.owner) + '</b> <span class="meta">' + esc(c.owner) + ' · ' + (c.phone ? '📱 ' + esc(fmtPhone(c.phone)) : '⚪ no number') + ' · ' + (c.email ? '✉️ ✓' : 'no email') + ' · texts ' + (c.texts ? 'on' : 'off') + '</span>' +
+      list.map(function (c) { return '<div class="ditem"><b>' + esc(c.team || c.owner) + '</b> <span class="meta">' + esc(c.owner) + ' · ' + (c.phone ? '📱 ' + esc(fmtPhone(c.phone)) : '⚪ no number') + ' · ' + (c.email ? '✉️ ✓' : 'no email') + '</span>' +
         '<div class="btns"><button class="b sm" data-ctedit="' + esc(c.owner) + '">Edit</button></div></div>'; }).join("") +
-      '<p class="meta">Only you and signed-in owners see these (for trade texts), never the public site. Texts from the league stay off until each owner turns them on in Settings. Saving here texts no one.</p>');
+      '<p class="meta">Only you and signed-in owners see these (for trade texts), never the public site. MAFFL HQ never texts anyone; owners text each other from their own phones. Saving here texts no one.</p>');
   }
   // Paste: one owner per line, any order: a name (owner, team, first name or @handle), a 10-digit number, an email if you have one.
   function ctKeys() {
@@ -5351,7 +5350,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function ctClose() { $("cwrap").classList.remove("on"); }
   function ctEditBox(owner) {
     var c = ((DESK && DESK.contacts) || []).filter(function (x) { return norm(x.owner) === norm(owner); })[0]; if (!c) return;
-    $("cbox").innerHTML = '<h3>' + esc(c.team || c.owner) + '</h3><p class="meta">' + esc(c.owner) + ' · texts ' + (c.texts ? 'on (their choice)' : 'off until they turn them on') + '</p>' +
+    $("cbox").innerHTML = '<h3>' + esc(c.team || c.owner) + '</h3><p class="meta">' + esc(c.owner) + '</p>' +
       '<label class="lbl" for="ctPh">Mobile</label><input class="field" id="ctPh" type="tel" inputmode="tel" maxlength="20" value="' + esc(fmtPhone(c.phone)) + '" placeholder="(412) 555-0123">' +
       '<label class="lbl" for="ctEm">Email <small>(two? separate with a comma)</small></label><input class="field" id="ctEm" type="email" inputmode="email" maxlength="120" value="' + esc(c.email) + '">' +
       '<div class="btns"><button class="b" id="cno">Not yet</button><button class="b pri" id="cyes">Save</button></div>';
@@ -6446,7 +6445,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["match", ".lpts", "How he scored", "Tap a player's points to see exactly how he got them."],
     ["", "#chattab", "💬 Chat", "League chat, your tier, and DMs with any owner (✏️ starts one). Commish alerts, trade news and perk moves land here too."],
     ["league", "[data-tab='league']", "🏆 League", "Look anything up: rules, teams, owners, seasons, players. Full standings and the rulebook sit right under the search. Cards with more to see link here too."],
-    ["", "#chip", "👤 You", "Tap your initials any time for Settings: how MAFFL HQ reaches you (phone alerts, and emails or texts only if you want them), your @handle, and this tour again. Let's open it now."]];
+    ["", "#chip", "👤 You", "Tap your initials any time for Settings: how MAFFL HQ reaches you (phone alerts, and emails only if you want them), your @handle, and this tour again. Let's open it now."]];
   var TOUR = {}; // the per-tab first-visit tips now live inside the one tour above
   // 🔔 Alerts step (rollout guide 12/11; moved up 12/12, commish): right after the welcome card, before the tour stops
   // (TR.back holds the tour, which resumes after Done / Not now). Skip on the welcome card still gets it once at the end. Owners get it once
@@ -6460,7 +6459,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return Notification.permission === "default" || (Notification.permission === "granted" && !pushIsOn()) ? "ask" : ""; }
   function alertsCard() { var ios = phoneOS() === "ios", st = TR.stage, li = function (i, b, t) { return '<li><span>' + i + '</span><p><b>' + b + '</b>' + t + '</p></li>'; }, h, go, no = "";
     if (st === "ask") { h = '<div class="tkick">' + (TR.back ? 'Before the tour' : 'One last thing') + '</div><h2>🔔 Turn on alerts</h2><ul>' +
-        li("📣", "This is how MAFFL HQ reaches you.", "Trade offers, DMs, @mentions and commish alerts come straight to this phone. No emails or texts unless you turn them on in Settings.") +
+        li("📣", "This is how MAFFL HQ reaches you.", "Trade offers, DMs, @mentions and commish alerts come straight to this phone. No texts, and no emails unless you turn them on in Settings.") +
         li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
       go = "Turn on alerts"; no = "Not now"; }
     else if (st === "on") { h = '<h2>✅ Alerts are on</h2><ul>' + li("🔔", "A sample alert just went to this phone.", "No banner? Swipe down from the top of the screen to see it.") +
