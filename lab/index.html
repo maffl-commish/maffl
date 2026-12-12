@@ -517,11 +517,12 @@
   .pso{margin-top:14px;padding:10px 12px}.pso>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:15px}.pso>summary::-webkit-details-marker{display:none}
   .pso>summary::after{content:"›";margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s}.pso[open]>summary::after{transform:rotate(90deg)}.pso[open]>summary{margin-bottom:8px}
   .pso .card{box-shadow:none}.bklive{color:var(--red,#c0392b);font-size:11px;font-weight:700}
+  .psban{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:12px 12px 4px;padding:12px 14px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;text-align:left}
+  .psban b{display:block;font:700 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}.psban small{display:block;opacity:.85;font-size:13px;margin-top:2px}.psban .rv{color:#fff}
   .pslink{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--border);background:var(--surface);font:inherit;color:inherit}
   .pslink b{display:block;font:700 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}
   .ltop small{font-size:12px;color:var(--muted);line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .llist{padding:2px 12px}.llist .row{width:100%;gap:10px}
-  #lview{margin-top:6px}
   .stt td{padding:6px 4px}.stt .tn{display:block;max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stt .tw{display:block;font-size:11px;color:var(--muted);font-weight:500}
   .stt tr.dvh td,.stt tr.cut td{font:700 10px var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:9px 4px 3px;border-top:2px solid var(--border)}
   .stt tr.cut td{color:var(--navy)}
@@ -2873,7 +2874,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return x && x.w != null ? x.w + "–" + x.l + (x.t ? "–" + x.t : "") : "";
   }
   // 🏆 From Week 10 the scoreboard (and in Weeks 15–17 your game) opens the Postseason Center, in that tier (commish 12/12).
-  function psMatchLink(tier, wk) { if (offSeason() || wk < 10) return '';
+  function psMatchLink(tier, wk) { if (offSeason() || psSoon() || wk < 10) return '';
     return '<button class="card pslink" data-lgo="post:' + tier + '" style="margin-top:12px"><span class="lsi">🏆</span><span style="flex:1;text-align:left"><b>' + PS_NAME + '</b><small class="meta">' + (wk >= 15 ? 'Bracket & every series' : 'The playoff race, every team\'s scenarios') + '</small></span><span class="rv">›</span></button>'; }
   function boardHTML(r, tier, wk) {
     var myName = teamOf(ME.owner).team, fin = wk < curWk() || r.final;
@@ -3031,12 +3032,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // link lands them on the right page) or to look something up, mostly the rules. So: one search box (rules, teams, owners,
   // seasons, players), Rules and Standings right under it, the other pages as a short plain list. The Board page is gone:
   // those posts live in League chat. A card's link remembers where it came from, so ‹ Back returns to that same card.
-  var LEAGUE_SUB = "", LFROM = "", LFOCUS = "", LVIEW = "div", LQ = "";
+  var LEAGUE_SUB = "", LFROM = "", LFOCUS = "", LQ = "";
   var PZ = { view: "", q: "", dues: "all", sort: "total", cats: { Placement: 1, "Weekly High Score": 1, Division: 1, Coach: 1 }, places: { 1: 1, 2: 1, 3: 1 } };
   var PS_NAME = "Postseason Center"; // commish 12/12 picked the name (it was the Playoff Center, inside Standings)
   var LPAGES = [["standings", "📊", "Standings"], ["post", "🏆", PS_NAME], ["rules", "📋", "Rules"], ["dates", "🗓️", "Key Dates"], ["prizes", "💰", "Dues & Prizes"], ["seasons", "📚", "Seasons"],
     ["records", "📈", "Records"], ["owners", "👤", "Owners"], ["rivals", "⚔️", "Rivalries"], ["draft", "💸", "Auction Draft"]];
-  // Open a League page from anywhere: spec = "page" or "page:focus" (standings:div, standings:seed, standings:U, standings:L;
+  // Open a League page from anywhere: spec = "page" or "page:focus" (standings:div, standings:U, standings:L; old standings:seed opens Upper;
   // post, post:U / post:L opens that tier (the other one unfolds), post:wi opens What If).
   function leagueGo(spec) {
     var p = String(spec || "").split(":"), from = CUR_TAB !== "league" ? CUR_TAB : LFROM;
@@ -3044,7 +3045,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     LEAGUE_SUB = p[0] || ""; LFOCUS = p[1] || ""; LFROM = LEAGUE_SUB ? from : "";
     if (LEAGUE_SUB === "standings" && LFOCUS === "pc") { LEAGUE_SUB = "post"; LFOCUS = ""; } // older cards' links
     if (LEAGUE_SUB === "post") { if ((LFOCUS === "U" || LFOCUS === "L") && LFOCUS !== ME.tier) PS.other = true; if (LFOCUS === "wi") PS.view = "wi"; }
-    if (LEAGUE_SUB === "standings") { if (LFOCUS === "U" || LFOCUS === "L") leagueTier = LFOCUS; else if (LFOCUS === "div" || LFOCUS === "seed") { leagueTier = "U"; LVIEW = LFOCUS; } else leagueTier = ME.tier; }
+    if (LEAGUE_SUB === "standings") { if (LFOCUS === "U" || LFOCUS === "L") leagueTier = LFOCUS; else if (LFOCUS === "div" || LFOCUS === "seed") leagueTier = "U"; else leagueTier = ME.tier; }
     tab("league"); renderLeague();
     if (LEAGUE_SUB === "post") { var po = PS.other && (LFOCUS === "U" || LFOCUS === "L") && $("psother"); $("views").scrollTop = 0; if (po && po.scrollIntoView) setTimeout(function () { po.scrollIntoView({ block: "start" }); }, 0); }
     var me = LEAGUE_SUB === "standings" && document.querySelector("#v-league tr.me"); if (me && me.scrollIntoView) setTimeout(function () { var r = me.getBoundingClientRect(); if (r.bottom > window.innerHeight - 80) me.scrollIntoView({ block: "center" }); }, 0);
@@ -3094,8 +3095,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return row('data-player="' + esc(pkeyHist(p.nm, p.pos)) + '"', esc(p.nm) + (p.pos ? ' <small class="meta">' + esc(p.pos) + '</small>' : ''), 'Drafted ' + p.n + 'x · top price $' + p.top + ' · last ' + p.last, '🏈'); }));
     return out.length ? out.join("") : '<p class="meta" style="padding:10px 2px">Nothing matches "' + esc(q) + '". Try a rule word, a team, an owner, a year or a player.</p>';
   }
-  // ---- Standings: Upper has two views, Divisions (four small tables) and Seeds (if it ended today, with cut lines); Lower
-  // is one seeds table. From Week 10 a button opens the Postseason Center (its own League page, commish 12/12). Off-season: 2026 final,
+  // ---- Standings: Upper is Divisions (four small tables); Lower is its one table. No Seeds view (commish 12/12: seeds, scenarios
+  // and What If live in the Postseason Center); from Week 10 through the postseason a banner on top sends owners there. Off-season: 2026 final,
   // plus the 2027 divisions once posted.
   function fmtGB(g) { return !g ? "–" : (Math.floor(g) || "") + (g % 1 ? "½" : ""); }
   function seedPill(t) { if (!t.rank || /ghost/i.test(t.team)) return ""; var c = t.tier === "U" ? (t.rank <= 2 ? "bye" : t.rank <= 6 ? "po" : t.rank >= 11 ? "rel" : t.rank >= 9 ? "sd" : "") : (t.rank <= 2 ? "po" : t.rank <= 4 ? "sd" : "");
@@ -3290,8 +3291,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function psPage() {
     var off = offSeason(), mine = ME.tier === "L" ? "L" : "U", other = mine === "U" ? "L" : "U", TN = { U: "Upper Tier", L: "Lower Tier" };
     if (psSoon()) return '<div class="pad"><div class="card"><div class="eb">Opens in Week 10</div><h3>The race starts here in Week 10</h3><p>Every team\'s playoff, relegation and promotion scenarios, What If, and then the bracket and every series through Week 17.</p>' +
-      '<div class="btns"><button class="b" data-lgo="standings:' + (mine === "U" ? "seed" : "L") + '">Seeds today ›</button></div></div></div>';
-    var views = off ? [] : psPost() ? [["bk", "Bracket"], ["pic", "Final seeds"]] : [["sc", "Scenarios"], ["wi", "What If"]];
+      '<div class="btns"><button class="b" data-lgo="standings:' + mine + '">Standings ›</button></div></div></div>';
+    var views = off ? [["bk", "Bracket"], ["fin", "Final seeds"]] : psPost() ? [["bk", "Bracket"], ["pic", "Final seeds"]] : [["sc", "Scenarios"], ["wi", "What If"]];
     if (views.length && !views.some(function (v) { return v[0] === PS.view; })) PS.view = views[0][0];
     var vn = (views.filter(function (v) { return v[0] === PS.view; })[0] || ["", "Bracket"])[1];
     var h = '<div class="pad">' + (views.length ? '<div class="seg seg2" id="psview" style="margin:12px 0 0">' + views.map(function (v) { return '<button data-psv="' + v[0] + '"' + (PS.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' : '');
@@ -3302,7 +3303,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return h + '</div>';
   }
   function psBody(tier, own) {
-    if (offSeason()) return lBracket(tier);
+    if (offSeason()) return PS.view === "fin" ? lSeeds(tier, true) : lBracket(tier);
     if (PS.view === "bk") return lBracket(tier);
     if (PS.view === "wi") return wiPage(tier, own);
     var D = pcData(tier);
@@ -3588,14 +3589,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return raced;
   }
   function lStandings() {
-    var off = offSeason(), post = !off && W && W.weekNumber >= 14, up = leagueTier === "U", sd = !up || LVIEW !== "div", h;
-    h = '<div class="seg seg2" id="lseg"><button data-t="U"' + (up ? ' class="on"' : '') + '>Upper</button><button data-t="L"' + (!up ? ' class="on"' : '') + '>Lower</button></div>';
-    if (up) h += '<div class="seg seg2" id="lview"><button data-v="div"' + (LVIEW === "div" ? ' class="on"' : '') + '>Divisions</button><button data-v="seed"' + (LVIEW === "seed" ? ' class="on"' : '') + '>' + (off ? 'Final seeds' : 'Seeds') + '</button></div>';
-    h += '<div class="sh"><h2>' + (!sd ? 'Divisions' : off ? (up ? 'Final seeds' : 'Lower Tier') : up ? 'Seeds' : 'Lower Tier') + '</h2><small>' + (off ? '2026 final' : 'Through Wk ' + W.weekNumber + (W.weekNumber >= 14 ? ' · regular season final' : '')) + '</small></div><div class="pad">';
-    if (!off && !psSoon()) h += '<button class="card pslink" data-lgo="post"><span class="lsi">🏆</span><span style="flex:1;text-align:left"><b>' + PS_NAME + '</b><small class="meta">' + esc(lHint("post")) + '</small></span><span class="rv">›</span></button>';
-    if (!sd) h += lDivisions(off);
-    else if (off) h += lSeeds(leagueTier, true);
-    else { var D = pcData(leagueTier); h += !D ? '<div class="card"><p class="meta">Working out the seeds…</p></div>' : D.err ? lSeeds(leagueTier, false) : pcPicture(leagueTier, D, post); }
+    var off = offSeason(), up = leagueTier === "U", h = '';
+    if (!off && !psSoon()) h += '<button class="psban" data-lgo="post"><span class="lsi">🏆</span><span style="flex:1;text-align:left"><b>The ' + PS_NAME + ' is open</b><small>' + (psPost() ? 'The bracket and every series, with live scores, are there now.' : 'Seeds, every team\'s scenarios and What If are there now.') + '</small></span><span class="rv">›</span></button>';
+    h += '<div class="seg seg2" id="lseg"><button data-t="U"' + (up ? ' class="on"' : '') + '>Upper</button><button data-t="L"' + (!up ? ' class="on"' : '') + '>Lower</button></div>';
+    h += '<div class="sh"><h2>' + (up ? 'Divisions' : 'Lower Tier') + '</h2><small>' + (off ? '2026 final' : 'Through Wk ' + W.weekNumber + (W.weekNumber >= 14 ? ' · regular season final' : '')) + '</small></div><div class="pad">';
+    h += up ? lDivisions(off) : lSeeds("L", off);
     if (off) h += lAlign27();
     return h + '</div>';
   }
@@ -3760,7 +3758,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#v-league [data-lsub]").forEach(function (b) { b.onclick = function () { LEAGUE_SUB = b.dataset.lsub; LFROM = ""; if (LEAGUE_SUB === "standings") leagueTier = ME.tier; renderLeague(); $("views").scrollTop = 0; }; });
     document.querySelectorAll("#v-league [data-lfrom]").forEach(function (b) { b.onclick = function () { var f = LFROM || "home"; LFROM = ""; LEAGUE_SUB = ""; renderLeague(); tab(f); }; });
     document.querySelectorAll("#lseg button").forEach(function (b) { b.onclick = function () { leagueTier = b.dataset.t; renderLeague(); }; });
-    document.querySelectorAll("#lview button").forEach(function (b) { b.onclick = function () { LVIEW = b.dataset.v; renderLeague(); }; });
     document.querySelectorAll("#psview button").forEach(function (b) { b.onclick = function () { PS.view = b.dataset.psv; renderLeague(); }; });
     var pso = $("psother"); if (pso) pso.addEventListener("toggle", function () { if (pso.open !== PS.other) { PS.other = pso.open; if (PS.other) renderLeague(); } });
     if (LEAGUE_SUB === "post" && PS.view === "wi") wiBind();
