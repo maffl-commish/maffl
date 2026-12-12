@@ -146,12 +146,7 @@ function deskAct_(me, b) {
     if (w) st.showdown[tr] = w; else delete st.showdown[tr];
     setProp_("OFFSEASON", JSON.stringify(st)); log_(me.owner, "showdown", tr, w || "(cleared)", "", "");
     return { ok: true, off: st }; }
-  if (b.op === "alignfreeze") { // 🔒 freeze day (commish 12/11: Sun Aug 22, two weeks before the draft): divisions final; undo with on:false
-    var s3 = offState_(), on = b.on !== false && b.on !== "false"; if (!s3.align) return { ok: false, error: "Post the 2027 divisions first" };
-    if (on) s3.align.final = { at: new Date().toISOString(), by: me.owner }; else delete s3.align.final;
-    setProp_("OFFSEASON", JSON.stringify(s3)); log_(me.owner, "align", on ? "freeze" : "unfreeze", "", "", "");
-    deskPost_("note", on ? "🔒 2027 divisions are final. Division Swaps are closed." : "🔓 2027 divisions unfrozen. Division Swaps are open again.", "", "ALIGN");
-    return { ok: true, off: s3 }; }
+  if (/^(alignfreeze|swapact|schedpost|schedclear)$/.test(String(b.op))) return offDesk_(me, b); // mod_offseason.js
   if (b.op === "alignpost" || b.op === "alignclear") { // 🛡️ post (or take down) the provisional 2027 Upper divisions
     var s2 = offState_();
     if (s2.align && s2.align.final) return { ok: false, error: "The 2027 divisions are frozen. Undo the freeze first." };

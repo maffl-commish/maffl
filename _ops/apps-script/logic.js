@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.03";
+var VERSION = "1.04";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -433,7 +433,7 @@ function menuUnlock() {
 // logic.js had grown to 91 KB. Each part is cached 5 min under this VERSION (bump VERSION when you change any part, so the
 // change and the core load together) and a last good copy is kept 6 h, so a GitHub hiccup doesn't take sign-in down.
 // daily.js stays lazy (need_("daily")). Keep every file under ~90 KB.
-var PARTS = ["mod_trades", "mod_espn", "mod_social", "mod_desk", "mod_sched"];
+var PARTS = ["mod_trades", "mod_espn", "mod_social", "mod_desk", "mod_sched", "mod_offseason"];
 // Pre-launch review B4: a part with a syntax error used to be cached as the "last good" copy and then take sign-in down.
 // Now it's compiled (not run) first; a broken one is skipped and the last good copy (6 h) is used instead.
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }

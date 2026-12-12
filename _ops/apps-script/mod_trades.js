@@ -222,7 +222,7 @@ function perk_(me, b) {
     if (taken.length >= INSURANCE_MAX) return { ok: false, error: "All " + INSURANCE_MAX + " are taken this season" };
     if (taken.some(function (r) { return norm_(r.owner) === norm_(me.owner); })) return { ok: false, error: "You already have it" };
   } else if (b.perk === "divswap") {
-    return { ok: false, error: "Division Swaps are off-season only (open when provisional divisions post; lock at the freeze two weeks before the draft)" };
+    return divSwapReq_(me, b); // 🔁 off-season: mod_offseason.js (fee charged at the freeze, not here)
   }
   var cost = P.cost * qty, id = "P" + Utilities.getUuid().slice(0, 8).toUpperCase();
   var dup = rows_("Perks").filter(function (r) { return r.status === "REQUESTED" && norm_(r.owner) === norm_(me.owner) && r.perk === b.perk && Number(r.qty) === qty &&
@@ -349,9 +349,9 @@ function ledger_(mode) {
     var P = PERKS[r.perk] || { name: r.perk };
     if (r.status === "REVERSED") out.push({ seed: isSeedRow_(r), id: "L-" + r.perk_id + "R", season: 2026, owner: r.owner, category: "Spend", type: "Reversed: " + P.name, amount: Math.abs(Number(r.cost) || 0),
       notes: "commish reversed app request " + r.perk_id + (r.reason ? " · " + String(r.reason).slice(0, 80) : ""), approved: r.updated_ts });
-    out.push({ seed: isSeedRow_(r), id: "L-" + r.perk_id, season: 2026, owner: r.owner, category: "Spend", type: P.name, amount: -Math.abs(Number(r.cost) || 0),
+    out.push({ seed: isSeedRow_(r), id: "L-" + r.perk_id, season: r.perk === "divswap" ? (Number((String(r.note).match(/(20\d\d) freeze/) || [])[1]) || 2027) : 2026, owner: r.owner, category: "Spend", type: P.name, amount: -Math.abs(Number(r.cost) || 0),
       notes: (r.perk === "faab" ? "+$" + 20 * (Number(r.qty) || 1) + " FAAB" : r.perk === "double" ? "Wk " + r.week + " · " + r.player + (r.pos ? " (" + r.pos + ")" : "")
-        : r.perk === "swap" ? "Wk " + r.week + " · swapped opponents with " + r.swap_with : r.perk === "insurance" ? "2026 season" : "") + " · app request " + r.perk_id,
+        : r.perk === "swap" ? "Wk " + r.week + " · swapped opponents with " + r.swap_with : r.perk === "insurance" ? "2026 season" : r.perk === "divswap" ? "swapped divisions with " + r.swap_with : "") + " · app request " + r.perk_id,
       approved: r.updated_ts });
   });
   rows_("Offers").forEach(function (o) {
