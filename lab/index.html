@@ -2,6 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // 🚚 Go-live switch (_ops/scripts/reel_cutover.py sets this true on Jan 6): opened at /lab/, the app forwards to the
+  // site root, same sign-in (same site, same phone storage). Commish escape hatch: /lab/?stay=1 (undo: ?stay=0).
+  var LIVE_AT_ROOT = false;
+  (function () { try {
+    var l = location; if (!LIVE_AT_ROOT || !/\/lab\/(index\.html)?$/.test(l.pathname)) return;
+    if (/[?&]stay=1/.test(l.search)) localStorage.setItem("maffl_lab_stay", "1");
+    if (/[?&]stay=0/.test(l.search)) localStorage.removeItem("maffl_lab_stay");
+    if (localStorage.getItem("maffl_lab_stay") === "1") return;
+    l.replace(l.pathname.replace(/lab\/(index\.html)?$/, "") + l.hash);
+  } catch (e) {} })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -958,7 +970,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var L = localStorage, o = L.getItem("maffl_lab_owner"), p = L.getItem("maffl_lab_pin");
   if (!o || !p || L.getItem("maffl_lab_mode") !== "desk") return;
   var u = L.getItem("maffl_lab_api") || "https://script.google.com/macros/s/AKfycbx4FPhfh6Gyn8Uh06idINdn-r_0tgXcd7ypwH7NpTA29zCAK-sWhjV8V7qGBJri-6fnvQ/exec";
-  var call = function (a, x) { return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: a, owner: o, pin: p }, x || {})) }).then(function (r) { return r.json(); }); };
+  var call = function (a, x) { var c = window.AbortController ? new AbortController() : null; if (c) setTimeout(function () { c.abort(); }, 20000); // audit 12/12: never wait forever
+    return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: a, owner: o, pin: p }, x || {})), signal: c ? c.signal : undefined }).then(function (r) { return r.json(); }); };
   window.__EARLY = { desk: call("desk"), sum: call("summary"), log: call("chat", { room: "desk" }) };
   document.body.classList.add("deskmode", "fastdesk");
   var d = document.getElementById("desk"), h = L.getItem("maffl_lab_deskhtml");
@@ -1034,9 +1047,17 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function tracked(p, quiet) { if (quiet) return p; net(1); return p.then(function (x) { net(-1); return x; }, function (e) { net(-1); throw e; }); }
   var QUIET = { react: 1, vote: 1, inbox: 1, taplog: 1 };
+  // ⏱️ Never wait forever (audit 12/12): a read gives up after 20 s, a change after 60 s, a desk job after 6 min (the
+  // server's own limit). The screen then shows its "Couldn't reach the league server" note with Try again.
+  var READ_CALLS = { summary: 1, inbox: 1, chat: 1, board: 1, settings: 1, login: 1, track: 1, taplog: 1 };
+  function timed(u, o, ms, text) {
+    var c = typeof AbortController !== "undefined" ? new AbortController() : null, t = c ? setTimeout(function () { c.abort(); }, ms) : 0;
+    return fetch(u, c ? Object.assign({}, o, { signal: c.signal }) : o).then(function (r) { return text ? r.text() : r.json(); })
+      .then(function (x) { clearTimeout(t); return x; }, function (e) { clearTimeout(t); throw e; });
+  }
   function api(action, body, quiet) {
     body = Object.assign({ action: action }, body || {});
-    return tracked(fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }), quiet || QUIET[action])
+    return tracked(timed(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }, READ_CALLS[action] ? 20000 : action === "deskact" ? 360000 : 60000), quiet || QUIET[action])
       .then(function (r) { if (r && r.auth === false && action !== "login" && action !== "request") staleSignOut(r.error); if (r && r.ok && MOMENTS[action]) { var m = MOMENTS[action]; setTimeout(function () { nudge(m[0], m[1]); }, 1800); }
         // An ESPN write that arrived while the last one was still finishing comes back { wait: n }: queue it and re-send by itself (up to 3 times).
         if (r && r.wait && action === "deskact" && (body._tries || 0) < 3) { toast("⏳ Queued: ESPN is finishing the last change. Sending in " + r.wait + "s…");
@@ -1050,13 +1071,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     store("maffl_lab_pin", ""); try { localStorage.removeItem("maffl_lab_sum"); } catch (e) {}
     showWelcome("pin", msg || "You've been signed out. Sign in again.");
   }
-  function apiGet(q, quiet) { return tracked(fetch(API_URL + "?" + new URLSearchParams(q).toString()).then(function (r) { return r.json(); }), quiet); }
+  function apiGet(q, quiet) { return tracked(timed(API_URL + "?" + new URLSearchParams(q).toString(), {}, 20000), quiet); }
   function ld(msg, cls) { return '<div class="ld' + (cls ? " " + cls : "") + '"><span class="spin"></span><span>' + esc(msg || "Loading…") + '</span></div>'; }
   // The signed-in summary is the slowest call (Apps Script + the Sheet). Start it right away, alongside the
   // static files, and paint from this phone's last copy until the fresh one lands.
   var SUM_OK = false, SUM_FAIL = false, SUM_KEY = "maffl_lab_sum", EARLY_SUM = null;
   // While the signed-in summary is on its way: a spinner. If it couldn't be fetched: say so, with Try again.
-  function sumWait(msg) { return SUM_FAIL ? '<div class="pad" style="text-align:center"><p class="p"><b>Couldn\'t reach the league server.</b></p><p class="meta" style="margin:4px 0 12px">Check your signal, then try again.</p><button class="b pri sumRetry" style="display:block;margin:0 auto">Try again</button></div>' : ld(msg); }
+  function sumWait(msg) { return SUM_FAIL ? '<div class="pad" style="text-align:center"><p class="p"><b>Couldn\'t reach the league server.</b></p><p class="meta" style="margin:4px 0 12px">It may be busy, or your signal is weak. Try again in a moment.</p><button class="b pri sumRetry" style="display:block;margin:0 auto">Try again</button></div>' : ld(msg); }
   (function () {
     var o = store("maffl_lab_owner"), pin = store("maffl_lab_pin"); if (!API_URL || !o || !pin) return;
     EARLY_SUM = window.__EARLY ? window.__EARLY.sum : api("summary", { owner: o, pin: pin });
@@ -1154,7 +1175,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     for (; j < src.length; j++) { if (src[j] === open) d++; if (src[j] === close) { d--; if (!d) break; } }
     return new Function("return " + src.slice(k, j + 1))();
   }
-  function getText(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.text(); }); }
+  // League pages: fresh copy first (15 s), else the copy this phone already has, so a weak signal still opens the app (audit 12/12).
+  function getText(u) { return timed(u, { cache: "no-cache" }, 15000, 1).catch(function () { return timed(u, { cache: "force-cache" }, 15000, 1); }); }
   // SIDE.x: "loading" until it lands, then "ok" or "fail" (views show a spinner or a can't-load note).
   var SIDE = { prize: "loading", credits: "loading", rules: "loading", rosters: "loading" };
   function bootMsg(m) { var b = $("bootmsg"); if (b) b.textContent = m; }
@@ -1342,7 +1364,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!API_URL || !ME) return;
     var early = EARLY_SUM && norm(store("maffl_lab_owner")) === norm(ME.owner) ? EARLY_SUM : null; EARLY_SUM = null; // already on its way
     (early || api("summary", creds())).then(function (r) {
-      if (!r.ok) { if (!SUM_OK) { SUM_OK = true; refreshTeam(); } return; }
+      if (!r.ok) { if (!SUM_OK) { SUM_FAIL = true; refreshTeam(); if (CH.open && CH.view === "inbox") drawInbox(); } return; } // busy or an error: say so, with Try again (audit 12/12)
       if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } // older phones swap their passphrase for a device token
       SUM = r; SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
       if (CH.open && CH.view === "inbox") drawInbox();
@@ -3964,6 +3986,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b> <span class="meta">' + esc(o) + '</span><div class="btns">' + deskBtn("issue", o, "🔑 Issue passphrase", 1) + '</div></div>'; }).join("") + '</details></div>';
     if ((d.oldPin || []).length) h += '<div class="dsk"><details' + (d.legacyPins ? '' : ' open') + '><summary>⚠️ ' + d.oldPin.length + ' owner' + (d.oldPin.length === 1 ? '' : 's') + ' on an old two-word passphrase' + (d.legacyPins ? ' (easy to guess: reissue before go-live)' : ' (these no longer work: reissue)') + '</summary>' + d.oldPin.map(function (o) {
       return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b> <span class="meta">' + esc(o) + '</span><div class="btns">' + deskBtn("issue", o, "🔑 Issue a new one", 1) + '</div></div>'; }).join("") + '</details></div>'; // review B6
+    // 🔐 Go-live switch (audit 12/12): turn the old two-word passphrases off once every owner has a new one.
+    if (d.legacyCan) h += '<div class="dsk"><div class="dkpoll"><span>🔐 Old passphrases: ' + (d.legacyPins ? 'still work' : 'off') + '</span><button class="b sm' + (d.legacyPins ? ' pri' : '') + '" data-oldpins="' + (d.legacyPins ? 'off' : 'on') + '">' + (d.legacyPins ? 'Turn off' : 'Turn back on') + '</button></div><div class="meta">' + (d.legacyPins ? 'Turn these off once every owner has a passphrase from the desk (go-live night).' : 'Only passphrases issued from the desk work. Signed-in phones stay signed in.') + '</div></div>';
     return h; }
   function deskRobotsHTML(d) { var h = "";
     var ls2 = d.sync && d.sync.last, tk = d.tick || {}, tkAge = tk.at ? (Date.now() - new Date(tk.at).getTime()) / 6e4 : null;
@@ -4484,6 +4508,16 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         if (!r.ok) { toast(r.error || "Didn't switch"); return; }
         SUM.season = r.season; saveSum(SUM); if (DESK) { DESK.season = r.season; DESK.seasonAt = new Date().toISOString(); }
         seasonRedraw(); toast(r.season === "off" ? "🗓️ REEL is in Off-season mode" : "🏈 REEL is back In season"); if (DK.open) loadDeskLog(); })
+        .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
+  document.addEventListener("click", function (e) { // 🔐 old passphrases on/off (audit 12/12)
+    var el = e.target.closest("[data-oldpins]"); if (!el || !ME || !ME.commish) return;
+    var off = el.dataset.oldpins === "off", left = DESK && DESK.oldPin ? DESK.oldPin.length : 0;
+    confirmBox(off ? "Turn off old passphrases?" : "Turn old passphrases back on?", '<p class="p">' + (off
+      ? (left ? '<b>' + left + ' owner' + (left === 1 ? '' : 's') + ' still on an old passphrase</b> won\'t be able to sign in on a new phone until you issue a new one. ' : '') + 'Phones already signed in stay signed in.'
+      : 'The old two-word passphrases will sign in again. They are easy to guess.') + '</p>', off ? "Turn off" : "Turn back on", off).then(function (ok) {
+      if (!ok) return; busy(1);
+      api("deskact", Object.assign(creds(), { op: "oldpins", target: "", on: !off })).then(function (r) { busy(0);
+        if (!r.ok) { toast(r.error || "Didn't save"); return; } if (DESK) DESK.legacyPins = r.legacyPins; toast(r.legacyPins ? "🔓 Old passphrases work again" : "🔐 Old passphrases are off"); if (DK.open) drawDesk(); })
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
   // 📣 Commish alert (desk): one announcement into every group chat (league + both tiers), pinned on top of each.
   function deskAlertHTML() { return '<div class="dsk"><div class="dkpoll"><span>📣 Commish alert</span><button class="b sm pri" id="dkalert">＋ New alert</button></div><div class="meta">Posts to League chat and both tier chats, pinned on top.</div></div>'; }

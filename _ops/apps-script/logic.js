@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.04";
+var VERSION = "1.05";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -31,6 +31,11 @@ function perkDeadline_(week) {
 // Older two-word passphrases (plain SHA-256, ~7,000 possibilities) still verify while this is true. Go-live switch
 // (pre-launch review B6): reissue every owner still listed under "old passphrase" on the desk, then set it to false.
 var LEGACY_PINS = true;
+// 🔐 Go-live (audit 12/12): the commish turns old passphrases off from the desk (Owner access → Turn off old passphrases)
+// once every owner has a new one. Script property OLD_PASSPHRASES = "off" wins over LEGACY_PINS; "on" puts them back.
+function legacyOn_() { return LEGACY_PINS && prop_("OLD_PASSPHRASES") !== "off"; }
+// Public GETs take a week number from anyone: only 1–18 counts, so made-up weeks can't skip the caches (audit 12/12).
+function wk_(w) { var n = Math.floor(Number(w)); return n >= 1 && n <= 18 ? n : ""; }
 // 💤 REEL mode (commish 11/24: REEL waits for the off-season; finish 2026 on classic MAFFL HQ).
 //   "live" = everything (owners' app, robots, card lines).
 //   "desk" = commish desk only: the tick + daily run do commish jobs (👻 Ghost step, 📰 Pulse headline pick, robot
@@ -80,9 +85,9 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     if (p.action === "summary") { // public counts: cached a minute so anonymous calls can't keep the Sheet busy
-      var pc = CacheService.getScriptCache(), pk = "pubsum:" + (p.week || ""), hit = pc.get(pk); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+      var pc = CacheService.getScriptCache(); p.week = wk_(p.week); var pk = "pubsum:" + p.week, hit = pc.get(pk); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
       var pub = JSON.stringify(summary_(p.week, null)); try { pc.put(pk, pub, 60); } catch (e) {} return ContentService.createTextOutput(pub).setMimeType(ContentService.MimeType.JSON); }
-    if (p.action === "live") { try { return json(live_(p.tier, p.week)); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // public counts only; private data needs POST + passphrase
+    if (p.action === "live") { try { return json(live_(p.tier, wk_(p.week))); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // public counts only; private data needs POST + passphrase
     if (p.action === "rosters") { try { return json(rosters_(p.tier)); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // what ESPN shows on each roster (public to the league anyway)
     if (p.action === "daily") { need_("daily"); return json(DAILY.view()); } // scores, standings, Coach, Survivor, moves, card lines (league-public)
     if (p.action === "ledger") return json({ ok: true, mode: syncMode_(), rows: ledger_(p.mode === "live" ? "live" : p.mode === "test" ? "test" : syncMode_()) }); // credit moves are public anyway
@@ -101,7 +106,13 @@ function health_() {
   var tick = age("LAST_TICK"), daily = age("LAST_DAILY"), sync = {}; try { sync = JSON.parse(prop_("LAST_SYNC") || "{}"); } catch (e) {}
   var mail = null; try { mail = MailApp.getRemainingDailyQuota(); } catch (e) {}
   if (REEL_MODE === "off") return { ok: true, healthy: true, paused: true, version: VERSION, tickMin: tick, dailyMin: daily };
-  return { ok: true, healthy: tick !== null && tick <= 40, version: VERSION, tickMin: tick, dailyMin: daily, syncOk: sync.ok !== false, mailLeft: mail };
+  // Audit 12/12: the daily run (5 AM + 5 PM ET) counts too. More than 13½ hours since the last one, or a run that
+  // died and won't be retried (dailyStuck_), means not healthy, so the uptime monitor tells the commish.
+  var stuck = false; try { need_("daily"); stuck = dailyStuck_(); } catch (e) {}
+  var dailyOk = (daily === null || daily <= 810) && !stuck, healthy = tick !== null && tick <= 40 && dailyOk;
+  if (!healthy) try { var hc = CacheService.getScriptCache(); if (!hc.get("healthwarn")) { hc.put("healthwarn", "1", 21600);
+    alertMail_("REEL health check failed: " + (tick === null || tick > 40 ? "the 15-minute robot last ran " + (tick === null ? "never" : tick + " min ago") + ". Check Apps Script → Triggers. " : "") + (dailyOk ? "" : stuck ? "today's daily run died and won't retry on its own. " : "the daily run last ran " + Math.round(daily / 60) + " hours ago.")); } } catch (e) {}
+  return { ok: true, healthy: healthy, version: VERSION, tickMin: tick, dailyMin: daily, dailyStuck: stuck, syncOk: sync.ok !== false, mailLeft: mail };
 }
 
 // Body is sent as text/plain JSON (avoids a CORS preflight from GitHub Pages).
@@ -218,7 +229,7 @@ function hashV1_(salt, pin) { return hex_(Utilities.computeDigest(Utilities.Dige
 function hash_(salt, pin) { return "h2:" + hmac_(salt + ":" + normPin_(pin), pepper_(true)); }
 function pinOk_(o, pin) {
   var h = String(o.pin_hash || ""); if (!h || !normPin_(pin)) return false;
-  if (h.indexOf("h2:") !== 0) return LEGACY_PINS && hashV1_(o.salt, pin) === h;
+  if (h.indexOf("h2:") !== 0) return legacyOn_() && hashV1_(o.salt, pin) === h;
   var k = pepper_(false); return !!k && "h2:" + hmac_(o.salt + ":" + normPin_(pin), k) === h;
 }
 // Device token: handed out at sign-in and kept on the phone instead of the passphrase. Tied to the owner's salt, so a
@@ -307,7 +318,7 @@ function request_(owner, note) {
   if (recent >= 3) return { ok: false, error: "Already requested. The commish will text you." };
   sheet_("Requests").appendRow(cells_([new Date(), o.owner, String(note || "").slice(0, 300), "OPEN", "", ""]));
   var cache = CacheService.getScriptCache(), sentHr = Number(cache.get("reqmail") || 0); // at most 10 request emails an hour (the desk still gets every one)
-  if (sentHr < 10) try { cache.put("reqmail", String(sentHr + 1), 3600); var to = Session.getEffectiveUser().getEmail();
+  if (sentHr < 10 && mailLeft_() >= 35) try { cache.put("reqmail", String(sentHr + 1), 3600); var to = Session.getEffectiveUser().getEmail();
   MailApp.sendEmail(to, "MAFFL HQ: passphrase request from " + o.owner,
     o.owner + " (" + o.team + ") asked for their PIN.\n\nNote: " + (note || "—") +
     "\n\nTo finish: open the MAFFL HQ App Sheet → MAFFL menu → Set / reset a passphrase, text it to them, then MAFFL → Mark request done.\n" +

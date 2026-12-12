@@ -1,0 +1,48 @@
+# MAFFL App at root — after the Jan 6 go-live switch, keeps the root app (index.html + sw.js) in step with lab/.
+#
+# lab/index.html and lab/sw.js stay the ONE copy people edit. After `_ops/scripts/reel_cutover.py switch`, the root
+# index.html and sw.js are generated from them (paths rewritten for the root). This job rebuilds them and commits
+# when they changed. Before the switch it does nothing (the root is still the classic home: no BUILT marker).
+#
+# Triggers: a push to main that touches lab/index.html, lab/sw.js or the script; daily 6:41 AM ET as a safety net
+# (robot pushes made with the Actions token don't start other workflows); or Run workflow.
+# A failure reaches the Commish desk (and the commish's email) through Desk notify.
+name: App at root
+
+on:
+  push:
+    branches: [main]
+    paths: ['lab/index.html', 'lab/sw.js', '_ops/scripts/reel_cutover.py']
+  schedule:
+    - cron: '41 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-root
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build
+        run: python3 _ops/scripts/reel_cutover.py build
+      - name: Commit if changed
+        run: |
+          git add index.html sw.js
+          if git diff --cached --quiet; then echo "Root app already current."; exit 0; fi
+          git config user.name "maffl-app-robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "App at root: rebuild index.html + sw.js from lab/"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
+          exit 1

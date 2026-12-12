@@ -309,17 +309,26 @@ The backend doesn't move at all.
 
 ### The switch (one scripted commit, not hand edits)
 
+**Script: `python3 _ops/scripts/reel_cutover.py`** (built 12/12). `check` = dry run on a temp copy (every file the root
+page loads exists, `/lab/` still works, rollback restores the classic home exactly); `switch` = steps 2–5 below in this
+working tree, then commit + push; `rollback` = undo (classic home back, root `sw.js` removed, `/lab/` stops forwarding).
+After the switch, the **App at root** workflow rebuilds the root `index.html` + `sw.js` from `lab/` on every push, so
+`lab/index.html` stays the one file to edit. Steps 7–9 stay separate (the script prints them).
+
 1. **Tag** the last classic commit `classic-final` (instant restore point).
 2. **Keep the old home** as `classic.html` (reachable from League → History "Classic site"), or retire it.
-3. **Build step** (script, so `lab/` keeps working): copy `lab/index.html` → `index.html`, rewrite the 33 `../`
-   refs, point `vault-data.js` / `weekfacts-data.js` at `lab/`, add `<link rel="manifest">`, app title,
-   theme-color, description, GA tag; drop `noindex`; `STAGE = "live"`.
+3. **Build step** (script, so `lab/` keeps working): copy `lab/index.html` → `index.html`, rewrite the `../`
+   refs, point `vault-data.js` / `weekfacts-data.js` at `lab/`, theme-color, description, GA tag; drop `noindex`;
+   `STAGE = "live"`. Also `lab/sw.js` → root `sw.js` (alerts / Home Screen badge at the root) and the 192 px icon in
+   the root `manifest.json`.
 4. **URLs:** `APP_LINK` (app) and `APP_URL` (logic.js) → root; drop the `maffl_lab_api` override.
-5. **`lab/index.html` → redirect** to `../index.html` keeping `#offer-ID` hashes (testers' bookmarks and texted links).
+5. **`lab/` forwards to the root** keeping `#offer-ID` hashes (`LIVE_AT_ROOT = true`; commish `/lab/?stay=1` stays,
+   `?stay=0` undoes). Same site, so owners stay signed in. Lab Home Screen icons (commish, beta crew) need re-adding
+   from the root, and alerts turning on again there.
 6. **Retired pages** (`stats.html`, `overview.html`, later `speakup.html`) → small redirect stubs, never 404s.
 7. **Backend flips:** `CREDIT_SYNC=live`, `OWNER_EMAILS="live"`, `LEGACY_PINS = false` (after every owner has a new
    passphrase; the desk's Owner access line shows how many are left). `STAGE = "live"` also stops the app honouring the
-   `maffl_lab_api` test override.
+   `maffl_lab_api` test override. Old passphrases: Desk → Owner access → 🔐 Old passphrases → Turn off (no push).
 8. **Robots:** stop `pulse-draft.yml`'s Claude step; keep the data job.
 9. **Announce:** passphrase emails, launch post. Watch desk + Apps Script executions for the first evening.
 
@@ -331,7 +340,8 @@ Sunday game windows.
 
 ### Rollback
 
-`git revert <switch commit>` → classic home is back in ~2 minutes; app stays reachable at `lab/`.
+`python3 _ops/scripts/reel_cutover.py rollback`, commit, push (or `git revert <switch commit>`) → classic home is back
+in ~2 minutes; app stays reachable at `lab/`.
 Backend and Sheet unaffected.
 
 ## 7. Continuity
@@ -340,5 +350,6 @@ Backend and Sheet unaffected.
   repo secrets); Anthropic API key (repo secret); Claude scheduled task. Keep a sealed note of who can get into each.
 - **Second admin:** share the Sheet (Editor) and the GitHub repo (collaborator) with one trusted owner so the league
   survives a lost phone or account.
-- **Backups:** git is the code backup. Export the Sheet (File → Download .xlsx) monthly and before go-live, and keep
-  it off the repo (it holds contacts and hashes).
+- **Backups:** git is the code backup. The Sheet: a private Drive copy "MAFFL HQ backend backup <date> (copy, don't
+  edit)" (first one 12/11/2026), then weekly. Never share the copies and keep them off the repo (they hold contacts and
+  hashes). Restore: point nothing at the copy; copy rows back into the live Sheet by hand, tab by tab.

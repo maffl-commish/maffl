@@ -97,7 +97,7 @@ function desk_(me) {
     access: openRequests_().map(function (r) { var o = ownerRow_(r.owner) || {}; return { owner: r.owner, team: o.team, ts: r.ts, note: String(r.note || ""), hasPin: !!o.pin_hash }; }),
     locked: owners.filter(function (o) { return String(o.locked) === "Y"; }).map(function (o) { return o.owner; }),
     noPin: owners.filter(function (o) { return !o.pin_hash && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
-    oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: LEGACY_PINS, // review B6
+    oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: legacyOn_(), legacyCan: LEGACY_PINS, // review B6; audit 12/12: desk switch
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
     moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };
@@ -116,7 +116,23 @@ function tourStamp_(o) { ensureCol_("Owners", "tour"); setCell_("Owners", o._row
 function dailyOnce_(why) {
   var c = CacheService.getScriptCache(); if (c.get("daily_running")) return { ok: false, error: "The daily run is already going. Give it a few minutes." };
   c.put("daily_running", "1", 360);
-  try { need_("daily"); return DAILY.run(why); } finally { c.remove("daily_running"); }
+  try { need_("daily");
+    try { var ds = dailyStart_(), slot = DAILY.slot(); setProp_("DAILY_START", JSON.stringify({ slot: slot, at: new Date().toISOString(), n: ds.slot === slot ? (ds.n || 0) + 1 : 1, why: why })); } catch (e) {}
+    return DAILY.run(why); } finally { c.remove("daily_running"); }
+}
+// 🛑 Daily-run guard (audit 12/12). A run Google stops at its 6-minute limit never writes LAST_DAILY, so every tick
+// would start it again and use up the day's 90 minutes of robot time (then every trigger stops). The tick gives a slot
+// two tries; after that it waits for the next slot (or ▶️ Run daily now on the desk) and emails the commish once.
+function dailyStart_() { try { return JSON.parse(prop_("DAILY_START") || "{}"); } catch (e) { return {}; } }
+function dailyStuck_() {
+  var s = dailyStart_(), slot = DAILY.slot(), last = {}; if (!slot || s.slot !== slot || (s.n || 0) < 2) return false;
+  try { last = JSON.parse(prop_("LAST_DAILY") || "{}"); } catch (e) {}
+  return last.slot !== slot && Date.now() - new Date(s.at).getTime() > 8 * 6e4;
+}
+function dailyStuckWarn_() {
+  var slot = DAILY.slot();
+  if (prop_("DAILY_STUCK") !== slot) { setProp_("DAILY_STUCK", slot); deskPost_("alert", "Daily run stopped twice before it finished (" + slot + "), so it won't retry until the next run. Use ▶️ Run daily now on the desk, and check Apps Script → Executions for the reason.", "", "DAILY"); }
+  return { ok: false, error: "stuck", slot: slot };
 }
 // 🧾 Trade audit (commish 11/9): every step of every offer, straight from the append-only Events tab (offer = owner moves:
 // PROPOSED / ACCEPTED / DECLINED / WITHDRAWN, meta "counter T…" when a counter declined it; commish = APPROVED / NEGATED, meta = reason),
@@ -134,6 +150,10 @@ function deskAct_(me, b) {
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
     pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }
   if (b.op === "pushtest") return pushSend_([me.owner], { title: "🔔 Test push", body: "It works. Your icon shows " + (Number(b.badge) || 0) + ".", badge: b.badge, hash: "#desk", tag: "test" });
+  if (b.op === "oldpins") { // 🔐 old two-word passphrases on/off (audit 12/12: go-live step, after every owner has a new one)
+    var op = b.on === true || b.on === "true" ? "on" : "off"; setProp_("OLD_PASSPHRASES", op); log_(me.owner, "oldpins", op, op, "", "");
+    deskPost_("note", op === "off" ? "🔐 Old passphrases are off. Only passphrases issued from the desk work now; signed-in phones stay signed in." : "🔓 Old passphrases work again.", "", "PINS");
+    return { ok: true, legacyPins: legacyOn_() }; }
   if (b.op === "season") { // 🗓️ In season / Off-season (commish 12/12: only when he flips it)
     var sv = String(b.season || ""); if (sv !== "in" && sv !== "off") return { ok: false, error: "Pick In season or Off-season" };
     if (season_() === sv) return { ok: true, season: sv, same: true };
@@ -231,6 +251,7 @@ function botPost_(b) {
   var title = String(b.title || "Robot").slice(0, 80), text = String(b.text || "").slice(0, 400), link = String(b.link || "");
   if (link && !/^https:\/\//.test(link)) link = "";
   post_("desk", BOT, "robot", (title + (text ? "\n" + text : "")).slice(0, CHAT_MAX), link.slice(0, 300), String(b.status || "info").slice(0, 8).toUpperCase());
+  if (/^fail/i.test(String(b.status || ""))) alertMail_("🤖 " + title + (text ? ": " + text : "") + (link ? "\n" + link : "")); // audit 12/12: a failed robot emails the commish
   return { ok: true };
 }
 
@@ -301,7 +322,7 @@ function tick() {
   // In-season daily run, 5 AM + 5 PM ET (daily.js). Outside the lock: it only writes its own tabs, and can take a minute.
   try { r.espntest = espnWriteTest_(); } catch (e) {} // one-shot, test league only (APP_DESIGN §10b)
   // 👻 Ghost steps are emailed in desk and live mode (12/11: the desk works the same after REEL went back to live).
-  try { need_("daily"); if (DAILY.due()) { r.daily = dailyOnce_("tick"); deskGhostMail_(); } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
+  try { need_("daily"); if (DAILY.due()) { if (dailyStuck_()) r.daily = dailyStuckWarn_(); else { r.daily = dailyOnce_("tick"); deskGhostMail_(); } } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
   try { r.push = pushCheck_(); } catch (e) { r.push = "ERROR " + String(e.message || e).slice(0, 80); } // 🔔 after the daily run, so new Ghost steps count
   return r;
 }

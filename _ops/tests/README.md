@@ -14,6 +14,8 @@ stand-ins. Use them before every push that touches `lab/` or `_ops/apps-script/`
 
 ```
 node _ops/tests/regress.js > /tmp/out.txt 2>/dev/null && diff _ops/tests/regress_expected.txt /tmp/out.txt && echo "backend OK"
+node _ops/tests/golive_guards.js 2>/dev/null        # health, stuck daily run, old-passphrase switch, robot-failure email, week limits
+python3 _ops/scripts/reel_cutover.py check          # Jan 6 switch dry run on a temp copy (writes nothing)
 python3 _ops/tests/shoot.py home --tab home            # → /tmp/maffl-shots/home.png
 python3 _ops/tests/shoot.py trades --tab team --js 'click("#tseg [data-sub=trades]")'
 python3 _ops/tests/shoot.py tour --tab team --tour     # let the first-time tour run

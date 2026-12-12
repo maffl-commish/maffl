@@ -48,3 +48,5 @@ jobs:
           echo "Regression: no change"
       - name: REEL data contract
         run: node _ops/tests/contract.js
+      - name: Go-live guards (health, stuck daily run, old passphrases, robot-failure email, week limits)
+        run: node _ops/tests/golive_guards.js
