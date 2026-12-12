@@ -2732,8 +2732,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<p class="meta">' + (mv === "up" ? "Promoted from Lower: #" + me.rank + " in 2026." : mv === "down" ? "Relegated from Upper: #" + me.rank + " in 2026." : "#" + me.rank + " in " + TN[me.tier] + " in 2026.") + ' ' +
       (nt === "U" ? (myDiv2027(ME.owner) ? "" : "Your division and the 2027 schedule show here once the commish posts them.") : "The 2027 schedule shows here once the commish posts it.") + '</p>' +
       (nt === "U" && myDiv2027(ME.owner) ? (function () { var k = myDiv2027(ME.owner), a = postedAlign();
-        return '<div class="tbh">Division ' + k + ' · provisional</div><div class="frows">' + a.divs[k].map(function (o) { var t = teamOf(o); return '<div class="frow"><span class="cav sm">' + initials(o) + '</span><span style="flex:1"><b>' + esc(t.team || o) + '</b>' + (isMe(o) ? ' <small class="meta">you</small>' : '') + '</span><b>' + (t.credits != null ? t.credits + ' cr' : '') + '</b></div>'; }).join("") + '</div>' +
-          '<p class="meta" style="margin-top:8px">Set by credit rank. Division Swaps can change it until the freeze on Labor Day Eve; the 2027 schedule follows.</p>'; })() : '') + '</div>';
+        return '<div class="tbh">Division ' + k + (a.final ? ' · final' : ' · provisional') + '</div><div class="frows">' + a.divs[k].map(function (o) { var t = teamOf(o); return '<div class="frow"><span class="cav sm">' + initials(o) + '</span><span style="flex:1"><b>' + esc(t.team || o) + '</b>' + (isMe(o) ? ' <small class="meta">you</small>' : '') + '</span><b>' + (t.credits != null ? t.credits + ' cr' : '') + '</b></div>'; }).join("") + '</div>' +
+          '<p class="meta" style="margin-top:8px">' + (a.final ? 'Final. The 2027 Upper schedule is set from these divisions.' : 'Set by credit rank. Division Swaps can change it until the freeze on Sun Aug 22, when the 2027 schedule comes out.') + '</p>'; })() : '') + '</div>';
     var ks = lDatesSeason().filter(function (d) { return d.dueMs > now; }).slice(0, 4);
     if (ks.length) h += '<div class="sh" style="padding-left:0"><h2>Coming up</h2></div><div class="card" style="margin-top:0;padding:4px 12px">' + ks.map(function (d) {
       return '<div class="row"><div style="flex:1"><div class="nm">' + esc(d.label) + '</div><div class="meta">' + esc(d.when) + '</div></div><div class="rt">' + Math.max(0, Math.ceil((d.dueMs - now) / 864e5)) + '<small>days</small></div></div>'; }).join("") + '</div>';
@@ -3255,12 +3255,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     { k: "double", ic: "✖️2", name: "Double Player Bonus", cost: 10, blurb: "Double one player's points for one week. Max 2 a week, different players." },
     { k: "swap", ic: "🔀", name: "Matchup Swap", cost: 10, blurb: "Trade opponents with another team for one regular-season week. Not division games." },
     { k: "insurance", ic: "🛡️", name: "Relegation Insurance", cost: 25, blurb: "Safe from relegation this season. 3 a season, by Week 4 kickoff." },
-    { k: "divswap", ic: "🔁", name: "Division Swap", cost: 10, blurb: "Swap divisions in the off-season. Locks Labor Day Eve." }];
+    { k: "divswap", ic: "🔁", name: "Division Swap", cost: 10, blurb: "Swap divisions in the off-season. Locks two weeks before the draft." }];
   var PERK_BY = {}; PERKS.forEach(function (p) { PERK_BY[p.k] = p; });
   // Why a perk can't be requested right now ("" = open).
   function perkBlock(k) {
     if (offSeason()) { var up = nextTier(teamOf(ME.owner)) === "U"; // 🗓️ off-season: the two off-season spends lead; the rest wait for next season
-      return k === "divswap" ? (up ? (postedAlign() ? "Requests open soon" : "Opens when 2027 divisions post") : "Upper Tier only") : k === "insurance" ? (up ? "Not open yet for 2027" : "Upper Tier only") : "Back next season"; }
+      return k === "divswap" ? (up ? (postedAlign() ? (postedAlign().final ? "Closed: 2027 divisions are final" : "Requests open soon") : "Opens when 2027 divisions post") : "Upper Tier only") : k === "insurance" ? (up ? "Not open yet for 2027" : "Upper Tier only") : "Back next season"; }
     if (k === "divswap") return "Off-season only";
     if (k === "insurance") return ME.tier !== "U" ? "Upper Tier only" : new Date() > INSURANCE_CLOSES ? "Closed Oct 1 (Wk 4)" : SUM.insuranceLeft === 0 ? "All 3 taken" : "";
     if ((k === "double" || k === "swap") && !openWeeks().length) return "Regular season is over";
@@ -4348,16 +4348,18 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       return '<div class="ditem"><b>' + TN[tier] + ' ' + what + '</b> <span class="meta">#' + r1 + ' vs #' + r2 + ', 3 games. Who ' + (tier === "U" ? 'stayed up' : 'went up') + '?</span><div class="btns">' + btn(a) + btn(b) + '</div></div>'; };
     var mv = function (t) { return esc(t.team) + ' <small class="meta">(' + TN[t.tier] + ' #' + t.rank + ')</small>'; };
     var up = live.filter(function (t) { return t.tier === "L" && moveOf(t) === "up"; }), dn = live.filter(function (t) { return t.tier === "U" && moveOf(t) === "down"; }), wait = live.filter(function (t) { return moveOf(t) === "showdown"; });
-    var al = align2027(), show = posted ? posted.divs : al, diff = posted && al && Object.keys(al).some(function (k) { return al[k].join("|") !== posted.divs[k].join("|"); });
+    var al = align2027(), show = posted ? posted.divs : al, fin = posted && posted.final, diff = posted && !fin && al && Object.keys(al).some(function (k) { return al[k].join("|") !== posted.divs[k].join("|"); });
     var divs = show ? '<div class="frows">' + Object.keys(show).map(function (k) { return '<div class="frow"><span style="flex:0 0 26px"><b>' + k + '</b></span><span style="flex:1">' + show[k].map(function (o) { var t = teamOf(o); return esc(t.team || o) + ' <small class="meta">' + (t.credits != null ? t.credits : '?') + '</small>'; }).join(" · ") + '</span></div>'; }).join("") + '</div>' : '';
     return '<div class="dsk"><details data-sec="offsteps"><summary>🗓️ Off-season steps</summary>' +
       '<div class="ditem"><b>1 · Showdowns</b> <span class="meta">Weeks 15–17. Pick each series winner once it\'s final.</span></div>' + sdRow("U", 9, 10, "Relegation Showdown") + sdRow("L", 3, 4, "Promotion Showdown") +
       '<div class="ditem"><b>2 · 2027 tiers</b><div class="meta" style="margin-top:4px">⬆️ Up: ' + (up.map(mv).join(", ") || "none yet") + '<br>⬇️ Down: ' + (dn.map(mv).join(", ") || "none yet") +
         (wait.length ? '<br>⚔️ Waiting on the Showdown: ' + wait.map(function (t) { return esc(t.team); }).join(", ") : '') + '</div></div>' +
-      '<div class="ditem"><b>3 · Provisional divisions</b> <span class="meta">' + (posted ? 'Posted ' + new Date(posted.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '. Owners see theirs on Match → Next season.' : al ? 'Credit rank, ties by W/L %, then points: 1/6/12 · 2/5/11 · 3/4/10 · 7/8/9.' : 'Ready once both Showdowns are in.') + '</span>' + divs +
+      '<div class="ditem"><b>3 · Provisional divisions</b> <span class="meta">' + (fin ? '🔒 Final since ' + new Date(fin.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : posted ? 'Posted ' + new Date(posted.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '. Owners see theirs on Match → Next season.' : al ? 'Credit rank, ties by W/L %, then points: 1/6/12 · 2/5/11 · 3/4/10 · 7/8/9.' : 'Ready once both Showdowns are in.') + '</span>' + divs +
         (diff ? '<p class="meta">⚠️ Credits have changed since you posted, and the rules now give a different alignment. Take it down and post again to update it.</p>' : '') +
-        '<div class="btns">' + (posted ? deskBtn("alignclear", "", "Take it down") : al ? deskBtn("alignpost", "", "🛡️ Post provisional divisions", 1) : '') + '</div></div>' +
-      '<div class="ditem"><b>Next</b> <span class="meta">4 · Division Swap requests · 5 · Upper schedule draft (Mirror Match Wk 11) · 6 · Relegation Insurance, dues, draft day. Being built.</span></div>' +
+        '<div class="btns">' + (fin ? '' : posted ? deskBtn("alignclear", "", "Take it down") : al ? deskBtn("alignpost", "", "🛡️ Post provisional divisions", 1) : '') + '</div></div>' +
+      '<div class="ditem"><b>4 · Freeze day: Sun Aug 22</b> <span class="meta">Two weeks before the draft. Division Swaps close, divisions go final, and the 2027 Upper schedule comes out the same day.</span>' +
+        '<div class="btns">' + (fin ? deskBtn("alignunfreeze", "", "Undo the freeze") : posted ? deskBtn("alignfreeze", "", "🔒 Freeze divisions", 1) : '') + '</div></div>' +
+      '<div class="ditem"><b>Next</b> <span class="meta">Division Swap requests · Upper schedule built at the freeze (Mirror Match Wk 11) · ESPN renewal (target Aug 1) · dues and draft day. Being built.</span></div>' +
       '</details></div>';
   }
   function offApply(r) { SUM.off = r.off; saveSum(SUM); if (DESK) DESK.off = r.off; seasonRedraw(); if (DK.open) loadDeskLog(); }
@@ -4709,10 +4711,17 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (op === "tick") { busy(1); api("deskact", Object.assign(creds(), { op: "tick", target: "" })).then(function (r) { busy(0);
       toast(r.ok ? "Robot ran ✓" + ((r.log || []).length ? " · " + r.log.join(" · ") : " · nothing new") : (r.error || "Didn't run")); DESK = null; loadDesk(); CH.sig = null; if (CH.open && CH.view === "thread") loadRoom(); if (DK.open) loadDeskLog(); })
       .catch(function () { busy(0); toast("Couldn't reach the league server"); }); return; }
+    if (op === "alignfreeze" || op === "alignunfreeze") { var fz = op === "alignfreeze";
+      confirmBox(fz ? "Freeze the 2027 divisions?" : "Undo the freeze?", '<p class="p">' + (fz
+        ? 'The 2027 divisions become final and Division Swaps close. Owners see their division marked final on Match → Next season. Nobody gets an alert.'
+        : 'The divisions go back to provisional and Division Swaps reopen.') + '</p>', fz ? "Freeze them" : "Undo it", !fz).then(function (yes) { if (!yes) return; busy(1);
+        api("deskact", Object.assign(creds(), { op: "alignfreeze", target: "", on: fz })).then(function (r) { busy(0);
+          if (!r.ok) { toast(r.error || "Didn't work"); return; } toast(fz ? "🔒 2027 divisions are final" : "Freeze undone"); offApply(r); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
     if (op === "alignpost" || op === "alignclear") { var post = op === "alignpost", al = align2027();
       if (post && !al) { toast("Settle both Showdowns first"); return; }
       confirmBox(post ? "Post the provisional 2027 divisions?" : "Take the 2027 divisions down?", '<p class="p">' + (post
-        ? 'Every Upper owner for 2027 sees their division on Match → Next season, and the Division Swap window opens until Labor Day Eve. Nobody gets an alert; send a Commish alert if you want one.'
+        ? 'Every Upper owner for 2027 sees their division on Match → Next season, and the Division Swap window opens until the freeze on Sun Aug 22. Nobody gets an alert; send a Commish alert if you want one.'
         : 'Owners stop seeing a 2027 division until you post again.') + '</p>', post ? "Post them" : "Take them down", !post).then(function (yes) { if (!yes) return; busy(1);
         api("deskact", Object.assign(creds(), { op: op, target: "", divs: post ? al : undefined })).then(function (r) { busy(0);
           if (!r.ok) { toast(r.error || "Didn't work"); return; } toast(post ? "🛡️ 2027 divisions posted" : "Taken down"); offApply(r); })

@@ -222,7 +222,7 @@ function perk_(me, b) {
     if (taken.length >= INSURANCE_MAX) return { ok: false, error: "All " + INSURANCE_MAX + " are taken this season" };
     if (taken.some(function (r) { return norm_(r.owner) === norm_(me.owner); })) return { ok: false, error: "You already have it" };
   } else if (b.perk === "divswap") {
-    return { ok: false, error: "Division Swaps are off-season only (open when provisional divisions post; lock Labor Day Eve)" };
+    return { ok: false, error: "Division Swaps are off-season only (open when provisional divisions post; lock at the freeze two weeks before the draft)" };
   }
   var cost = P.cost * qty, id = "P" + Utilities.getUuid().slice(0, 8).toUpperCase();
   var dup = rows_("Perks").filter(function (r) { return r.status === "REQUESTED" && norm_(r.owner) === norm_(me.owner) && r.perk === b.perk && Number(r.qty) === qty &&

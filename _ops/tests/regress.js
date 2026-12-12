@@ -172,8 +172,9 @@ setTimeout(() => {
     const dup = A({ op: "alignpost", divs: { A: ["a", "b", "c"], B: ["c", "d", "e"], C: ["f", "g", "h"], D: ["i", "j", "k"] } });
     const good = A({ op: "alignpost", divs: { A: ["a", "b", "c"], B: ["d", "e", "f"], C: ["g", "h", "i"], D: ["j", "k", "l"] } });
     const locked = A({ op: "showdown", tier: "U", winner: "Dan Reilly" }), owner = P({ action: "summary", owner: "Ben Funari", pin: "x" });
-    const sum = P(Object.assign({ action: "summary" }, me)).off, notOwner = P({ action: "deskact", op: "alignclear", owner: "Ben Funari", pin: "x" }).ok, clear = A({ op: "alignclear" });
+    const sum = P(Object.assign({ action: "summary" }, me)).off, notOwner = P({ action: "deskact", op: "alignclear", owner: "Ben Funari", pin: "x" }).ok;
+    const frz = A({ op: "alignfreeze" }), frzClear = A({ op: "alignclear" }).error, unfrz = A({ op: "alignfreeze", on: false }), clear = A({ op: "alignclear" }), frzNone = A({ op: "alignfreeze" }).error;
     A({ op: "showdown", tier: "U", winner: "" }); A({ op: "showdown", tier: "L", winner: "" });
     return { badTier, su: su.off.showdown, sl: sl.off.showdown, short: short.error, dup: dup.error, good: good.ok && good.off.align.divs.D, locked: locked.error, sumAlign: !!(sum.align && sum.align.divs.A.length === 3),
-      notOwner, cleared: clear.ok && clear.off.align === null, end: P(Object.assign({ action: "summary" }, me)).off.showdown, mail: m.mail().length - mail0 }; })());
+      notOwner, frozen: !!(frz.ok && frz.off.align.final), frzClear, unfrozen: unfrz.ok && !unfrz.off.align.final, frzNone, cleared: clear.ok && clear.off.align === null, end: P(Object.assign({ action: "summary" }, me)).off.showdown, mail: m.mail().length - mail0 }; })());
 }, 2200);

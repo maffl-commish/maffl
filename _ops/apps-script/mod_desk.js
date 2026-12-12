@@ -146,8 +146,15 @@ function deskAct_(me, b) {
     if (w) st.showdown[tr] = w; else delete st.showdown[tr];
     setProp_("OFFSEASON", JSON.stringify(st)); log_(me.owner, "showdown", tr, w || "(cleared)", "", "");
     return { ok: true, off: st }; }
+  if (b.op === "alignfreeze") { // 🔒 freeze day (commish 12/11: Sun Aug 22, two weeks before the draft): divisions final; undo with on:false
+    var s3 = offState_(), on = b.on !== false && b.on !== "false"; if (!s3.align) return { ok: false, error: "Post the 2027 divisions first" };
+    if (on) s3.align.final = { at: new Date().toISOString(), by: me.owner }; else delete s3.align.final;
+    setProp_("OFFSEASON", JSON.stringify(s3)); log_(me.owner, "align", on ? "freeze" : "unfreeze", "", "", "");
+    deskPost_("note", on ? "🔒 2027 divisions are final. Division Swaps are closed." : "🔓 2027 divisions unfrozen. Division Swaps are open again.", "", "ALIGN");
+    return { ok: true, off: s3 }; }
   if (b.op === "alignpost" || b.op === "alignclear") { // 🛡️ post (or take down) the provisional 2027 Upper divisions
     var s2 = offState_();
+    if (s2.align && s2.align.final) return { ok: false, error: "The 2027 divisions are frozen. Undo the freeze first." };
     if (b.op === "alignclear") { s2.align = null; setProp_("OFFSEASON", JSON.stringify(s2)); log_(me.owner, "align", "clear", "", "", ""); deskPost_("note", "🛡️ Provisional 2027 divisions taken down.", "", "ALIGN"); return { ok: true, off: s2 }; }
     var dv = b.divs || {}, seen = {}, bad = "";
     ["A", "B", "C", "D"].forEach(function (k) { var a = dv[k]; if (!a || a.length !== 3) bad = "Each division needs 3 teams"; else a.forEach(function (o) { o = String(o || "").trim(); if (!o || seen[o.toLowerCase()]) bad = "Each owner once, in one division"; seen[o.toLowerCase()] = 1; }); });
@@ -155,7 +162,7 @@ function deskAct_(me, b) {
     if (bad) return { ok: false, error: bad };
     s2.align = { divs: { A: dv.A.map(String), B: dv.B.map(String), C: dv.C.map(String), D: dv.D.map(String) }, at: new Date().toISOString(), by: me.owner };
     setProp_("OFFSEASON", JSON.stringify(s2)); log_(me.owner, "align", "post", JSON.stringify(s2.align.divs), "", "");
-    deskPost_("note", "🛡️ Provisional 2027 divisions posted. Owners see theirs on Match → Next season. The Division Swap window is open until Labor Day Eve.", "", "ALIGN");
+    deskPost_("note", "🛡️ Provisional 2027 divisions posted. Owners see theirs on Match → Next season. The Division Swap window is open until the freeze on Sun Aug 22.", "", "ALIGN");
     return { ok: true, off: s2 }; }
   if (b.op === "tick") return REEL_MODE === "desk" ? deskTick_() : tickRun_(); // "Run the robot now" button (doPost already holds the lock)
   if (b.op === "daily") return dailyOnce_("button"); // "Run daily now" (doPost runs this one outside the lock)
