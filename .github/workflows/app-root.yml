@@ -39,7 +39,7 @@ jobs:
         run: python3 _ops/scripts/reel_cutover.py build
       - name: Commit if changed
         run: |
-          git add index.html sw.js
+          for f in index.html sw.js; do [ -e "$f" ] && git add "$f"; done   # sw.js exists only after the switch
           if git diff --cached --quiet; then echo "Root app already current."; exit 0; fi
           git config user.name "maffl-app-robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
