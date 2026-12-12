@@ -1044,6 +1044,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var STAGE = "beta";
   if (STAGE !== "live") try { API_URL = localStorage.getItem("maffl_lab_api") || API_URL; } catch (e) {} // test hook (shoot.py); ignored once live (review: beta phones keep the old URL)
   var SUM = { counts: {}, mine: {}, tallies: {}, myVotes: {}, polls: [] };
+  // A summary missing a part (an old saved copy, a partial answer) must never crash a screen: Home hit
+  // "SUM.mine[z.ref]" on the commish's phone Dec 4 and Dec 11. Fill in the empty parts.
+  function sumFix(r) { r = r || {}; ["counts", "mine", "tallies", "myVotes"].forEach(function (k) { if (!r[k] || typeof r[k] !== "object") r[k] = {}; }); if (!Array.isArray(r.polls)) r.polls = []; return r; }
   // Every league-server call shows the gold bar under the header (after 250 ms, so quick ones don't flicker).
   // Background polls (chat inbox, live auto-refresh, optimistic reactions/votes) pass quiet and stay invisible.
   var NET = 0, NET_T = null;
@@ -1089,7 +1092,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var o = store("maffl_lab_owner"), pin = store("maffl_lab_pin"); if (!API_URL || !o || !pin) return;
     EARLY_SUM = window.__EARLY ? window.__EARLY.sum : api("summary", { owner: o, pin: pin });
     try { var c = JSON.parse(localStorage.getItem(SUM_KEY) || "null");
-      if (c && c.owner === o && Date.now() - c.at < 3 * 864e5 && c.sum && c.sum.ok) { SUM = c.sum; SUM_OK = true; } } catch (e) {}
+      if (c && c.owner === o && Date.now() - c.at < 3 * 864e5 && c.sum && c.sum.ok) { SUM = sumFix(c.sum); SUM_OK = true; } } catch (e) {}
   })();
   function saveSum(r) { try { localStorage.setItem(SUM_KEY, JSON.stringify({ owner: ME && ME.owner, at: Date.now(), sum: r })); } catch (e) {} }
   function creds() { return { owner: ME && ME.owner, pin: store("maffl_lab_pin") || "" }; }
@@ -1281,20 +1284,19 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var TITLES = { home: "MAFFL HQ", match: "Match", team: "Team", league: "League", more: "You" };
   // Startup safety: a crash in one screen's render must never strand the app on no screen (11/6 bug: after boot
   // nothing showed, Home only on tap, other tabs blank). Each render runs guarded; an empty screen re-renders on tap;
-  // errors are kept on this phone (You → App errors) so we can see what broke.
+  // errors go to the commish desk (⚙️ System, 12/12: owners no longer see an error list under You).
   var RENDER = {}, CUR_TAB = "home";
   function logErr(where, e) {
-    var m = (e && (e.message || e.reason && e.reason.message || e.reason)) || String(e), list = [];
+    var m = (e && (e.message || e.reason && e.reason.message || e.reason)) || String(e);
     if (/Failed to fetch|Load failed|NetworkError|network connection/i.test(m)) return; // offline blips aren't bugs
-    try { list = JSON.parse(store("maffl_lab_errs") || "[]"); } catch (x) {}
-    list.unshift({ at: new Date().toISOString(), where: where, msg: String(m).slice(0, 200), line: String((e && (e.stack || e.reason && e.reason.stack)) || "").split("\n").slice(0, 2).join(" | ").slice(0, 240) });
-    store("maffl_lab_errs", JSON.stringify(list.slice(0, 12))); try { tap("error", where + ": " + String(m).slice(0, 60)); } catch (x) {}
+    store("maffl_lab_lasterr", (where + ": " + String(m)).slice(0, 200)); try { tap("error", where + ": " + String(m).slice(0, 60)); } catch (x) {}
   }
+  try { localStorage.removeItem("maffl_lab_errs"); } catch (e) {} // the old on-phone list (You → App errors), gone 12/12
   window.addEventListener("error", function (e) { logErr("page", e.error || e.message); });
   window.addEventListener("unhandledrejection", function (e) { logErr("promise", e.reason); });
   function snag(k) { // a screen that crashed: drop what it was painting from this phone's copy, offer a retry
     if (k === "match") { LIVE = null; try { localStorage.removeItem("maffl_lab_live_" + ME.tier); } catch (e) {} }
-    $("v-" + k).innerHTML = '<div class="pad"><div class="card"><h3>This screen hit a snag</h3><p class="meta">It\'s logged under You → App errors.</p><div class="btns"><button class="b pri" id="snag-' + k + '">↻ Try again</button></div></div></div>';
+    $("v-" + k).innerHTML = '<div class="pad"><div class="card"><h3>This screen hit a snag</h3><p class="meta">Tap Try again. The commish gets a note about it.</p><div class="btns"><button class="b pri" id="snag-' + k + '">↻ Try again</button></div></div></div>';
     $("snag-" + k).onclick = function () { if (!guard(k, RENDER[k])) snag(k); };
   }
   function guard(where, fn) { try { fn(); return true; } catch (e) { logErr(where, e); return false; } }
@@ -1373,7 +1375,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     (early || api("summary", creds())).then(function (r) {
       if (!r.ok) { if (!SUM_OK) { SUM_FAIL = true; refreshTeam(); if (CH.open && CH.view === "inbox") drawInbox(); } return; } // busy or an error: say so, with Try again (audit 12/12)
       if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } // older phones swap their passphrase for a device token
-      SUM = r; SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
+      SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
       if (CH.open && CH.view === "inbox") drawInbox();
       if (DEEP_OFFER) { var el = document.querySelector('[data-oid="' + DEEP_OFFER + '"]'); DEEP_OFFER = null;
         if (el) { el.scrollIntoView({ block: "center" }); el.style.outline = "3px solid var(--gold)"; setTimeout(function () { el.style.outline = ""; }, 2500); } else toast("That offer isn't open to you anymore"); }
@@ -2990,7 +2992,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("v-more").innerHTML = (API_URL ? '<div class="sh"><h2>Talk to the commish</h2></div><div class="list"><button id="mIdea"><span>💡</span>Ideas &amp; feedback</button></div>' : '') +
       '<div class="sh"><h2>You</h2></div><div class="list">' + (API_URL ? '<button id="mSet"><span>⚙️</span>Settings</button>' : '') + '<button id="mSwitch"><span>🔄</span>' + (API_URL ? 'Sign out' : 'Switch team') + '</button><button id="mReq"><span>🔑</span>Passphrase help</button><button id="mTour"><span>👋</span>Show the tour again</button></div>' +
       '<div class="sh"><h2>About MAFFL HQ</h2></div><div class="pad"><p class="p">' + 'The league\'s app: live scores from ESPN, this week\'s stories, trades and credits, and every game since 2005.' +
-        (API_URL ? '' : ' Demo mode: reactions stay on this phone.') + '</p><p class="meta" id="srvver" style="margin-top:6px"></p></div>' + errsBlock();
+        (API_URL ? '' : ' Demo mode: reactions stay on this phone.') + '</p><p class="meta" id="srvver" style="margin-top:6px"></p></div>';
     if (API_URL) apiGet({}).then(function (r) { if (r && r.version) $("srvver").textContent = "League server v" + r.version + (r.logic === "repo" ? " (auto-updates from the repo)" : ""); }).catch(function () {});
     $("mSwitch").onclick = function () {
       if (!API_URL) { store("maffl_lab_pin", ""); store("maffl_lab_owner", ""); showWelcome(); return; }
@@ -3004,14 +3006,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("mTour").onclick = function () { tourClear(); toast("👋 Here's the tour"); tab("home"); };
     if ($("mSet")) $("mSet").onclick = openSettings;
     if ($("mIdea")) $("mIdea").onclick = function () { ideaBox(); };
-    if ($("errClear")) $("errClear").onclick = function () { store("maffl_lab_errs", "[]"); renderMore(); toast("Cleared"); };
-  }
-  function errsBlock() {
-    var list = []; try { list = JSON.parse(store("maffl_lab_errs") || "[]"); } catch (e) {}
-    if (!list.length) return "";
-    return '<div class="sh"><h2>App errors on this phone</h2></div><div class="pad"><p class="meta">Screenshot this for the commish.</p>' +
-      list.map(function (x) { return '<p class="meta" style="margin-top:8px;word-break:break-word"><b>' + esc(x.where) + '</b> · ' + esc(new Date(x.at).toLocaleString()) + '<br>' + esc(x.msg) + (x.line ? '<br><small>' + esc(x.line) + '</small>' : '') + '</p>'; }).join("") +
-      '<div class="btns" style="margin-top:10px"><button class="b" id="errClear">Clear</button></div></div>';
   }
 
   // ---------- WELCOME (pick team; PINs connect to the league Sheet) ----------
@@ -3547,7 +3541,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function busy(on) { document.body.classList.toggle("busy", !!on); }
   function afterChange(msg) {
-    return api("summary", creds()).then(function (r) { if (r.ok) { SUM = r; SUM_OK = true; saveSum(r); movesSync(); tourStampCheck(r.tour); } refreshTeam(); paint(); if (msg) toast(msg);
+    return api("summary", creds()).then(function (r) { if (r.ok) { SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); tourStampCheck(r.tour); } refreshTeam(); paint(); if (msg) toast(msg);
       chatBadge(); if (CH.open) { if (CH.view === "thread") { CH.sig = null; loadRoom(); } else if (CH.view === "inbox") drawInbox(); } else if ($("v-home").classList.contains("on")) renderHome(); });
   }
   function refreshTeam() { renderTeam(); var c = badgeCount(); document.querySelector(".tbadge").setAttribute("data-n", c || ""); }
@@ -4366,11 +4360,28 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // ESPN → Owners → System → Log. Each card's label says how it stands. New controls go in the card for their job:
   // off-season steps (Division Swaps, Upper schedule) → Season; sign-in / rollout tools → Owners; monitoring, backups → System.
   function dkGroup(key, title, state, tone, inner) { return '<div class="dkg' + (tone ? ' ' + tone : '') + '"><details data-sec="g_' + key + '"><summary><span>' + title + '</span>' + (state ? '<small>' + state + '</small>' : '') + '</summary><div class="dkgb">' + inner + '</div></details></div>'; }
+  // 🐞 App errors (12/12): every phone's errors reach the desk log as one 🐞 note per owner an hour (backend tapLog_).
+  // Here they're grouped by owner for the last 7 days; "Mark seen" (this phone) takes them out of Needs you.
+  function appErrs() {
+    var cut = Date.now() - 7 * 864e5, seen = Date.parse(store("maffl_lab_errseen") || "") || 0, by = {}, out = [];
+    (DK.log || []).forEach(function (m) { if (m.event !== "APPERR") return; var t = Date.parse(m.ts) || 0; if (t < cut) return;
+      var k = norm(m.ref || m.text), g = by[k]; if (!g) { g = by[k] = { team: (String(m.text || "").match(/App error on (.*?)'s phone/) || [])[1] || m.ref || "An owner", n: 0, at: 0, msg: "", fresh: false }; out.push(g); }
+      g.n++; if (t > g.at) { g.at = t; g.msg = String(m.text || "").replace(/^.*?'s phone: /, ""); } if (t > seen) g.fresh = true; });
+    return out.sort(function (a, b) { return b.at - a.at; });
+  }
+  function appErrsHTML() {
+    var E = appErrs(); if (!DK.log) return "";
+    return '<div class="dsk"><div class="dkpoll"><span>🐞 App errors · last 7 days</span>' + (E.some(function (g) { return g.fresh; }) ? '<button class="b sm" data-dkerrseen="1">Mark seen</button>' : '') + '</div>' +
+      (E.length ? E.map(function (g) { return '<div class="ditem"><b>' + (g.fresh ? '🆕 ' : '') + esc(g.team) + '</b> <span class="meta">' + g.n + ' note' + (g.n === 1 ? '' : 's') + ' · ' + esc(String(ago(new Date(g.at).toISOString())).replace(/^(\d+[mhd])$/, "$1 ago")) + '</span><br><small class="meta" style="word-break:break-word">' + esc(g.msg) + '</small></div>'; }).join("") +
+        '<p class="meta">Sent by owners\' phones on their own. Owners don\'t see a list.</p>' : '<p class="meta">No app errors on anyone\'s phone this week.</p>') + '</div>';
+  }
   function dkNeedsHTML(d) {
     var n = deskTodo(), todo = deskTodoHTML(d) + awardsPanel(d, "todo"), bad = robotRows(d).filter(function (r) { return r[5] === "bad" && r[0] !== "sync"; }); // a failed credit sync already has its own Needs you row
-    if ((n || bad.length) && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
+    var ef = appErrs().filter(function (g) { return g.fresh; });
+    if ((n || bad.length || ef.length) && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     return '<div class="dkh"><h3>Needs you</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' +
-      (bad.length ? '<button class="dsk dkwarn" data-dkopen="system">⚠️ ' + esc(bad.map(function (r) { return r[2] + ": " + r[4]; }).join(" · ")) + ' · open System ›</button>' : '') + todo;
+      (bad.length ? '<button class="dsk dkwarn" data-dkopen="system">⚠️ ' + esc(bad.map(function (r) { return r[2] + ": " + r[4]; }).join(" · ")) + ' · open System ›</button>' : '') +
+      (ef.length ? '<button class="dsk dkwarn" data-dkopen="system">🐞 App error' + (ef.length === 1 ? ' on ' + esc(ef[0].team) + '\'s phone' : 's on ' + ef.length + ' owners\' phones') + ' · open System ›</button>' : '') + todo;
   }
   function dkSeasonGroup(d) {
     var off = offSeason(), now = Date.now(), up = lDates().filter(function (x) { return x.dueMs > now; }).slice(0, 4);
@@ -4401,7 +4412,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var R = robotRows(d), bad = R.filter(function (r) { return r[5] === "bad"; }).length, warn = R.filter(function (r) { return r[5] === "warn"; }).length, ls = d.sync && d.sync.last;
     var rows = '<div class="dsk"><div class="dkpoll"><span>🤖 Robots</span></div>' + R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
       '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + (ls && ls.at ? ' · last ledger push ' + ago(ls.at) + (ls.ok ? ' ✓' : ' ⚠️') : '') + '.</p></div>';
-    return dkGroup("system", "⚙️ System", bad ? "⚠️ " + bad + " need" + (bad === 1 ? "s" : "") + " a look" : warn ? warn + " to check" : "All running · v" + esc(d.version || "?"), bad ? "bad" : warn ? "hot" : "", rows + deskIconHTML());
+    var ef = appErrs().filter(function (g) { return g.fresh; }).length;
+    return dkGroup("system", "⚙️ System", bad ? "⚠️ " + bad + " need" + (bad === 1 ? "s" : "") + " a look" : ef ? "🐞 " + ef + " owner" + (ef === 1 ? "" : "s") + " hit an app error" : warn ? warn + " to check" : "All running · v" + esc(d.version || "?"), bad ? "bad" : ef || warn ? "hot" : "", rows + appErrsHTML() + deskIconHTML());
   }
   function drawDesk() {
     if (!DK.open) return; var d = DESK, b = $("dkbody"), st = b.scrollTop;
@@ -4814,6 +4826,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if ((el = e.target.closest("[data-dktile]"))) { deskTileBox(el.dataset.dktile); return; }
     if ((el = e.target.closest("[data-dkopen]"))) { DK.secs = DK.secs || {}; DK.secs["g_" + el.dataset.dkopen] = true; drawDesk();
       var tgt = $("dkbody").querySelector('details[data-sec="g_' + el.dataset.dkopen + '"]'); if (tgt) $("dkbody").scrollTop = tgt.parentNode.offsetTop - 8; return; }
+    if (e.target.closest("[data-dkerrseen]")) { store("maffl_lab_errseen", new Date().toISOString()); drawDesk(); toast("🐞 Marked seen"); return; }
     if (e.target.closest("[data-dkdates]")) { closeDesk(); LEAGUE_SUB = "dates"; tab("league"); renderLeague(); return; }
     if ((el = e.target.closest("[data-dkrow]")) && !e.target.closest("button,a,input")) { DK.openRow = DK.openRow === el.dataset.dkrow ? null : el.dataset.dkrow; drawDesk(); return; }
   });
@@ -5334,9 +5347,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function screenCtx() {
     var top = stackS[stackS.length - 1], card = CUR_TAB === "home" && INBOX[pos] ? (INBOX[pos].c.eb || INBOX[pos].id) : "";
     var where = CH.open ? "Chat" + (CH.room ? " · " + (CH.room === "desk" ? "desk" : /^dm:/.test(CH.room) ? "DM" : CH.room) : "") : (TITLES[CUR_TAB] === "MAFFL HQ" ? "Home" : TITLES[CUR_TAB]) + (top ? " · " + top[0] : card ? " · " + card : CUR_TAB === "team" ? " · " + TEAM_SUB : "");
-    var errs = []; try { errs = JSON.parse(store("maffl_lab_errs") || "[]"); } catch (e) {}
     return { where: where.slice(0, 120), ctx: JSON.stringify({ tab: CUR_TAB, sheet: top ? top[0] : "", card: card, chat: CH.open ? CH.room || "inbox" : "", week: W && W.weekNumber, screen: innerWidth + "x" + innerHeight,
-      standalone: !!navigator.standalone, ua: navigator.userAgent.replace(/^.*?\(/, "(").slice(0, 120), lastErr: errs[0] ? errs[0].where + ": " + errs[0].msg : "" }) };
+      standalone: !!navigator.standalone, ua: navigator.userAgent.replace(/^.*?\(/, "(").slice(0, 120), lastErr: store("maffl_lab_lasterr") || "" }) };
   }
   // 💡 Ideas & feedback (commish 11/9): every owner, from You and League → Rules & $. Replaces the Speak Up and
   // credit-request Google forms. 1–5 stars and/or a note → backend `feedback` kind "rate" → Feedback tab + 📥 desk.
@@ -5655,7 +5667,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     FASTDESK = true; ME = BY_OWNER[norm(o)] || { owner: o, team: o }; ME.commish = true; DESKMODE = true;
     try { DESK = JSON.parse(store("maffl_lab_deskjson") || "null"); } catch (e) {}
     DK.open = true; DK.secs = { pulse: true, espn: true }; DK.days = 2; drawDesk(); loadDesk().then(function () { $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
-    EARLY_SUM.then(function (r) { if (!r || !r.ok) return; if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } SUM = r; saveSum(r); ME.commish = !!r.commish; deskMode(r.mode); deskBadge(); })
+    EARLY_SUM.then(function (r) { if (!r || !r.ok) return; if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } SUM = sumFix(r); saveSum(r); ME.commish = !!r.commish; deskMode(r.mode); deskBadge(); })
       .catch(function () { $("dkupd").textContent = "Couldn't reach the league server"; });
     return true;
   }
