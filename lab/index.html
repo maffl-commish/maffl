@@ -491,7 +491,7 @@
   .ltop small{font-size:12px;color:var(--muted);line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .llist{padding:2px 12px}.llist .row{width:100%;gap:10px}
   #lview{margin-top:6px}
-  .stt td{padding:6px 4px}.stt .tn{display:block;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stt .tw{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .stt td{padding:6px 4px}.stt .tn{display:block;max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stt .tw{display:block;font-size:11px;color:var(--muted);font-weight:500}
   .stt tr.dvh td,.stt tr.cut td{font:700 10px var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:9px 4px 3px;border-top:2px solid var(--border)}
   .stt tr.cut td{color:var(--navy)}
   .spill{display:inline-block;min-width:30px;text-align:center;font:700 11px/1.5 var(--display);border-radius:999px;padding:1px 6px;background:var(--navy-soft);color:var(--navy)}
@@ -2998,7 +2998,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function lHint(k) {
     var me = TEAMS.filter(function (t) { return isMe(t.owner); })[0];
     if (k === "standings" && offSeason()) return "2026 final";
-    if (k === "standings") return me && me.rank ? (me.tier === "U" ? "You're the #" + me.rank + " seed" : "You're #" + me.rank + " in Lower") : (W ? "Through Wk " + W.weekNumber : "");
+    if (k === "standings") return me && me.rank ? (me.tier === "U" ? "#" + me.rank + " seed" : "#" + me.rank + " in Lower") + " · " + me.credits + " credits" : "Records, seeds, credits";
     if (k === "rules") return "The whole rulebook";
     if (k === "prizes") { var d = lDues(), r = d && d.rows.filter(function (x) { return norm(x.owner) === norm(ME.owner); })[0];
       return r ? (r.status === "PAID" || !(+r.owed > 0) ? d.year + " dues paid ✓" : "$" + r.owed + " owed") : "Payouts since 2013"; }
@@ -3016,11 +3016,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var n = norm(q), lo = q.toLowerCase(), out = [], V = window.MAFFL_VAULT;
     var row = function (attr, title, sub, ic) { return '<button class="row lsr" ' + attr + '><span class="lsi">' + ic + '</span><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + title + '</div>' + (sub ? '<div class="meta">' + sub + '</div>' : '') + '</div><span class="rv">›</span></button>'; };
     var grp = function (h, rows) { if (rows.length) out.push('<div class="eb lsh">' + h + '</div>' + rows.join("")); };
+    if (/^(💳\s*)?(cred|bal|bank)/.test(lo)) grp("Credits", [row('data-lgo="standings:seed"', "Every team's credits", 'Standings, 💳 column · Upper and Lower', '💳')].concat(ME && ME.owner ? [row('data-teamsub="credits"', 'Your credits', 'Balance, history and what you can spend on', '💳')] : []));
     grp("Rules", rules().filter(function (r) { return r.title.toLowerCase().indexOf(lo) >= 0 || r.text.toLowerCase().indexOf(lo) >= 0; }).slice(0, 4).map(function (r) {
       var i = r.text.toLowerCase().indexOf(lo); return row('data-rule="' + r.k + '"', esc(r.title), i >= 0 ? '…' + esc(r.text.slice(Math.max(0, i - 30), i + 60)) + '…' : '', '📋'); }));
     var seen = {}, own = [];
     TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && (norm(t.team).indexOf(n) >= 0 || norm(t.owner).indexOf(n) >= 0); }).forEach(function (t) { seen[norm(t.owner)] = 1;
-      own.push(row('data-owner="' + esc(t.owner) + '"', esc(t.team), esc(t.owner) + ' · ' + rec(t) + ' · ' + (t.tier === "U" ? "Upper, Div " + t.div + (t.rank ? ", #" + t.rank + " seed" : "") : "Lower" + (t.rank ? ", #" + t.rank : "")), '👤')); });
+      own.push(row('data-owner="' + esc(t.owner) + '"', esc(t.team), esc(t.owner) + ' · ' + rec(t) + ' · 💳 ' + t.credits + ' credit' + (t.credits === 1 ? '' : 's') + ' · ' + (t.tier === "U" ? "Upper, Div " + t.div + (t.rank ? ", #" + t.rank + " seed" : "") : "Lower" + (t.rank ? ", #" + t.rank : "")), '👤')); });
     if (V && V.owners) Object.keys(V.owners).filter(function (o) { return !seen[norm(o)] && norm(o).indexOf(n) >= 0; }).slice(0, 3).forEach(function (o) { own.push(row('data-owner="' + esc(o) + '"', esc(o), 'Former owner', '👤')); });
     grp("Teams & owners", own.slice(0, 5));
     if (V && V.seasons) grp("Seasons", Object.keys(V.seasons).filter(function (y) { var s = V.seasons[y];
@@ -3043,11 +3044,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function lTeamCell(t, extra) { return '<span class="tn">' + esc(t.team) + '</span>' + (extra ? '<small class="tw">' + extra + '</small>' : ''); }
   function lDivisions(off) {
     var up = TEAMS.filter(function (t) { return t.tier === "U"; }), keys = {}; up.forEach(function (t) { keys[t.div] = 1; });
-    return '<div class="card stt" style="margin-top:0;padding:4px 10px"><table><tr><th>Team</th><th class="n">W-L</th><th class="n">Div</th><th class="n">GB</th><th class="n">Seed</th></tr>' +
+    return '<div class="card stt" style="margin-top:0;padding:4px 10px"><table><tr><th>Team</th><th class="n">W-L</th><th class="n">Div</th><th class="n">GB</th><th class="n">💳</th><th class="n">Seed</th></tr>' +
       Object.keys(keys).sort().map(function (k) {
-        return '<tr class="dvh"><td colspan="5">Division ' + k + '</td></tr>' + up.filter(function (t) { return t.div === k; }).sort(function (a, b) { return a.divRank - b.divRank; }).map(function (t) {
-          return '<tr data-owner="' + esc(t.owner) + '"' + (isMe(t.owner) ? ' class="me"' : '') + '><td>' + lTeamCell(t) + '</td><td class="n">' + rec(t) + '</td><td class="n">' + t.dw + '-' + t.dl + (t.dt ? '-' + t.dt : '') + '</td><td class="n">' + fmtGB(t.gb) + '</td><td class="n">' + seedPill(t) + '</td></tr>'; }).join(""); }).join("") +
-      '</table></div><p class="meta" style="margin-top:6px">' + (off ? '2026 final. ' : '') + 'Division winners take seeds #1–4. Ties go to record, then credits, then division record, then points. Tap a team for its owner card.</p>';
+        return '<tr class="dvh"><td colspan="6">Division ' + k + '</td></tr>' + up.filter(function (t) { return t.div === k; }).sort(function (a, b) { return a.divRank - b.divRank; }).map(function (t) {
+          return '<tr data-owner="' + esc(t.owner) + '"' + (isMe(t.owner) ? ' class="me"' : '') + '><td>' + lTeamCell(t) + '</td><td class="n">' + rec(t) + '</td><td class="n">' + t.dw + '-' + t.dl + (t.dt ? '-' + t.dt : '') + '</td><td class="n">' + fmtGB(t.gb) + '</td><td class="n">' + t.credits + '</td><td class="n">' + seedPill(t) + '</td></tr>'; }).join(""); }).join("") +
+      '</table></div><p class="meta" style="margin-top:6px">' + (off ? '2026 final. ' : '') + '💳 = credits today. Division winners take seeds #1–4. Ties go to record, then credits, then division record, then points. Tap a team for its owner card.</p>';
   }
   function lSeeds(tier, off) {
     var rows = TEAMS.filter(function (t) { return t.tier === tier; }).sort(function (a, b) { return a.rank - b.rank; }), MV = { up: " ⬆️", down: " ⬇️", showdown: " ⚔️", stay: "" };
@@ -3132,7 +3133,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (LEAGUE_SUB === "board" || LEAGUE_SUB === "history" || LEAGUE_SUB === "weeks" || LEAGUE_SUB === "vault") LEAGUE_SUB = ""; // old pages: Board moved to League chat
     var B = LPAGES.filter(function (x) { return x[0] === LEAGUE_SUB; })[0], h;
     if (!B) { LEAGUE_SUB = ""; LFROM = "";
-      h = '<div class="pad lhome"><input class="field" id="lq" type="search" placeholder="Search rules, teams, owners, years, players" value="' + esc(LQ) + '" autocomplete="off">' +
+      h = '<div class="pad lhome"><input class="field" id="lq" type="search" placeholder="Search rules, teams, owners, credits, years, players" value="' + esc(LQ) + '" autocomplete="off">' +
         '<div id="lres">' + lSearch(LQ) + '</div>' +
         '<div class="ltop">' + LPAGES.slice(0, 2).map(function (x) { return '<button data-lsub="' + x[0] + '"><span class="li">' + x[1] + '</span><b>' + esc(x[2]) + '</b><small>' + esc(lHint(x[0])) + '</small></button>'; }).join("") + '</div>' +
         '<div class="card llist">' + LPAGES.slice(2).map(function (x) { return '<button class="row" data-lsub="' + x[0] + '"><span class="lsi">' + x[1] + '</span><div style="flex:1;text-align:left"><div class="nm">' + esc(x[2]) + '</div><div class="meta">' + esc(lHint(x[0])) + '</div></div><span class="rv">›</span></button>'; }).join("") + '</div></div>';
