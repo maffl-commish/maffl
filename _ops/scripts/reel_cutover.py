@@ -61,6 +61,7 @@ def build_root_html(lab):
     s = s.replace('"../', '"').replace("'../", "'")            # league pages, data scripts, logos: one level up → same level
     s = one(s, '<script src="weekfacts-data.js">', '<script src="lab/weekfacts-data.js">', "weekfacts-data.js")
     s = one(s, '<script src="vault-data.js">', '<script src="lab/vault-data.js">', "vault-data.js")
+    s = one(s, '<script src="playoff-engine.js">', '<script src="lab/playoff-engine.js">', "playoff-engine.js")
     left = re.findall(r"""["']\.\./""", s)
     if left: sys.exit("reel_cutover: %d '../' references left after the rewrite. Nothing written." % len(left))
     return s
