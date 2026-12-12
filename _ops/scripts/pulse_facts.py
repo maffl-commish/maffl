@@ -1,6 +1,10 @@
 # ============================================================
 # MAFFL Pulse facts calculator
-# VERSION: 0.2 (2026-10-06): adds Coverage + Story hooks (pulse_history.py). 0.1.1 (2026-09-29): UTF-8 console output for Windows runners. 0.1 — verified: reproduces the published Week 3 object exactly
+# VERSION: 0.3 (2026-12-12): postseason. Division seeds use the Division tiebreak (record, credits, division record, points)
+#   and Relegation Insurance (Credit_Log, purchase order), like the page. Week 14 lists MAFFL's Week 15 games from the seeds
+#   (not ESPN's bracket); Weeks 15-17 add a Postseason section (every game labeled, series, stakes) and next week's MAFFL games
+#   from _ops/scripts/postseason_bracket.js; regular-season sections stay as of Week 14.
+#   0.2 (2026-10-06): adds Coverage + Story hooks (pulse_history.py). 0.1.1 (2026-09-29): UTF-8 console output for Windows runners. 0.1 — verified: reproduces the published Week 3 object exactly
 #
 # Computes every NUMBER the weekly Pulse needs, straight from gold, so the drafter
 # (Claude, human or robot) writes prose and never does arithmetic:
@@ -26,6 +30,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 YEAR = 2026
 GHOST = "MAFFL Ghost"
+LAST_REG = 14
 DIVISIONS = {
     "A": ["Bad Attitude Gang", "Marco Clair Kardiac Attack", "South Hills FunShiners"],
     "B": ["Jake's Jagoffs", "The Prodigal Sons", "Mike Vicks Dog Sitting Co."],
@@ -47,13 +52,22 @@ def load(path):
     with open(path, encoding="utf-8-sig", newline="") as fh:
         return list(csv.DictReader(fh))
 
+def bracket(root, through):
+    """MAFFL postseason bracket with gold results through `through` (postseason_bracket.js)."""
+    import subprocess
+    out = subprocess.run(["node", os.path.join(root, "_ops", "scripts", "postseason_bracket.js"), str(YEAR), str(through)],
+                         capture_output=True, text=True, timeout=60, cwd=root)
+    if out.returncode != 0: raise RuntimeError((out.stderr or out.stdout).strip()[-300:])
+    return json.loads(out.stdout)
+
 def main(week):
     root = os.getcwd()
-    games = [r for r in load(os.path.join(root, "data", "MAFFL_Matchups_Clean.csv"))
-             if r["Year"] == str(YEAR) and r["Game_Type"] in ("Regular", "Ghost") and int(r["Week"]) <= week]
-    if not any(int(r["Week"]) == week for r in games):
-        raise SystemExit(f"Week {week} isn't in MAFFL_Matchups_Clean.csv yet. Append it (CE-1) first.")
+    POST = week > LAST_REG
     all_hist = load(os.path.join(root, "data", "MAFFL_Matchups_Clean.csv"))
+    games = [r for r in all_hist
+             if r["Year"] == str(YEAR) and r["Game_Type"] in ("Regular", "Ghost") and int(r["Week"]) <= min(week, LAST_REG)]
+    if not any(int(r["Week"]) == week for r in all_hist if r["Year"] == str(YEAR)):
+        raise SystemExit(f"Week {week} isn't in MAFFL_Matchups_Clean.csv yet. Append it (CE-1) first.")
     sheet = {norm(r["Owners"]).replace("/ ", " / ").replace(" /", " /"): r
              for r in load(os.path.join(root, "data", "MAFFL_Owners_Sheet_revised.csv")) if norm(r["Owners"])}
     sheet = {re.sub(r"\s*/\s*", " / ", k): v for k, v in sheet.items()}
@@ -153,18 +167,45 @@ def main(week):
         return leaders(f)
     top3_path = os.path.join(root, "data", "MAFFL_Top_Performers_2026.csv")
     top3 = [r for r in load(top3_path) if r["Year"] == str(YEAR)] if os.path.exists(top3_path) else []
-    ind_high = {}
+    ind_high, ind_nostakes = {}, {}
+    # Postseason: Individual High counts playoff, consolation, promotion and relegation games (Credit Overview),
+    # so only MAFFL bracket games; a bigger score in an ESPN no-stakes game is listed for the commissioner to rule on.
+    mteams = None
+    if POST:
+        mteams = {g[s]["team"] for g in bracket(root, week)["games"] if g["wk"] == week and g["a"] and g["b"] for s in ("a", "b")}
     for tier in ("Upper", "Lower"):
         r1 = [r for r in top3 if r["Tier"] == tier and r["Rank"] == "1" and int(r["Week"]) == week]
-        if r1:
-            mx = max(D(r["Points"]) for r in r1)
-            ind_high[tier] = [(r["Player"], r["Team"], r["Points"]) for r in r1 if D(r["Points"]) == mx]
+        mine = [r for r in r1 if mteams is None or r["Team"] in mteams]
+        if mine:
+            mx = max(D(r["Points"]) for r in mine)
+            ind_high[tier] = [(r["Player"], r["Team"], r["Points"]) for r in mine if D(r["Points"]) == mx]
+        other = [r for r in r1 if mteams is not None and r["Team"] not in mteams]
+        if other and (not mine or max(D(r["Points"]) for r in other) > max(D(r["Points"]) for r in mine)):
+            mo = max(D(r["Points"]) for r in other)
+            ind_nostakes[tier] = [(r["Player"], r["Team"], r["Points"]) for r in other if D(r["Points"]) == mo]
 
-    # seeds
-    div_rank = {d: sorted(ts, key=key) for d, ts in DIVISIONS.items()}
+    # seeds (same rules as the page and lab/playoff-engine.js)
+    def div_pct(t):     # division record: regular-season games against the other two teams in the division
+        w = g = 0
+        for wk in weeks:
+            res = wk_result[wk].get(t)
+            if res and res[1] in DIVISIONS[DIV_OF[t]] and res[1] != t:
+                g += 1; w += 1 if res[0] == "W" else 0.5 if res[0] == "T" else 0
+        return w / g if g else 0
+    div_key = lambda t: (-rec[t]["w"], -rec[t]["credits"], -div_pct(t), -rec[t]["points"])   # Division tiebreak
+    div_rank = {d: sorted(ts, key=div_key) for d, ts in DIVISIONS.items()}
     winners = sorted([v[0] for v in div_rank.values()], key=key)
     rest = sorted([t for t in UPPER if t not in winners], key=key)
     upper_seeds = winners + rest
+    insured = []        # Relegation Insurance: insured non-playoff teams take #7 down, in purchase order (Credit_Log row order)
+    cl = os.path.join(root, "data", "Credit_Log.csv")
+    for r in (load(cl) if os.path.exists(cl) else []):
+        if r.get("Season") == str(YEAR) and (r.get("Approved?") or "").strip() == "Y" and \
+                re.search("insurance", (r.get("Credit Type") or "") + " " + (r.get("Notes") or ""), re.I) and r.get("Team") in upper_seeds[6:] \
+                and r["Team"] not in insured:
+            insured.append(r["Team"])
+    if insured:
+        upper_seeds = upper_seeds[:6] + insured + [t for t in upper_seeds[6:] if t not in insured]
     lower_seeds = sorted(lower, key=key)
 
     # next week pairings (from the ESPN pull report) + head-to-head history
@@ -179,6 +220,36 @@ def main(week):
             elif line.startswith("**Lower"): tier = "Lower"
             elif line.startswith("- ") and " at " in line and tier:
                 a, h = line[2:].split(" at ", 1); pairs[tier].append((a.strip(), h.strip()))
+    post_info, pair_label = [], {}
+    if week >= LAST_REG:
+        # Postseason games come from the MAFFL bracket, never ESPN's (the commish sets ESPN's games on Tuesday)
+        pairs = {"Upper": [], "Lower": []}
+        if week == LAST_REG:
+            U, Lw = upper_seeds, lower_seeds
+            nxt = [("Upper", U[3], U[4], "Wild Card (#4 v #5), winner plays #1 in Week 16"),
+                   ("Upper", U[2], U[5], "Wild Card (#3 v #6), winner plays #2 in Week 16"),
+                   ("Upper", U[6], U[7], "Consolation series #7 v #8, Game 1 (winner 7th +5 CR, loser 8th +4 CR)"),
+                   ("Upper", U[8], U[9], "Relegation Showdown #9 v #10, Game 1 (winner stays in Upper +3 CR, loser goes down +1 CR)"),
+                   ("Upper", U[10], U[11], "Consolation series #11 v #12, Game 1 (both relegated; winner +1 CR)"),
+                   ("Lower", Lw[0], Lw[1], "Promotion Consolation #1 v #2, Game 1 (both move up; winner takes the Lower title +15 CR, loser +12 CR)"),
+                   ("Lower", Lw[2], Lw[3], "Promotion Showdown #3 v #4, Game 1 (winner moves up +10 CR, loser stays in Lower +8 CR)")]
+            for tier, hi, lo, lab in nxt:
+                pairs[tier].append((lo, hi)); pair_label[(lo, hi)] = lab
+            post_info.append("Byes: #1 " + U[0] + ", #2 " + U[1] + " (they play the Wild Card winners in Week 16). "
+                             "Lower #5 and below: season over, +5 CR each (safe).")
+        elif week < 17:
+            try:
+                br = bracket(root, week)
+                for g in br["games"]:
+                    if g["wk"] != week + 1: continue
+                    if not (g["a"] and g["b"]):
+                        post_info.append(f"Week {week + 1} {g['round']}: {(g['a'] or {}).get('team') or g['aWait']} v "
+                                         f"{(g['b'] or {}).get('team') or g['bWait']} (not set yet)"); continue
+                    lab = g["round"] + (f", Game {g['game']} (series {g['seriesBefore']})" if g.get("game") else "") + \
+                          f" (#{g['a']['seed']} v #{g['b']['seed']})" + (f" · {g['stakes']}" if g.get("stakes") else "")
+                    pairs[g["tier"]].append((g["b"]["team"], g["a"]["team"])); pair_label[(g["b"]["team"], g["a"]["team"])] = lab
+            except Exception as e:
+                post_info.append(f"⚠️ The MAFFL bracket couldn't be built ({e}); say so in the summary and skip matchupPreviews.")
     # owner identity across years via the Owner Registry aliases (e.g. "Jon Fetrow" == "Jon Fetrow/ Casey Trozzo")
     slash = lambda o: re.sub(r"\s*/\s*", "/", norm(o)).lower()
     alias_to_id = {}
@@ -193,7 +264,8 @@ def main(week):
     # ------------------------------------------------------------ output
     L = [f"# MAFFL {YEAR} Week {week} — Pulse facts (computed from gold)",
          f"Source: pulse_facts.py v0.2. Numbers only; copy them exactly. Sort order = rulebook tiebreak (record → credits → points).\n"]
-    L.append("## Standings (season totals through this week)")
+    L.append("## Standings (season totals through this week)" if not POST else
+             f"## Standings (FINAL regular season, through Week {LAST_REG}; the postseason doesn't change them: copy them unchanged)")
     for d, ts in div_rank.items():
         L.append(f"**Upper Div {d}**")
         for t in ts:
@@ -206,10 +278,43 @@ def main(week):
         L.append(f"- {t} · {r['w']}-{r['l']}" + (f"-{r['t']}" if r['t'] else "") +
                  f" · points {f2(r['points'])} · streak {r['streak']:+d} · credits {r['credits']}" +
                  (f" · all-play {ap[0]}-{ap[1]}" if ap else ""))
-    L.append("\n## Playoff picture (page builds this itself; for prose only)")
-    L.append("Upper seeds: " + " · ".join(f"{i+1} {t}" + (" (div)" if i < 4 else " (WC)" if i < 6 else "") for i, t in enumerate(upper_seeds)))
-    L.append(f"Upper relegation spots (11–12): {upper_seeds[10]}, {upper_seeds[11]}")
-    L.append("Lower order: " + " · ".join(f"{i+1} {t}" for i, t in enumerate(lower_seeds)) + "  (promotion line = top 2)")
+    if POST:
+        try:
+            br = bracket(root, week)
+            L.append(f"\n## Postseason after Week {week} (MAFFL bracket; the page's 🏆 Postseason Center builds itself, this is for prose)")
+            L.append("Final Upper seeds: " + " · ".join(f"{s['seed']} {s['team']}" for s in br["seeds"]["Upper"]))
+            L.append("Final Lower seeds: " + " · ".join(f"{s['seed']} {s['team']}" for s in br["seeds"]["Lower"]))
+            L.append(f"**This week's MAFFL games (Week {week})**")
+            for g in [g for g in br["games"] if g["wk"] == week and g["a"] and g["b"]]:
+                r = g["result"]
+                res = (f"{r['winner']} {f2(r['ws'])} def. {r['loser']} {f2(r['ls'])}"
+                       + (" (tied; won on the higher single starter)" if float(r['ws']) == float(r['ls']) else "")
+                       if isinstance(r, dict) else
+                       "⚠️ NOT IN GOLD (ESPN didn't have this game): don't write a result for it; say so in the summary")
+                tag = g["round"] + (f", Game {g['game']}" if g.get("game") else "")
+                L.append(f"- {g['tier']} · {tag} (#{g['a']['seed']} {g['a']['team']} v #{g['b']['seed']} {g['b']['team']}): {res}"
+                         + (f" · stakes: {g['stakes']}" if g.get("stakes") else ""))
+            L.append("**Series after this week** (best of 3, first to 2)")
+            for sr in br["series"]:
+                st = (f"{sr['winner']} wins it {sr['score'] if sr['a']['team'] == sr['winner'] else sr['score'][::-1]}" if sr["done"]
+                      else f"#{sr['a']['seed']} {sr['a']['team']} {sr['score']} #{sr['b']['seed']} {sr['b']['team']}"
+                      + (" · Game 3 next week decides it" if sr["score"] == "1-1" else ""))
+                L.append(f"- {sr['tier']} · {sr['name']}: {st}")
+            if br.get("champion"): L.append(f"🏆 {YEAR} champion: {br['champion']}")
+            matched = {frozenset((g['a']['team'], g['b']['team'])) for g in br["games"] if g["wk"] == week and g["a"] and g["b"]}
+            extra = [r for r in all_hist if r["Year"] == str(YEAR) and int(r["Week"]) == week
+                     and frozenset((r["Winner_Team"], r["Loser_Team"])) not in matched]
+            if extra:
+                L.append("**No-stakes games** (ESPN paired these teams; nothing rides on them, a one-line result note each is enough)")
+                L += [f"- {r['Tier']}: {r['Winner_Team']} {r['Winner_Score']} def. {r['Loser_Team']} {r['Loser_Score']}" for r in extra]
+        except Exception as e:
+            L.append(f"\n## Postseason\n⚠️ The MAFFL bracket couldn't be built ({e}). Say so in the summary.")
+    else:
+        L.append("\n## Playoff picture (page builds this itself; for prose only)")
+        L.append("Upper seeds: " + " · ".join(f"{i+1} {t}" + (" (div)" if i < 4 else " (WC)" if i < 6 else "") for i, t in enumerate(upper_seeds)))
+        L.append(f"Upper relegation spots (11–12): {upper_seeds[10]}, {upper_seeds[11]}")
+        L.append("Lower order: " + " · ".join(f"{i+1} {t}" for i, t in enumerate(lower_seeds)) + "  (promotion line = top 2)")
+        if insured: L.append("Relegation Insurance (lifted to #7 down, purchase order): " + ", ".join(insured))
     L.append("\n## Survivor")
     for tier in ("Upper", "Lower"):
         active, out = surv[tier]
@@ -219,6 +324,8 @@ def main(week):
         if out and out[-1][0] == week:
             wk_real = sorted((wk_scores[week][t], t) for t in active + [out[-1][1]] if t in wk_scores[week])
             if len(wk_real) > 1: L.append(f"  margin: {out[-1][1]} was {f2(wk_real[1][0] - wk_real[0][0])} behind {wk_real[1][1]}")
+    if POST: L.append(f"\n(Survivor and every Credit Tracker award except Individual High are final as of Week {LAST_REG}: copy them unchanged "
+                      "from last week's object. Individual High still counts postseason games.)")
     L.append("\n## Credit Tracker leaders (status 'leading' until the award is mathematically locked)")
     for tier in ("Upper", "Lower"):
         (t, pts), since = most_points(tier)
@@ -228,19 +335,28 @@ def main(week):
         L.append(f"- Largest Blowout Victory — {tier}: {t} · {f2(m)} over {'👻' if opp == GHOST else opp} (Wk {wk}) · since {since}")
     for tier in ("Upper", "Lower"):
         h = ind_high.get(tier)
-        L.append(f"- Individual high THIS WEEK — {tier}: " + ("; ".join(f"{p}, {t}, {pts}" for p, t, pts in h) if h else "n/a") +
+        L.append(f"- Individual high THIS WEEK — {tier}" + (" (MAFFL postseason games only)" if POST else "") + ": "
+                 + ("; ".join(f"{p}, {t}, {pts}" for p, t, pts in h) if h else "n/a") +
                  "  → compare with last week's creditTracker value; the season leader changes only if this is higher.")
+        if ind_nostakes.get(tier):
+            L.append(f"  ⚠️ Higher in an ESPN no-stakes game: " + "; ".join(f"{p}, {t}, {pts}" for p, t, pts in ind_nostakes[tier])
+                     + ". It doesn't count unless the commissioner says so: don't use it, ask in the summary.")
     L.append("\n## Highest weekly score this week")
-    for tier in ("Upper", "Lower"):
+    if POST: L.append("- Regular season over: no entry this week; carry highestWeekly unchanged.")
+    for tier in (() if POST else ("Upper", "Lower")):
         pool = [(s, t) for t, s in wk_scores[week].items() if t != GHOST and tier_of[t] == tier]
         s, t = max(pool); L.append(f"- {tier}: {t} · {f2(s)}")
-    L.append("\n## This week's games (winner first) with context")
-    for tier in ("Upper", "Lower"):
+    if not POST: L.append("\n## This week's games (winner first) with context")
+    for tier in (() if POST else ("Upper", "Lower")):
         for t, (res, opp, m) in sorted(wk_result[week].items(), key=lambda kv: -wk_scores[week][kv[0]]):
             if tier_of[t] != tier or res != "W": continue
             L.append(f"- {tier}: {t} {f2(wk_scores[week][t])} def. {opp} {f2(wk_scores[week][opp])} · margin {f2(m)}")
     L.append(f"\n## Week {week + 1} pairings + head-to-head (all MAFFL history, by owner)")
-    if not any(pairs.values()): L.append("(no pairings found in the ESPN pull report)")
+    if week >= LAST_REG:
+        L.append(f"_Postseason: MAFFL's Week {week + 1} games from the bracket (away = lower seed). The ESPN pull's OUTPUT 5 may still show "
+                 f"ESPN's own bracket, so don't use it. Each line names the round and what rides on it._" if week < 17 else "Season over.")
+        L += post_info
+    if not any(pairs.values()) and week < LAST_REG: L.append("(no pairings found in the ESPN pull report)")
     for tier in ("Upper", "Lower"):
         for a, h in pairs[tier]:
             if GHOST in (a, h):
@@ -258,7 +374,8 @@ def main(week):
                 else: break
             same_div = tier == "Upper" and DIV_OF.get(a) == DIV_OF.get(h)
             last = max(rows, key=lambda r: (int(r["Year"]), int(r["Week"]))) if rows else None
-            L.append(f"- {tier}: {a} at {h}" + (f" · Div {DIV_OF[a]} game" if same_div else "") +
+            L.append(f"- {tier}: {a} at {h}" + (f" · {pair_label[(a, h)]}" if (a, h) in pair_label else "") +
+                     (f" · Div {DIV_OF[a]} game" if same_div and week < LAST_REG else "") +
                      f" · all-time (regular + playoffs, no consolation; matches the page's ⚔️ strip) {a} {aw + sum(owner_key(r['Winner_Owner']) == ka for r in po)}–{len(reg) + len(po) - aw - sum(owner_key(r['Winner_Owner']) == ka for r in po)} {h}" +
                      f" · regular season {a} {aw}–{len(reg) - aw} {h}" +
                      (f" · current regular-season streak: {'%s' % (a if streak_team != 'other' else h)} ×{streak_n}" if reg else " · first meeting") +
@@ -267,7 +384,7 @@ def main(week):
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from pulse_history import history_sections
-        L.append(history_sections(root, YEAR, week, owner_key))
+        L.append(history_sections(root, YEAR, min(week, LAST_REG), owner_key))
     except Exception as e:      # history is a bonus: never let it block the week
         L.append(f"\n## Story hooks\n(history hooks failed: {type(e).__name__}: {e})")
     out = "\n".join(L) + "\n"

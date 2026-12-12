@@ -1,6 +1,6 @@
 # Robot recipe — draft the Weekly Pulse from the ESPN pull
 
-VERSION: 0.7 (2026-12-10): §0 5b commish notes (`_ops/pulse_notes/`), covered in §4 and checked by check_pulse_week.py. 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
+VERSION: 0.8 (2026-12-12): §4b Week 14 and the postseason (Weeks 15–17). 0.7 (2026-12-10): §0 5b commish notes (`_ops/pulse_notes/`), covered in §4 and checked by check_pulse_week.py. 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
 
 You are Claude Code running unattended in GitHub Actions on the draft branch. The workflow's
 Windows job has **already** appended the week to the gold CSVs, run the CE-1 generator and
@@ -126,6 +126,38 @@ Exception: never copy a `scenarios` object (the one-off 🚨 mid-week clinch-sce
   of both tiers' pairings.
 - **Stamp**: VERSION none → keep the version pill, set `Last Updated` to the dateString date.
 - No `NEEDS COMMISH`, `CONFIRM`, `TODO` or placeholders in the page. Questions go in the summary.
+
+## 4b. Week 14 and the postseason (Weeks 15–17)
+
+The page's 🏆 **Postseason Center** card draws the bracket, the series and the stakes by itself from gold and
+the standings, so don't write a bracket into the object. Your job is the prose and the usual fields.
+
+- **Week 14 (last regular-season week):** write it like any week. The facts file's "Week 15 pairings" are
+  **MAFFL's** Week 15 games from the bracket (Wild Cards and series Game 1s, each with its round and stakes)
+  plus a `Byes:` line. Use those for `matchupPreviews` and ignore OUTPUT 5 of the ESPN pull, which may show ESPN's
+  own bracket. Feature 3 Upper + 2 Lower as usual.
+- **Weeks 15–17:** the ESPN report's OUTPUT 1 has every game ESPN played, and section **1b** says what each one
+  was: a MAFFL game (Wild Card, Semifinal, Championship, 3rd place, or a best-of-3 series game) or a
+  **no-stakes** game ESPN paired by itself.
+  - **results**: every OUTPUT 1 row (the check counts them), winner first. `tag` = the round from 1b, e.g.
+    `"Wild Card"`, `"Semifinal"`, `"Championship"`, `"3rd place"`, `"Relegation Showdown · G2"`,
+    `"Promotion Showdown · G3"`, or `"No stakes"`. MAFFL games get a real note with what it decided (from the facts
+    file's "Postseason after Week W" section); a no-stakes game gets one short line. A tie the higher starter
+    decided says so.
+  - **Standings, survivor, creditTracker, highestWeekly, elite5, coachOfWeek shape:** copy standings, survivor,
+    survivorNote, highestWeekly and elite5 unchanged from last week's object (the regular season is over). In
+    creditTracker only **Individual High** can still change (it counts postseason games): use the facts file's
+    "Individual high THIS WEEK (MAFFL postseason games only)". A ⚠️ no-stakes line is a question for the
+    summary, never a change. Copy coachOfWeek from OUTPUT 2e if the report has it, as usual.
+  - **headline / newsReel**: lead with the postseason (who advanced, who clinched a series, who moved up or down,
+    the champion after Week 17), using only the facts file's "Postseason after Week W" section and the scores.
+    The 5–6 items, 2–4 sections and Coverage targets still apply; no-stakes games are fine Can You Believe This?
+    material but never the lead.
+  - **matchupPreviews**: one entry for **every** game in the facts file's "Week W+1 pairings" (MAFFL games only;
+    the 3 + 2 rule doesn't apply), `highlight: true` on the Upper playoff games and any series Game 3. Never
+    preview a no-stakes game. After Week 17 there are no previews: leave `matchupPreviews: []`.
+  - A facts line that says **⚠️ NOT IN GOLD** means ESPN didn't have a MAFFL game: don't invent a result; put it
+    first under "Needs your OK" in the summary.
 
 ## 5. Self-check (fix, then re-check)
 

@@ -1,6 +1,7 @@
 # ============================================================
 # MAFFL ingest: append one ESPN-pulled week to the gold CSVs (CE-1, gold part only)
-# VERSION: 0.1.2 (2026-10-06): stat-corrections message points to apply_corrections.py (no logic change)
+# VERSION: 0.2.0 (2026-12-12): postseason weeks (15-17) take every labeled ESPN game (1-11 rows, no 👻)
+#          0.1.2 (2026-10-06): stat-corrections message points to apply_corrections.py (no logic change)
 #          0.1.1 (2026-09-29): UTF-8 console output for Windows runners
 #
 # Usage (repo root):  python _ops/scripts/ingest_week.py 4
@@ -20,6 +21,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 YEAR = 2026
+LAST_REG_WEEK = 14
+GHOST = "MAFFL Ghost"
+POST_TYPES = ("Quarterfinal", "Semifinal", "Championship", "ThirdPlace", "Consolation")
 
 def refuse(msg):
     print("REFUSED: " + msg); sys.exit(2)
@@ -51,8 +55,16 @@ def main(week):
 
     b1 = blocks_after(text, "## OUTPUT 1")
     rows = [l for l in (b1[0].splitlines() if b1 else []) if l.strip()]
-    if len(rows) != 11 or not all(r.startswith(f"{YEAR},{week},") and r.count(",") == 12 for r in rows):
-        refuse(f"expected 11 matchup rows for week {week}, got {len(rows)}")
+    if week <= LAST_REG_WEEK:
+        if len(rows) != 11 or not all(r.startswith(f"{YEAR},{week},") and r.count(",") == 12 for r in rows):
+            refuse(f"expected 11 matchup rows for week {week}, got {len(rows)}")
+    else:   # postseason: every ESPN game MAFFL labeled (maffl_espn_pull.py 0.6), no 👻 row
+        if not 1 <= len(rows) <= 11 or not all(r.startswith(f"{YEAR},{week},") and r.count(",") == 12 for r in rows):
+            refuse(f"expected 1-11 postseason rows for week {week}, got {len(rows)}")
+        bad = [r for r in rows if r.split(",")[4] not in POST_TYPES or r.split(",")[3] != str(r.split(",")[4] != "Consolation")]
+        if bad: refuse(f"postseason row has a wrong Game_Type / Is_Playoffs: {bad[0]}")
+        teams = [r.split(",")[i] for r in rows for i in (7, 11)]
+        if len(teams) != len(set(teams)) or GHOST in teams: refuse("a team appears twice, or a 👻 row, in a postseason week")
 
     b2 = blocks_after(text, "### 2a")
     t3 = [l for l in (b2[0].splitlines() if b2 else []) if l.strip() and not l.startswith("Year,")]

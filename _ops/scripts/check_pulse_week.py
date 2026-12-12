@@ -1,6 +1,7 @@
 # ============================================================
 # MAFFL Pulse week checker
-# VERSION: 0.2 (2026-12-10): commish notes (_ops/pulse_notes/YYYY_WeekWW.md) MUST MENTION lines are ERRORs if missing
+# VERSION: 0.3 (2026-12-12): postseason weeks (15-17): previews = every MAFFL game in the facts file, none after Week 17
+#          0.2 (2026-12-10): commish notes (_ops/pulse_notes/YYYY_WeekWW.md) MUST MENTION lines are ERRORs if missing
 #          0.1 (2026-10-06)
 #
 # Mechanical check of the Week W object in weekly.html, so a missing section can't slip
@@ -22,6 +23,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 YEAR = 2026
+LAST_REG_WEEK = 14   # Weeks 15-17 are the postseason (recipe §4b)
 GHOST = "MAFFL Ghost"
 COMMISH_TEAM = "Bad Attitude Gang"
 
@@ -106,8 +108,16 @@ def main(w):
     games_expected = len(re.findall(rf"^{YEAR},{w},", m1.group(1), re.M)) if m1 else 11
 
     # ---------------- required pieces (ERROR) ----------------
-    for key in ("dateString", "headline", "upperTier", "lowerTier", "results", "survivor",
-                "creditTracker", "highestWeekly", "elite5", "newsReel", "matchupPreviews"):
+    # Postseason (recipe §4b): MAFFL's next-week games come from the facts file; after Week 17 there are none.
+    facts_path = os.path.join(root, "_ops", "inbox", f"MAFFL_{YEAR}_Week{w:02d}_facts.md")
+    facts = open(facts_path, encoding="utf-8").read() if os.path.exists(facts_path) else ""
+    mp = re.search(rf"^## Week {w + 1} pairings.*?(?=^## |\Z)", facts, re.S | re.M)
+    next_games = len(re.findall(r"^- (?:Upper|Lower):", mp.group(0), re.M)) if mp else None
+    required = ["dateString", "headline", "upperTier", "lowerTier", "results", "survivor",
+                "creditTracker", "highestWeekly", "elite5", "newsReel", "matchupPreviews"]
+    if w >= LAST_REG_WEEK + 3:
+        required.remove("matchupPreviews")   # season over
+    for key in required:
         if not wk.get(key):
             errors.append(f"`{key}` is missing or empty.")
     u = wk.get("upperTier") or {}
@@ -139,7 +149,11 @@ def main(w):
     prev = wk.get("matchupPreviews") or []
     hu = sum(1 for p in prev if p.get("highlight") and p.get("tier") == "U")
     hl = sum(1 for p in prev if p.get("highlight") and p.get("tier") == "L")
-    if prev and (hu, hl) != (3, 2):
+    if w > LAST_REG_WEEK:
+        # Postseason: preview every MAFFL game in the facts file (no 3 + 2 rule; ESPN's no-stakes games aren't previewed).
+        if next_games is not None and len(prev) != next_games:
+            errors.append(f"matchupPreviews has {len(prev)} games; the facts file lists {next_games} MAFFL games for Week {w + 1}.")
+    elif prev and (hu, hl) != (3, 2):
         errors.append(f"Featured previews are {hu} Upper + {hl} Lower; the guide says 3 + 2.")
     if len(wk.get("headline") or "") > 110:
         errors.append(f"Headline is {len(wk['headline'])} characters (max 110).")

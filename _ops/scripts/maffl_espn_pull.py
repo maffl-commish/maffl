@@ -1,6 +1,11 @@
 # ============================================================
 # MAFFL ESPN Weekly Pull
-# VERSION: 0.5.6 (2026-10-06) - MISSED CALLS tag a call that cost the game (cost > losing margin; 👻 par counts).
+# VERSION: 0.6.0 (2026-12-12) - Postseason weeks (15-17): every ESPN game becomes a gold row labeled from the MAFFL bracket
+#          (postseason_rows.py + postseason_bracket.js: Quarterfinal / Semifinal / Championship / ThirdPlace, series and
+#          no-stakes games Consolation), no 👻 game or par, ties go to the higher single starter, the regular-season checks
+#          (11 games, schedule file, 👻) are replaced by postseason checks. The prior-week audit compares with the full gold
+#          file (Matchups_Clean, consolation rows included).
+#   0.5.6 (2026-10-06) - MISSED CALLS tag a call that cost the game (cost > losing margin; 👻 par counts).
 #   0.5.5 (2026-10-06) - 2e lists MISSED CALLS per team: which bench player the best lineup starts, over whom, and what it cost.
 #   0.5.4 (2026-10-06) - COTW hole = a starter who never had a chance to play (bye, empty slot, or inactive:
 #   no stats recorded that week). A starter who played and scored 0 (hurt in the 1st quarter, a dud) is NOT a hole.
@@ -226,7 +231,7 @@ if not (ESPN_S2 and SWID):
     SWID = getpass("SWID (keep the { } braces): ").strip()
 
 # ---------------------------------------------------------------- reference files from the repo
-gold_all = fetch_repo_csv("data/MAFFL_Matchups_NoConsolation.csv")
+gold_all = fetch_repo_csv("data/MAFFL_Matchups_Clean.csv")   # full gold (postseason consolation rows included)
 gold = [r for r in (gold_all or [])[1:] if r and r[0] == str(YEAR)]
 sched_all = fetch_repo_csv("data/MAFFL_Schedule_2026_Upper.csv")
 top3_gold_all = fetch_repo_csv("data/MAFFL_Top_Performers_2026.csv")
@@ -259,6 +264,13 @@ def decided_weeks(sched):
             wk_state.setdefault(m["matchupPeriodId"], []).append(m.get("winner", "UNDECIDED") != "UNDECIDED")
     return {w for w, v in wk_state.items() if v and all(v)}
 done_weeks = set.intersection(*(decided_weeks(c[2]) for c in conns.values()))
+# Postseason (Weeks 15-17): a tier can have no games at all in a week (every series over, nothing set on ESPN).
+# Such a week is done once the other tier's games are all decided.
+def weeks_with_games(sched):
+    return {m["matchupPeriodId"] for m in sched if "home" in m and "away" in m}
+for _wk in set.union(*(decided_weeks(c[2]) for c in conns.values())):
+    if _wk > 14 and all(_wk in decided_weeks(c[2]) or _wk not in weeks_with_games(c[2]) for c in conns.values()):
+        done_weeks.add(_wk)
 if WEEK is None:
     if not done_weeks:
         raise SystemExit("No completed weeks on ESPN yet.")
@@ -372,9 +384,45 @@ for tier, (lg, by_id, schedule) in conns.items():
                 tx_lines.append((act.date, is_waiver, tier, when, f"{tier} · {team_name} · " + " | ".join(parts)))
         if older: break
 
+# ---------------------------------------------------------------- postseason (Weeks 15-17)
+LAST_REG_WEEK = 14
+try:
+    sys.path.insert(0, os.path.join(os.getcwd(), "_ops", "scripts"))
+    import postseason_rows as PS
+except Exception as e:      # Colab without the repo: labels fall back to ESPN's bracket and get flagged
+    PS = None
+_expected, post_labels = {}, []
+def post_expected(wk):
+    """(expected MAFFL games for week wk, fallback?) from the bracket with gold results through wk-1."""
+    if wk not in _expected:
+        try:
+            if PS is None: raise RuntimeError("postseason_rows.py isn't available here")
+            _expected[wk] = (PS.expected_games(PS.run_bracket(YEAR, wk - 1), wk), False)
+        except Exception as e:
+            note(f"Week {wk} MAFFL bracket couldn't be built ({e}); postseason labels follow ESPN's bracket.")
+            _expected[wk] = ({}, True)
+    return _expected[wk]
+
 # ---------------------------------------------------------------- build gold rows
 def build_rows(week_games, wk):
-    """Gold-format rows for one week: Upper, then Lower, Ghost last with computed par."""
+    """Gold-format rows for one week: Upper, then Lower, Ghost last with computed par.
+    Postseason weeks (15+): every real game, labeled from the MAFFL bracket (postseason_rows.py), no Ghost."""
+    if wk > LAST_REG_WEEK:
+        exp, fb = post_expected(wk)
+        if wk == WEEK:
+            st = {r[3]: D(r[8]) for r in top3 if r[5] == "1"}
+            gw = None
+        else:      # audit of an earlier postseason week: a tied game keeps gold's winner
+            st, gw = None, {frozenset((g[7], g[11])): g[7] for g in gold if g[1] == str(wk)}
+        if PS is None:
+            block(f"[POSTSEASON: postseason_rows.py missing, can't build week {wk}]"); return [], None
+        r_, b_, f_, n_, lab = PS.post_rows(week_games, wk, YEAR, exp, who, fmt, D, starter_top=st, gold_winner=gw, fallback=fb)
+        if wk == WEEK:
+            for m in b_: block(m)
+            for m in f_: flag(m)
+            for m in n_: note(m)
+            post_labels[:] = lab
+        return r_, None
     rows, par_info, ghost_game = [], None, None
     for tier in ("Upper", "Lower"):
         for (t, po, hk, hs, ak, as_, dec) in [g for g in week_games if g[0] == tier]:
@@ -406,6 +454,8 @@ if not this_games or not all(g[6] for g in this_games):
 rows, par_info = build_rows(this_games, WEEK)
 # Top performers follow the matchup rows (capture v2.2 rule): winner's team, then loser's, Rank 1-3.
 _order = [t for r in rows for t in (r[7], r[11]) if t != GHOST]
+if WEEK > LAST_REG_WEEK:   # postseason: a team whose ESPN game was dropped (👻 opponent) has no row, so no top-3 rows either
+    top3 = [r for r in top3 if r[3] in _order]
 top3.sort(key=lambda x: (_order.index(x[3]) if x[3] in _order else 99, int(x[5])))
 
 # ---------------------------------------------------------------- validation (capture v2.2 checks)
@@ -417,20 +467,34 @@ def check(ok, label, blocking=True, why=""):
 up = [r for r in rows if r[2] == "Upper"]; lo = [r for r in rows if r[2] == "Lower"]
 gh = [r for r in rows if r[4] == "Ghost"]
 check(bool(this_games) and all(g[6] for g in this_games), f"Week {WEEK} is final on ESPN", why="some games still undecided")
-check(len(rows) == 11 and len(up) == 6 and len(lo) == 5, "Game count 11 (6 Upper + 5 Lower)", why=f"got {len(up)}+{len(lo)}")
+POST = WEEK > LAST_REG_WEEK
 teams_seen = [r[7] for r in rows] + [r[11] for r in rows]
-check(sorted(teams_seen) == sorted(list(TEAM_MAP) + [GHOST]), "Every team exactly once",
-      why=f"missing {sorted(set(TEAM_MAP) - set(teams_seen))}, dupes {sorted({t for t in teams_seen if teams_seen.count(t) > 1})}")
-if sched_all:
+if POST:
+    check(len(rows) >= 1, f"Postseason week {WEEK}: {len(rows)} games ({len(up)} Upper + {len(lo)} Lower)", why="no games")
+    check(len(teams_seen) == len(set(teams_seen)) and GHOST not in teams_seen, "Every team at most once, no 👻 row",
+          why=f"dupes {sorted({t for t in teams_seen if teams_seen.count(t) > 1})}")
+    exp_n = len(post_expected(WEEK)[0])
+    got_n = sum(1 for r in rows if (r[2], frozenset((r[7], r[11]))) in post_expected(WEEK)[0])
+    check(got_n == exp_n, f"MAFFL postseason games on ESPN: {got_n} of {exp_n}", blocking=False,
+          why="see FLAGS for the missing game(s)")
+else:
+    check(len(rows) == 11 and len(up) == 6 and len(lo) == 5, "Game count 11 (6 Upper + 5 Lower)", why=f"got {len(up)}+{len(lo)}")
+    check(sorted(teams_seen) == sorted(list(TEAM_MAP) + [GHOST]), "Every team exactly once",
+          why=f"missing {sorted(set(TEAM_MAP) - set(teams_seen))}, dupes {sorted({t for t in teams_seen if teams_seen.count(t) > 1})}")
+if POST:
+    pass
+elif sched_all:
     sch = {frozenset((r[6], r[8])) for r in sched_all[1:] if r and r[1] == str(WEEK)}
     got = {frozenset((r[7], r[11])) for r in up}
     check(sch == got, "Upper pairings match MAFFL_Schedule_2026_Upper.csv",
           why=f"[SCHEDULE MISMATCH] ESPN-only {[sorted(x) for x in got - sch]}, file-only {[sorted(x) for x in sch - got]}")
 else:
     checks.append("⚠️ Upper schedule file not loaded — pairing check skipped")
-check(len(gh) == 1 and par_info is not None, "Exactly one Ghost game with computed par")
-check(all(len(r) == 13 for r in rows) and all(D(r[8]) > D(r[12]) for r in rows)
-      and not any(x == "0.0" for r in rows for x in (r[8], r[12])), "Format: 13 fields, winner > loser, no 0.0")
+if not POST:
+    check(len(gh) == 1 and par_info is not None, "Exactly one Ghost game with computed par")
+check(all(len(r) == 13 for r in rows) and all(D(r[8]) > D(r[12]) or (POST and D(r[8]) == D(r[12])) for r in rows)
+      and not any(x == "0.0" for r in rows for x in (r[8], r[12])),
+      "Format: 13 fields, winner > loser" + (" (a postseason tie goes to the higher starter)" if POST else "") + ", no 0.0")
 if par_info:
     srt, dropped, s8, par, espn_g = par_info
     if espn_g == Decimal("0.00"):
@@ -440,7 +504,8 @@ if par_info:
 
 score_of = {}
 for r in rows: score_of[r[7]] = D(r[8]); score_of[r[11]] = D(r[12])
-check(len(top3) == 63, "Top performers: 63 rows (21 teams × 3)", blocking=False, why=f"got {len(top3)}")
+n_teams = len({t for r in rows for t in (r[7], r[11]) if t != GHOST})
+check(len(top3) == 3 * n_teams, f"Top performers: {3 * n_teams} rows ({n_teams} teams × 3)", blocking=False, why=f"got {len(top3)}")
 over = sorted({r[3] for r in top3 if sum(D(x[8]) for x in top3 if x[3] == r[3]) > score_of.get(r[3], Decimal(0))})
 check(not over, "Top 3 total ≤ team score", blocking=False, why=str(over))
 pts = {}
@@ -502,8 +567,9 @@ if top3_gold_all:
 # ---------------------------------------------------------------- write the inbox report
 status = "STATUS: READY TO INGEST" if not blocks else "STATUS: BLOCKED — " + "; ".join(blocks)
 L = [f"# MAFFL {YEAR} Week {WEEK} — ESPN pull",
-     f"Source: maffl_espn_pull.py v0.5.1 · pulled {datetime.now(ET):%Y-%m-%d %I:%M %p} ET · replaces the capture v2.2 screenshot reply\n",
+     f"Source: maffl_espn_pull.py v0.6.0 · pulled {datetime.now(ET):%Y-%m-%d %I:%M %p} ET · replaces the capture v2.2 screenshot reply\n",
      "## OUTPUT 1 — MATCHUP ROWS", "```", *[",".join(r) for r in rows], "```\n",
+     *(["### 1b. Postseason: what each game was (MAFFL bracket)", *post_labels, ""] if POST else []),
      "## OUTPUT 2 — WEEK FACTS", "### 2a. Top performers", "```", ",".join(TOP3_HEADER), *[",".join(r) for r in top3], "```",
      "### 2b. Individual high"]
 for tier in ("Upper", "Lower"):
@@ -590,7 +656,10 @@ L.append(f"\n## OUTPUT 5 — WEEK {WEEK + 1} PAIRINGS (from ESPN)")
 for tier in ("Upper", "Lower"):
     L.append(f"**{tier}**")
     L += [f"- {a} at {h}" for a, h in next_pairs[tier]] or ["- (none on ESPN)"]
-if sched_all and next_pairs["Upper"]:
+if WEEK >= LAST_REG_WEEK:
+    L.append(f"_Postseason: the commish sets Week {WEEK + 1}'s games on ESPN from the desk on Tuesday, so these may be ESPN's "
+             f"own bracket. The facts file lists MAFFL's Week {WEEK + 1} games from the bracket; use those._")
+if sched_all and next_pairs["Upper"] and WEEK + 1 <= LAST_REG_WEEK:
     sch = {frozenset((r[6], r[8])) for r in sched_all[1:] if r and r[1] == str(WEEK + 1)}
     got = {frozenset(p) for p in next_pairs["Upper"]}
     nxt_ok = sch == got
