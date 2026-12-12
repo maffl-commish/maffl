@@ -908,7 +908,6 @@
 <body>
 <div class="app">
   <header class="hdr">
-    <div class="lab" id="stagebar">Beta · trades &amp; credit spends are practice runs</div>
     <div class="netbar" id="netbar"></div>
     <div class="hdr-in">
       <img alt="MAFFL" src="../maffl-logo-192.png"><span class="t" id="ttl">MAFFL HQ</span>
@@ -2751,7 +2750,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     h += '<div class="sub-v pad" id="s-roster">' + (off ? '<p class="meta" style="margin:10px 2px 0">Your 2026 final roster. Every roster is drafted fresh at the Labor Day draft.</p>' : '') + rosterHTML() + '</div>';
     h += '<div class="sub-v pad" id="s-trades">' + (off ? '<div class="card"><div class="eb">🤝 Trades</div><h3>Trades open after the draft</h3><p>Every roster is drafted fresh on Labor Day (' + esc(draftDate().when.split(" · ").slice(0, 1).join("")) + '), so there\'s nothing to trade until then.</p></div>' : tradesHTML()) + '</div>';
     var log = (W === LATEST ? movesOf(ME.owner).slice().reverse().map(function (x) { return { season: 2026, amount: Number(x.amount) || 0, creditType: x.type, creditCategory: x.category,
-      notes: String(x.notes || "").replace(/ · app (request|award) \S+$/, "") + (x.test ? " · 🧪 test" : " · posting"), pend: true }; }) : [])
+      notes: String(x.notes || "").replace(/ · app (request|award) \S+$/, "") + (x.test ? " · pending" : " · posting"), pend: true }; }) : [])
       .concat(CREDIT_LOG.filter(function (r) { return norm(r.owner) === norm(ME.owner) && r.approved !== false; }).sort(function (a, b) { return b.season - a.season; }));
     var earned = log.filter(function (r) { return r.amount > 0; }).reduce(function (s2, r) { return s2 + r.amount; }, 0), spent = log.filter(function (r) { return r.amount < 0; }).reduce(function (s2, r) { return s2 - r.amount; }, 0);
     var held = t.credits - availCredits(ME.owner);
@@ -2870,8 +2869,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function renderMore() {
     $("v-more").innerHTML = (API_URL ? '<div class="sh"><h2>Talk to the commish</h2></div><div class="list"><button id="mIdea"><span>💡</span>Ideas &amp; feedback</button></div>' : '') +
       '<div class="sh"><h2>You</h2></div><div class="list">' + (API_URL ? '<button id="mSet"><span>⚙️</span>Settings</button>' : '') + '<button id="mSwitch"><span>🔄</span>' + (API_URL ? 'Sign out' : 'Switch team') + '</button><button id="mReq"><span>🔑</span>Passphrase help</button><button id="mTour"><span>👋</span>Show the tour again</button></div>' +
-      '<div class="sh"><h2>About MAFFL HQ</h2></div><div class="pad"><p class="p">' + (STAGE === "live" ? 'The league\'s app: live scores from ESPN, this week\'s stories, trades and credits, and every game since 2005.'
-        : 'You\'re on the beta of the new MAFFL HQ. Scores, standings and history are real. Trades, credit spends, polls and chat run on a practice copy that gets wiped before launch, so nothing here changes official league records.') +
+      '<div class="sh"><h2>About MAFFL HQ</h2></div><div class="pad"><p class="p">' + 'The league\'s app: live scores from ESPN, this week\'s stories, trades and credits, and every game since 2005.' +
         (API_URL ? '' : ' Demo mode: reactions stay on this phone.') + '</p><p class="meta" id="srvver" style="margin-top:6px"></p></div>' + errsBlock();
     if (API_URL) apiGet({}).then(function (r) { if (r && r.version) $("srvver").textContent = "League server v" + r.version + (r.logic === "repo" ? " (auto-updates from the repo)" : ""); }).catch(function () {});
     $("mSwitch").onclick = function () {
@@ -5138,7 +5136,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         li("📣", "Know when it matters.", "Trade offers, DMs, @mentions and commish alerts, with a number on the icon.") +
         li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
       go = "Turn on alerts"; no = "Not now"; }
-    else if (st === "on") { h = '<h2>✅ Alerts are on</h2><ul>' + li("🧪", "A test alert just went to this phone.", "No banner? Swipe down from the top of the screen to see it.") +
+    else if (st === "on") { h = '<h2>✅ Alerts are on</h2><ul>' + li("🔔", "A sample alert just went to this phone.", "No banner? Swipe down from the top of the screen to see it.") +
         (ios ? li("🌙", "Using a Focus?", "Personal, Work or Sleep can hide alerts. Add MAFFL HQ to its allowed apps in Settings → Focus, or alerts arrive quietly in Notification Center.") : '') + '</ul>'; go = "Done"; }
     else if (st === "icon") { h = '<h2>🔔 Want alerts?</h2><ul>' + li("📲", "Alerts only work from the Home Screen icon.", ios ? "In Safari, tap Share, then Add to Home Screen, and open MAFFL HQ from there." : "In Chrome, tap ⋮, then Add to Home screen, and open MAFFL HQ from there.") + '</ul>'; go = "Got it"; }
     else { h = '<h2>Alerts are off</h2><ul>' + li("🔕", TR.err ? "That didn't work." : "No problem.", TR.err ? " " + esc(TR.err) + ". Tell the commish if it keeps happening." : ios ? "You can turn them on any time in Settings → Notifications → MAFFL HQ." : "You can turn them on any time in Chrome's site settings for MAFFL HQ.") + '</ul>'; go = "Got it"; }
