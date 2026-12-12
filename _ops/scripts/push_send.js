@@ -1,6 +1,6 @@
 // 🔔 Push sender (commish 12/5, _ops/docs/PUSH_PLAN.md). Run by .github/workflows/push.yml.
 //   EVENT=push-setup → make the VAPID key pair once and store it in the app backend (pushcfg set; ignored if one exists).
-//   EVENT=push       → fetch keys + subscriptions for PAYLOAD.to from the backend, send {title, body, badge, url, tag},
+//   EVENT=push       → fetch keys + subscriptions for PAYLOAD.to from the backend, send {title, body, badge, url, tag} (badge per owner from PAYLOAD.badges),
 //                      report dead subscriptions (404/410) back so the backend drops them.
 // Never prints keys or subscription endpoints (Actions logs on this repo are public).
 const webpush = require("web-push");
@@ -25,13 +25,16 @@ async function call(body) {
   const cfg = await call({ to });
   if (!cfg.ok) throw new Error("backend: " + cfg.error);
   if (!cfg.pub || !cfg.priv) throw new Error("push keys not set up yet");
-  const msg = JSON.stringify({ title: String(p.title || "MAFFL HQ").slice(0, 80), body: String(p.body || "").slice(0, 200),
-    badge: Math.max(0, Number(p.badge) || 0), url: String(p.url || "./index.html").slice(0, 100), tag: String(p.tag || "maffl").slice(0, 30) });
-  const opts = { TTL: 6 * 3600, urgency: "normal", vapidDetails: { subject: "mailto:michael.murello@gmail.com", publicKey: cfg.pub, privateKey: cfg.priv } };
+  // badges {owner: n}: each owner's own icon number (unread + offers waiting); falls back to the one badge, or none.
+  const badges = p.badges && typeof p.badges === "object" ? p.badges : {};
+  const msgFor = (owner) => { const b = Object.prototype.hasOwnProperty.call(badges, owner) ? badges[owner] : p.badge;
+    return JSON.stringify({ title: String(p.title || "MAFFL HQ").slice(0, 80), body: String(p.body || "").slice(0, 200),
+      badge: b == null ? undefined : Math.max(0, Number(b) || 0), url: String(p.url || "./index.html").slice(0, 100), tag: String(p.tag || "maffl").slice(0, 30) }); };
+  const opts = { TTL: 6 * 3600, urgency: "normal", vapidDetails: { subject: "https://maffl-commish.github.io/maffl/", publicKey: cfg.pub, privateKey: cfg.priv } };
   let sent = 0, failed = 0; const dead = [];
   for (const s of cfg.subs || []) {
     if (!HOSTS.test(String(s.endpoint || ""))) { failed++; continue; }
-    try { await webpush.sendNotification(s, msg, opts); sent++; }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, msgFor(String(s.owner || "")), opts); sent++; }
     catch (e) { failed++; if (e.statusCode === 404 || e.statusCode === 410) dead.push(s.endpoint); console.log("A phone refused it: HTTP " + (e.statusCode || "?")); }
   }
   if (dead.length) { const r = await call({ dead }); console.log("Dropped " + (r.removed || 0) + " dead subscription(s)."); }

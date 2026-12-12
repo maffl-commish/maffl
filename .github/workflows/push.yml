@@ -11,9 +11,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: push
-  cancel-in-progress: false
+# No concurrency group (12/12, owner alerts): a group keeps only one waiting run and drops the rest, which would lose
+# alerts sent close together. Each run sends only its own message.
 
 jobs:
   send:

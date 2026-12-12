@@ -291,7 +291,7 @@ function create(opts) {
   opts = opts || {};
   const log = opts.quiet || process.env.MOCK_QUIET ? () => {} : (...a) => console.error("[mock]", ...a);
   const T0 = Date.now(), D = loadData(), LG = buildLeague(D, T0);
-  const sheets = {}, cache = {}, props = {}, mail = [], writes = [];
+  const sheets = {}, cache = {}, props = {}, mail = [], writes = [], dispatches = [];
   const SS = { getSheetByName: (n) => sheets[n] || null, insertSheet: (n) => (sheets[n] = new Sheet(n)), getUrl: () => "https://docs.google.com/spreadsheets/d/MOCK", getActiveSheet: () => sheets.Requests };
   const ctx = {
     console, JSON, Math, Date, Object, Array, String, Number, Boolean, RegExp, Error, Infinity, NaN, isNaN, parseInt, parseFloat, encodeURIComponent, decodeURIComponent,
@@ -349,7 +349,7 @@ function create(opts) {
       return resp(200, ids.filter((id) => id === 9999901).map((id) => ({ id: id, fullName: "Waiver Wanderer", defaultPositionId: 3, proTeamId: 23 }))); }
     if (/fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\?view=proTeamSchedules/.test(url)) return resp(200, proSchedule(LG));
     if ((m = /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/([^?]+)/.exec(url))) { try { return resp(200, rd(m[1])); } catch (e) { return resp(404, "404: Not Found"); } }
-    if (/api\.github\.com\/.*\/dispatches/.test(url)) return resp(204, "");
+    if (/api\.github\.com\/.*\/dispatches/.test(url)) { try { dispatches.push(JSON.parse(o.payload || "{}")); } catch (e) {} return resp(204, ""); }
     if (/api\.github\.com\/.*\/contents\//.test(url)) return (o.method || "get").toLowerCase() === "put" ? resp(201, { content: {} }) : resp(404, { message: "Not Found" });
     log("fetch (unmocked) →", url); return resp(404, "mock: no route");
   }
@@ -509,7 +509,7 @@ function create(opts) {
   return {
     get(params) { const t = Date.now(), out = bodyOf(logic().doGet({ parameter: params || {} })); log("GET", params.action || "(version)", params.tier || "", Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
     post(body) { const t = Date.now(), out = bodyOf(logic().doPost({ postData: { contents: JSON.stringify(body || {}) } })); if (body.action !== "taplog") log("POST", body.action, Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
-    reset: seed, pins: () => PINS, tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail, writes: () => writes,
+    reset: seed, pins: () => PINS, tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail, writes: () => writes, dispatches: () => dispatches,
   };
 }
 

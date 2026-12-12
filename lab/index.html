@@ -220,6 +220,7 @@
   .hdr .chip{margin-left:auto}
   .cbadge[data-n]:not([data-n=""])::after,.tbadge[data-n]:not([data-n=""])::after,.hbadge[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-10px;background:var(--loss);color:#fff;font:700 10px var(--body);min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;filter:none}
   .tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}.tg:last-child{border-bottom:0}
+  .stah{margin:8px 0 2px;font-size:14px;color:var(--navy)}.stah.on{color:#1d6b3a;font-weight:700}.stah .b{display:block;margin-top:8px;width:100%}.stintro{border:2px solid var(--gold)}
   .tg div{flex:1}.tg b{display:block;font:700 15px var(--body);color:var(--navy)}.tg small{color:var(--muted);font-size:13px}
   .tg input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--border);position:relative;flex:none;transition:background .15s}
   .tg input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
@@ -1150,25 +1151,42 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["commish", "Commish decision", "A trade you're in is approved or negated"], ["perks", "Credit perk decision", "Your perk request is approved or denied"]]],
     ["Chat & league", [["chat", "DMs and @mentions", "Someone messages you or @mentions you (one email per chat every 30 min)"],
     ["announce", "Commish announcements", "📣 Alerts from the commish (dues, rules, deadlines)"]]]];
-  var SET = null;
+  var SET = null, SET_INTRO = false;
+  // 🔔 How MAFFL HQ reaches you (commish 12/12): phone alerts from the app are the way, every kind on by default once the
+  // phone allows them; emails (and texts) stay off unless the owner turns them on. The welcome tour ends here (SET_INTRO).
+  function alertsHere() { // this phone's alert state, for Settings
+    if (pushIsOn()) return { on: true, t: "On for this phone." };
+    if (!phoneOS()) return { t: "Phone alerts come to the MAFFL HQ icon on your phone. Open MAFFL HQ on your phone to turn them on." };
+    if (!isStandalone()) return { t: phoneOS() === "ios" ? "Alerts need the Home Screen icon: in Safari tap Share, then Add to Home Screen, and open MAFFL HQ from there." : "Alerts need the Home Screen icon: in Chrome tap ⋮, then Add to Home screen, and open MAFFL HQ from there." };
+    if (typeof Notification === "undefined" || !("PushManager" in window)) return { t: "This phone can't take alerts from MAFFL HQ yet. Updating the phone's software usually fixes that." };
+    if (Notification.permission === "denied") return { t: phoneOS() === "ios" ? "Blocked on this phone. Turn them on in Settings → Notifications → MAFFL HQ." : "Blocked on this phone. Turn them on in Chrome's site settings for MAFFL HQ." };
+    return { btn: true, t: "Off on this phone." };
+  }
   function settingsSheet() {
     if (!SET) return '<div class="card">' + ld("Loading your settings…") + '</div>';
     if (SET.error) return '<div class="card"><p>' + esc(SET.error) + '</p></div>';
+    var ah = alertsHere(), pu = SET.push || {};
     return '<div class="sh" style="padding-left:0"><h2>⚙️ Settings</h2></div>' +
+      '<div class="card' + (SET_INTRO ? ' stintro' : '') + '"><div class="eb">🔔 How MAFFL HQ reaches you</div>' +
+      '<p class="meta">' + (SET_INTRO ? '<b>Last stop of the tour.</b> ' : '') + 'Alerts on your phone, from this app. That\'s it: no emails or texts unless you turn them on. The red number on the app icon counts trade offers waiting on you and unread chats.</p>' +
+      '<p class="stah' + (ah.on ? ' on' : '') + '">' + (ah.on ? '✅ ' : '🔕 ') + esc(ah.t) + (ah.btn ? ' <button class="b pri" id="stPushOn">Turn on alerts</button>' : '') + '</p>' +
+      '<div class="lbl" style="margin-top:10px">Alert me when…</div><p class="meta">All on to start. Turn off anything you\'d rather not hear about.</p>' +
+      NOTIFY.map(function (g) { return '<div class="lbl" style="margin-top:12px">' + g[0] + '</div>' +
+        g[1].map(function (n) { return '<label class="tg"><div><b>' + n[1] + '</b><small>' + (n[0] === "chat" ? "Someone messages you or @mentions you (one alert per chat every 5 min)" : n[2]) + '</small></div><input type="checkbox" data-pt="' + n[0] + '"' + (pu[n[0]] !== false ? ' checked' : '') + '></label>'; }).join(""); }).join("") + '</div>' +
       '<div class="card"><div class="eb">Your @handle</div><p class="meta">How owners tag you in chat and how cards name you. Letters and numbers, 2–20.</p>' +
       '<div class="hfield"><span>@</span><input class="field" id="stHandle" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(SET.handle || "") + '"></div></div>' +
       '<div class="card"><div class="eb">Your contact info</div><p class="meta">Only signed-in owners see it (never the public site). Used for trade texts and emails.</p>' +
       '<label class="lbl" for="stEmail">Email <small>(two? separate with a comma)</small></label><input class="field" id="stEmail" type="email" multiple inputmode="email" autocomplete="email" maxlength="120" value="' + esc(SET.email) + '" placeholder="you@example.com">' +
       '<label class="lbl" for="stPhone">Mobile</label><input class="field" id="stPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(fmtPhone(SET.phone)) + '" placeholder="(412) 555-0123">' +
       '<label class="tg" style="margin-top:8px"><div><b>Texts from MAFFL HQ</b><small>Off until you turn it on. Owners can still text you about a trade from their own phone.</small></div><input type="checkbox" id="stTexts"' + (SET.texts ? ' checked' : '') + '></label></div>' + // 📱 commish 12/12: texts are opt-in
-      '<div class="card"><div class="eb">Email me when…</div><p class="meta">Email only, for now. Commish announcements start on; the rest are off until you turn them on.</p>' +
+      '<div class="card"><div class="eb">✉️ Email me too, when…</div><p class="meta">Optional. Everything here is off unless you turn it on; your phone alerts already cover the same things.</p>' +
       '<div class="btns" style="margin:6px 0 2px"><button class="b" id="stAllOn">All on</button><button class="b" id="stAllOff">All off</button></div>' +
       NOTIFY.map(function (g) { return '<div class="lbl" style="margin-top:12px">' + g[0] + '</div>' +
         g[1].map(function (n) { return '<label class="tg"><div><b>' + n[1] + '</b><small>' + n[2] + '</small></div><input type="checkbox" data-nt="' + n[0] + '"' + (SET.notify && SET.notify[n[0]] ? ' checked' : '') + '></label>'; }).join(""); }).join("") + '</div>' +
       '<div class="btns" style="margin-bottom:16px"><button class="b pri" id="stSave">Save settings</button></div>';
   }
-  function openSettings() {
-    SET = null; openSheet("settings");
+  function openSettings(intro) {
+    SET = null; SET_INTRO = !!intro; openSheet("settings");
     api("settings", creds()).then(function (r) { SET = r.ok ? r : { error: r.error || "Couldn't load settings" }; openSheet("settings"); wireSettings(); })
       .catch(function () { SET = { error: "Couldn't reach the league server" }; openSheet("settings"); });
   }
@@ -1176,10 +1194,16 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var b = $("stSave"); if (!b) return;
     function all(on) { document.querySelectorAll("[data-nt]").forEach(function (x) { x.checked = on; }); }
     $("stAllOn").onclick = function () { all(true); }; $("stAllOff").onclick = function () { all(false); };
+    if ($("stPushOn")) $("stPushOn").onclick = function () {
+      var keep = function () { var p = {}; document.querySelectorAll("[data-pt]").forEach(function (x) { p[x.dataset.pt] = x.checked; }); return p; }, was = keep();
+      var go = function () { pushOn(function (ok, err) { if (ok) { alertsLocalTest(); iconSync(); SET.push = was; openSheet("settings"); wireSettings(); toast("🔔 Alerts on"); } else toast(err || "Alerts didn't turn on"); }); };
+      if (Notification.permission === "granted") return go();
+      Notification.requestPermission().then(function (p) { if (p === "granted") go(); else { openSheet("settings"); wireSettings(); } }).catch(function () {}); };
     b.onclick = function () {
-      var n = {}; document.querySelectorAll("[data-nt]").forEach(function (x) { n[x.dataset.nt] = x.checked; });
+      var n = {}, pu = {}; document.querySelectorAll("[data-nt]").forEach(function (x) { n[x.dataset.nt] = x.checked; });
+      document.querySelectorAll("[data-pt]").forEach(function (x) { pu[x.dataset.pt] = x.checked; });
       var tx = $("stTexts") ? $("stTexts").checked : null; if (tx && $("stPhone").value.replace(/\D/g, "").length < 10) { toast("Add your mobile number to turn texts on"); return; }
-      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, texts: tx, notify: n, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
+      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, texts: tx, notify: n, push: pu, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
         busy(0); if (!r.ok) { toast(r.error); return; } SET = r; if (SUM && SUM.handles && r.handle) SUM.handles[ME.owner] = r.handle; closeSheet(); afterChange("Settings saved ✓");
       }).catch(function () { busy(0); toast("Couldn't reach the league server"); });
     };
@@ -3685,7 +3709,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return api("summary", creds()).then(function (r) { if (r.ok) { SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); tourStampCheck(r.tour); } refreshTeam(); paint(); if (msg) toast(msg);
       chatBadge(); if (CH.open) { if (CH.view === "thread") { CH.sig = null; loadRoom(); } else if (CH.view === "inbox") drawInbox(); } else if ($("v-home").classList.contains("on")) renderHome(); });
   }
-  function refreshTeam() { renderTeam(); var c = badgeCount(); document.querySelector(".tbadge").setAttribute("data-n", c || ""); }
+  function refreshTeam() { renderTeam(); var c = badgeCount(); document.querySelector(".tbadge").setAttribute("data-n", c || ""); iconSync(); }
 
   document.addEventListener("click", function (e) {
     var el;
@@ -4028,9 +4052,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function chatBadge() {
     // The 📥 Desk log is a chat room on the server but lives behind its own button (with its own badge), not in the
     // Chat list, so it never counts here (11/9: Chat showed "1" with nothing unread in the list).
-    var n = chatOn() ? (inboxOf().rooms || []).reduce(function (k, x) { return k + (x.room === "desk" ? 0 : x.unread || 0); }, 0) + cardAtUnread() : 0, b = document.querySelector("#chattab .cbadge"); if (!b) return;
+    var n = chatUnread(), b = document.querySelector("#chattab .cbadge"); iconSync(); if (!b) return;
     b.setAttribute("data-n", n ? (n > 9 ? "9+" : String(n)) : "");
   }
+  function chatUnread() { return chatOn() ? (inboxOf().rooms || []).reduce(function (k, x) { return k + (x.room === "desk" ? 0 : x.unread || 0); }, 0) + cardAtUnread() : 0; }
+  // 🔴 The number on the MAFFL HQ icon (commish 12/12: "Add the number"), for every owner: trade offers waiting on you +
+  // unread chats (the Team and Chat tab dots added up) + desk to-dos for the commish. Server copy: iconCount_ (mod_desk.js),
+  // which every alert carries so the icon is right while the app is closed. Shows once notifications are allowed.
+  function iconTotal() { try { return badgeCount() + chatUnread() + (ME && ME.commish && DESK ? deskTodo() : 0); } catch (e) { return 0; } }
+  function iconSync() { if (ME) iconBadge(true, iconTotal()); }
   function fmtText(t, ment) { var h = esc(t);
     (ment || []).forEach(function (o) { var a = esc("@" + o); h = h.split(a).join('<span class="at">' + a + '</span>'); }); // bot posts @ full names
     return h.replace(/(^|\s|\()@([A-Za-z][\w\/'.\-]*)/g, function (m, pre, hd) { var core = (hd.match(/^[A-Za-z][A-Za-z0-9_]*/) || [""])[0], o = ownerOfHandle(core);
@@ -4978,7 +5008,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function closeDesk() { DK.open = false; $("desk").classList.remove("on"); document.body.style.overflow = ""; deskBadge(); }
   function deskBadge() { var b = $("dkbtn"); if (!b) return; var on = !!(ME && ME.commish); b.classList.toggle("on", on); document.body.classList.toggle("commish", on);
-    var n = on ? deskTodo() : 0; $("dkn").textContent = n || ""; $("dkn").style.display = n ? "" : "none"; iconBadge(on, n); }
+    var n = on ? deskTodo() : 0; $("dkn").textContent = n || ""; $("dkn").style.display = n ? "" : "none"; iconSync(); }
   // 🔔 Number on the Home-Screen icon (commish 12/5): the desk to-do count, set whenever the desk count changes.
   // iOS shows it only in the Home-Screen app and only after notifications are allowed (desk → 🔔 Icon badge).
   // It updates while the app is open; push (phase 2, _ops/docs/PUSH_PLAN.md) will update it while closed.
@@ -4986,9 +5016,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function iconBadge(on, n) { if (!iconCan() || Notification.permission !== "granted") return;
     try { (on && n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) {} }
   function deskIconHTML() {
-    var st = !iconCan() ? "na" : Notification.permission, n = deskTodo(), msg = {
+    var st = !iconCan() ? "na" : Notification.permission, n = iconTotal(), msg = {
       na: "Open MAFFL HQ from its Home Screen icon to turn this on (iPhone: Share → Add to Home Screen).",
-      "default": "Shows the desk to-do count on the MAFFL HQ icon. Tap Turn on, then Allow.",
+      "default": "Shows your desk to-dos, trade offers and unread chats as a number on the MAFFL HQ icon. Tap Turn on, then Allow.",
       granted: pushIsOn() ? "The icon shows " + (n || "no number") + ". When something new lands on the desk you get an alert and the number (checked every 15 min)."
         : "Badge on ✓ · the icon shows " + (n || "no number") + ". It updates only when the app opens. Turn on alerts to get the number and an alert while it's closed.",
       denied: "Blocked on this phone. Turn it back on in iPhone Settings → Notifications → MAFFL HQ." }[st] || "";
@@ -5043,7 +5073,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       store("maffl_lab_push", "on"); toast("🔔 Alerts on"); if (done) done(true); else drawDesk();
     }).catch(function (e) { busy(0); var m = String((e && e.message) || e).slice(0, 90); if (done) done(false, m); else toast(m); });
   }
-  function pushTest() { busy(1); api("deskact", Object.assign(creds(), { op: "pushtest", target: "", badge: deskTodo() })).then(function (r) { busy(0);
+  function pushTest() { busy(1); api("deskact", Object.assign(creds(), { op: "pushtest", target: "", badge: iconTotal() })).then(function (r) { busy(0);
     toast(r && r.ok ? "Sent. Close the app: it lands in about a minute" : (r && r.error) || "Didn't send"); }); }
   function deskIconOn() { if (!iconCan()) return; Notification.requestPermission().then(function (p) {
       toast(p === "granted" ? "🔔 Icon badge on" : "Not turned on"); deskBadge(); drawDesk(); if (p === "granted") pushOn(); }).catch(function () {}); }
@@ -5612,25 +5642,25 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["team", "#tseg", "Roster · Trades · Credits", "Switch between your roster, your trade offers and your credits here."],
     ["team", ".rrow", "Every player, one screen", "Tap any player for his week by week, his status, or to put him on the trade block. Wherever a player shows up in the app, tapping him opens the same screen."],
     ["team", "[data-tour='profile']", "Every owner, one screen", "Your owner profile: power ranking, career record, titles and rivalries. Tap any owner's name anywhere in the app and you get the same profile for them."],
-    ["match", "[data-tab='match']", "⚔️ Match", "Your game, virtually live from ESPN: points, lineups and the full scoreboard for both tiers. Step back through every week."],
+    ["match", "[data-tab='match']", "⚔️ Match", function () { return offSeason() ? "Next season lives here: the countdown to the Labor Day draft, and your division and schedule once they're set. Every 2026 week is a tap away." : "Your game, live from ESPN: points, lineups and the full scoreboard for both tiers. Step back through every week."; }],
     ["match", ".lpts", "How he scored", "Tap a player's points to see exactly how he got them."],
     ["", "#chattab", "💬 Chat", "League chat, your tier, and DMs with any owner (✏️ starts one). Commish alerts, trade news and perk moves land here too."],
     ["league", "[data-tab='league']", "🏆 League", "Look anything up: rules, teams, owners, seasons, players. Full standings and the rulebook sit right under the search. Cards with more to see link here too."],
-    ["", "#chip", "👤 You", "Tap your initials for Settings: pick your @handle (it's how owners tag you everywhere), choose which emails you get, and add your email and mobile so owners can reach you about trades. Only signed-in owners ever see them. Show this tour again from there too."]];
+    ["", "#chip", "👤 You", "Tap your initials any time for Settings: how MAFFL HQ reaches you (phone alerts, and emails or texts only if you want them), your @handle, and this tour again. Let's open it now."]];
   var TOUR = {}; // the per-tab first-visit tips now live inside the one tour above
   // 🔔 Alerts step (rollout guide 12/11; moved up 12/12, commish): right after the welcome card, before the tour stops
   // (TR.back holds the tour, which resumes after Done / Not now). Skip on the welcome card still gets it once at the end. Owners get it once
   // OWNER_ALERTS is true (flip it with PUSH_PLAN phase 3: the backend's pushkey/pushsub are still commish-only); the commish now.
   // Home-Screen app: Turn on alerts (iPhone asks once, from a tap), then a local test alert + the Focus note.
   // Phone browser: a card saying alerts need the Home Screen icon.
-  var OWNER_ALERTS = false;
+  var OWNER_ALERTS = true; // 12/12 (commish): phone alerts are how MAFFL HQ reaches owners (backend v1.07 opened pushkey/pushsub)
   function alertsOffer() { if (!ME || !(ME.commish || OWNER_ALERTS) || !API_URL || !phoneOS()) return "";
     if (!isStandalone()) return "icon";
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return "";
     return Notification.permission === "default" || (Notification.permission === "granted" && !pushIsOn()) ? "ask" : ""; }
   function alertsCard() { var ios = phoneOS() === "ios", st = TR.stage, li = function (i, b, t) { return '<li><span>' + i + '</span><p><b>' + b + '</b>' + t + '</p></li>'; }, h, go, no = "";
     if (st === "ask") { h = '<div class="tkick">' + (TR.back ? 'Before the tour' : 'One last thing') + '</div><h2>🔔 Turn on alerts</h2><ul>' +
-        li("📣", "Know when it matters.", "Trade offers, DMs, @mentions and commish alerts, with a number on the icon.") +
+        li("📣", "This is how MAFFL HQ reaches you.", "Trade offers, DMs, @mentions and commish alerts come straight to this phone. No emails or texts unless you turn them on in Settings.") +
         li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
       go = "Turn on alerts"; no = "Not now"; }
     else if (st === "on") { h = '<h2>✅ Alerts are on</h2><ul>' + li("🔔", "A sample alert just went to this phone.", "No banner? Swipe down from the top of the screen to see it.") +
@@ -5643,7 +5673,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function alertsNext() {
     if (TR.stage !== "ask") return tourEnd();
     var back = TR.back, set = function (st, err) { TR = { t: "alerts", stage: st, err: err || "", back: back }; tourDraw(); };
-    var go = function () { pushOn(function (ok, err) { if (ok) alertsLocalTest(); set(ok ? "on" : "off", ok ? "" : err); }); };
+    var go = function () { pushOn(function (ok, err) { if (ok) { alertsLocalTest(); iconSync(); } set(ok ? "on" : "off", ok ? "" : err); }); };
     if (Notification.permission === "granted") return go();
     Notification.requestPermission().then(function (p) { if (p === "granted") go(); else set("off"); }).catch(function () { set("off"); });
   }
@@ -5684,7 +5714,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     tourPaint(inNav ? "" : '<div class="thole" style="left:' + hole.l + 'px;top:' + hole.t + 'px;width:' + hole.w + 'px;height:' + hole.h + 'px"></div>',
       (inNav ? '<div class="tring" style="left:' + hole.l + 'px;top:' + (r.top - 2) + 'px;width:' + hole.w + 'px;height:' + (r.height + 4) + 'px"></div>' : '') +
       '<div class="tbub ' + (below ? 'dn' : 'up') + '" style="' + pos + 'px"><i class="tarr" style="left:' + (ax - (window.innerWidth - bw) / 2) + 'px"></i>' +
-      (title ? '<h3>' + esc(title) + '</h3>' : '') + '<p>' + esc(text) + '</p><div class="tbtn"><button id="tskip">' + (last ? '' : 'Skip') + '</button><small>' + n + ' / ' + of + '</small><button class="go" id="tnext">' + (last ? 'Got it' : 'Next ›') + '</button></div>' +
+      (title ? '<h3>' + esc(title) + '</h3>' : '') + '<p>' + esc(text) + '</p><div class="tbtn"><button id="tskip">' + (last ? '' : 'Skip') + '</button><small>' + n + ' / ' + of + '</small><button class="go" id="tnext">' + (last ? (TR && TR.t === "welcome" && (TR.steps[TR.i] || [])[1] === "#chip" ? 'Open Settings ›' : 'Got it') : 'Next ›') + '</button></div>' +
       '<button class="tx" id="tx" aria-label="Close tour">✕</button></div>', inNav ? "" : "hole");
   }
   function tourPaint(cut, h, mode) { var o = $("tour"); o.className = "tour on" + (mode ? " " + mode : ""); o.style.setProperty("--navtop", tourNavTop() + "px");
@@ -5698,16 +5728,17 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       if (s[0] && CUR_TAB !== s[0]) { tab(s[0]); o.className = "tour"; o.innerHTML = ""; var at = TR.i; setTimeout(function () { if (TR && TR.i === at) tourDraw(); }, 350); return; } // let the tab paint first
       var el = document.querySelector(s[1]); if (!el || !el.getClientRects().length) return tourNext();
       var nav = tourNavTop(), r = el.getBoundingClientRect();
-      if (r.top >= nav - 1 && r.top < window.innerHeight && $("tabs").contains(el)) return tourSpot(el, s[2], s[3], TR.i + 1, TR.steps.length); // a tab button
+      if (r.top >= nav - 1 && r.top < window.innerHeight && $("tabs").contains(el)) return tourSpot(el, s[2], typeof s[3] === "function" ? s[3]() : s[3], TR.i + 1, TR.steps.length); // a tab button
       if (r.top < 0 || r.top + Math.min(r.height, 60) > nav) { el.scrollIntoView({ block: "center" }); r = el.getBoundingClientRect(); if (r.top < 0 || r.top + Math.min(r.height, 60) > nav) return tourNext(); }
-      return tourSpot(el, s[2], s[3], TR.i + 1, TR.steps.length); }
+      return tourSpot(el, s[2], typeof s[3] === "function" ? s[3]() : s[3], TR.i + 1, TR.steps.length); }
     var st = TR.steps[TR.i], e2 = document.querySelector(st[0]); if (!e2) return tourNext();
     tourSpot(e2, "", st[1], TR.i + 1, TR.steps.length);
   }
   function tourNext() { if (!TR) return;
     if (TR.t === "alerts") return alertsNext();
     if (TR.t === "welcome" && TR.i == null) { var a = TR.al ? "" : alertsOffer(); TR.al = true; TR.i = 0; if (a) TR = { t: "alerts", stage: a, back: TR }; return tourDraw(); }
-    TR.i++; if (TR.i >= TR.steps.length) tourEnd(); else tourDraw(); }
+    var toSet = TR.t === "welcome" && (TR.steps[TR.i] || [])[1] === "#chip"; // 👤 You stop: the tour ends in Settings (commish 12/12)
+    TR.i++; if (TR.i >= TR.steps.length) { tourEnd(); if (toSet && !TR) openSettings(true); } else tourDraw(); }
   function tourEnd() { if (TR && TR.t === "alerts" && TR.back) { TR = TR.back; return tourDraw(); } // alerts done → on with the tour
     var w = TR && TR.t === "welcome", a = w && !TR.al ? alertsOffer() : ""; TR = null; tourDraw(); if (w && CUR_TAB !== "home") tab("home");
     if (a) { TR = { t: "alerts", stage: a }; tourDraw(); } }

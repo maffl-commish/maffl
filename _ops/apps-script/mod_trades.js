@@ -401,15 +401,22 @@ function pushLedger_() {
   props.setProperty("LAST_SYNC", JSON.stringify({ at: new Date().toISOString(), ok: res.ok, mode: mode, rows: rows.length, error: res.error || "" }));
   return res;
 }
-// Best-effort email, only to owners who turned that email on in More → Settings (all off by default; §4b).
-// Never emails the person who did the action. Never blocks the action. Before go-live OWNER_EMAILS limits who can get one (commish only, for now).
-function notify_(owners, key, subject, text, link, actor) {
-  try {
-    if (mailLeft_() < 10) return; // review F4: keep the last 10 of the day's 100 for the commish's alerts
-    owners.forEach(function (n) { var o = ownerRow_(n); var to = o && String(o.email || "").trim();
-      if (!to || !/@/.test(to) || !prefs_(o)[key] || (actor && norm_(o.owner) === norm_(actor))) return;
-      if (OWNER_EMAILS !== "live" && String(o.is_commish) !== "Y") return; // until go-live: commish only, then everyone
-      MailApp.sendEmail(to, subject, text + "\n\nOpen MAFFL HQ: " + (link || APP_URL) + "\n\n(Turn these emails off in MAFFL HQ → More → Settings.)"); });
+// Best-effort email + 🔔 phone alert (commish 12/12: the phone alert is the default, emails only if the owner turned that
+// email on in Settings, all off by default; §4b). Never reaches the person who did the action. Never blocks the action.
+// only: "email" | "push" limits it to one of the two (chat throttles them separately; a low email quota still alerts).
+function notify_(owners, key, subject, text, link, actor, only) {
+  var seen = {}, list = (owners || []).filter(function (n) { var k = norm_(n); if (!k || seen[k] || (actor && k === norm_(actor))) return false; seen[k] = 1; return true; });
+  if (only !== "push") try {
+    if (mailLeft_() >= 10) // review F4: keep the last 10 of the day's 100 for the commish's alerts
+    list.forEach(function (n) { var o = ownerRow_(n); var to = o && String(o.email || "").trim();
+      if (!to || !/@/.test(to) || !prefs_(o)[key]) return;
+      if (OWNER_EMAILS !== "live" && String(o.is_commish) !== "Y") return;
+      MailApp.sendEmail(to, subject, text + "\n\nOpen MAFFL HQ: " + (link || APP_URL) + "\n\n(Turn these emails off in MAFFL HQ → You → Settings.)"); });
+  } catch (err) {}
+  if (only !== "email") try {
+    var subs = pushSubs_(), to2 = list.map(function (n) { return ownerRow_(n); }).filter(function (o) { return o && (subs[o.owner] || []).length && pushPrefs_(o)[key]; }).map(function (o) { return o.owner; });
+    if (to2.length) pushSend_(to2, { title: String(subject).replace(/^MAFFL HQ: */, "").replace(/^./, function (c) { return c.toUpperCase(); }) || "MAFFL HQ", body: String(text).split("\n")[0].slice(0, 180),
+      hash: (String(link || "").match(/#.*$/) || [""])[0], tag: key, badges: iconCounts_(to2) });
   } catch (err) {}
 }
 

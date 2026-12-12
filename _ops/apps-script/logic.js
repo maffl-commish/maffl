@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.08";
+var VERSION = "1.09";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -19,8 +19,9 @@ var PERKS = { faab: { name: "Extra FAAB $", cost: 1 }, double: { name: "Double P
 // Owners tab "texts" = Y only when the owner turned texts on in Settings (commish 12/12: off by default; the desk can load numbers, never the opt-in).
 var APP_URL = "https://maffl-commish.github.io/maffl/lab/";
 var NOTIFY_KEYS = ["received", "countered", "accepted", "declined", "commish", "perks", "chat", "announce"];
-var OWNER_EMAILS = "commish"; // who owner emails may reach: "commish" = only the commish, "live" = everyone (go-live, §9)
-var NOTIFY_DEFAULT_ON = { announce: true }; // commish announcements start on; everything else off until the owner turns it on
+var OWNER_EMAILS = "live"; // who owner emails may reach: "commish" = only the commish, "live" = every owner who turned that email on (12/12: all emails are opt-in)
+var NOTIFY_DEFAULT_ON = {}; // emails: all off until the owner turns one on (commish 12/12: phone alerts are the way MAFFL HQ reaches you; no emails or texts unless you opt in)
+var PUSH_DEFAULT_OFF = {}; // phone alerts (PUSH_PLAN phase 3): every kind on by default, once the owner allows alerts on a phone
 var INSURANCE_CLOSES = new Date("2026-10-01T20:15:00-04:00"), INSURANCE_MAX = 3, REG_WEEKS = 14;
 // Double Bonus / Matchup Swap deadline: Thursday 6:00 PM ET of that week, or 1 hour before the week's first game if earlier
 // (Wk 12 = Thanksgiving, first game 12:30 PM → 11:30 AM). Week 1 Thursday = Sep 10, 2026.
@@ -337,9 +338,14 @@ function prefs_(o) {
   var p = {}; try { p = JSON.parse((o && o.notify) || "{}"); } catch (e) {}
   var out = {}; NOTIFY_KEYS.forEach(function (k) { out[k] = (k in p) ? p[k] === true : !!NOTIFY_DEFAULT_ON[k]; }); return out;
 }
+// 🔔 Phone alert kinds (same keys as the emails), Owners column "push" (JSON). Missing = on.
+function pushPrefs_(o) {
+  var p = {}; try { p = JSON.parse((o && o.push) || "{}"); } catch (e) {}
+  var out = {}; NOTIFY_KEYS.forEach(function (k) { out[k] = (k in p) ? p[k] === true : !PUSH_DEFAULT_OFF[k]; }); return out;
+}
 function settings_(me) {
   var o = ownerRow_(me.owner); if (!o) return { ok: false, error: "Unknown owner" };
-  return { ok: true, email: String(o.email || ""), phone: String(o.phone || ""), texts: String(o.texts || "") === "Y", notify: prefs_(o), keys: NOTIFY_KEYS, handle: handles_()[o.owner] || "" };
+  return { ok: true, email: String(o.email || ""), phone: String(o.phone || ""), texts: String(o.texts || "") === "Y", notify: prefs_(o), push: pushPrefs_(o), phones: (pushSubs_()[o.owner] || []).length, keys: NOTIFY_KEYS, handle: handles_()[o.owner] || "" };
 }
 function saveSettings_(me, b) {
   var email = String(b.email || "").trim().slice(0, 120), digits = String(b.phone || "").replace(/\D/g, "");
@@ -352,12 +358,14 @@ function saveSettings_(me, b) {
   var n = {}, any = false; NOTIFY_KEYS.forEach(function (k) { n[k] = !!(b.notify || {})[k]; any = any || (n[k] && !NOTIFY_DEFAULT_ON[k]); });
   if (any && !email) return { ok: false, error: "Add your email to turn on emails" };
   if (b.handle != null) { var he = setHandle_(me, b.handle); if (he) return { ok: false, error: he }; } // 🏷️ @handle (commish 11/9)
-  ["email", "phone", "notify", "texts"].forEach(function (h) { ensureCol_("Owners", h); });
+  var pu = null; if (b.push && typeof b.push === "object") { pu = {}; NOTIFY_KEYS.forEach(function (k) { pu[k] = b.push[k] !== false; }); }
+  ["email", "phone", "notify", "texts"].concat(pu ? ["push"] : []).forEach(function (h) { ensureCol_("Owners", h); });
   var o = ownerRow_(me.owner);
   if (b.texts != null) setCell_("Owners", o._row, "texts", b.texts === true && digits ? "Y" : ""); // 📱 texts opt-in: off until the owner turns it on (commish 12/12); no number = off
   setCell_("Owners", o._row, "email", email);
   setCell_("Owners", o._row, "phone", digits ? "'" + digits : ""); // keep it text in the Sheet
   setCell_("Owners", o._row, "notify", JSON.stringify(n));
+  if (pu) setCell_("Owners", o._row, "push", JSON.stringify(pu));
   log_(me.owner, "settings", "settings", "saved", "", NOTIFY_KEYS.filter(function (k) { return n[k]; }).join(",")); // no contact data in Events
   return settings_(me);
 }

@@ -271,8 +271,10 @@ function announce_(me, b) {
   rooms.forEach(function (room) { post_(room, me.owner, "announce", text, "", "ALERT", [], "", true); }); // pinned in the same write (review: pinning "the last row" could pin someone else's message)
   deskPost_("note", "📣 Commish alert sent to " + rooms.length + " group chats: " + text.slice(0, 80), "", "ANNOUNCE");
   var left = mailLeft_(), out = { ok: true, n: rooms.length, mailLeft: left };
-  if (left < 35) { out.emailed = false; deskPost_("note", "📣 The alert is in every chat, but NOT emailed: only " + left + " of today's 100 emails are left (Google's limit). It resets 24 h after the first send.", "", "MAILQUOTA"); }
-  else notify_(owners_().map(function (o) { return o.owner; }), "announce", "MAFFL HQ: 📣 Commish alert", text, "", me.owner); // on by default (Settings)
+  var everyone = owners_().map(function (o) { return o.owner; });
+  if (left < 35) { out.emailed = false; deskPost_("note", "📣 The alert is in every chat and on phones, but NOT emailed: only " + left + " of today's 100 emails are left (Google's limit). It resets 24 h after the first send.", "", "MAILQUOTA");
+    notify_(everyone, "announce", "MAFFL HQ: 📣 Commish alert", text, "#chat", me.owner, "push"); }
+  else notify_(everyone, "announce", "MAFFL HQ: 📣 Commish alert", text, "#chat", me.owner); // phone alert on by default, email only if turned on (Settings)
   return out;
 }
 // Robots (GitHub Actions, Claude scheduled tasks) post to the desk with the shared key in Script property DESK_KEY.
@@ -601,7 +603,8 @@ function testReset_(props) {
 // Sending needs VAPID signing + payload encryption, which Apps Script can't do, so the backend sends repository_dispatch
 // "push" {to, title, body, badge, url, tag} and push.yml (Node web-push) fetches keys + subscriptions here (pushcfg, DESK_KEY)
 // and sends. The VAPID key pair is made once by push.yml ("push-setup") and stored here; it is never in the repo or a log.
-// Phase 2 = commish only: the tick pushes when the desk To do count goes up.
+// Phase 2 = commish: the tick pushes when the desk To do count goes up. Phase 3 (12/12) = every owner: notify_ and
+// chatNotify_ alert phones for the same things as the emails (trade offers, answers, approvals, perks, DMs/@mentions, 📣).
 var PUSH_HOSTS_ = /^https:\/\/([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)\//i;
 function pushSubs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("PUSH_SUBS") || "{}"); } catch (e) { return {}; } }
 function pushSaveSubs_(s) { PropertiesService.getScriptProperties().setProperty("PUSH_SUBS", JSON.stringify(s)); }
@@ -612,13 +615,11 @@ function pushDispatch_(type, payload) {
   return r.getResponseCode() < 300 ? { ok: true } : { ok: false, error: "GitHub said " + r.getResponseCode() };
 }
 function pushKey_(me) {
-  if (!me.commish) return { ok: false, error: "Push is commish-only for now" };
   var pub = PropertiesService.getScriptProperties().getProperty("VAPID_PUBLIC"); if (pub) return { ok: true, pub: pub };
   var c = CacheService.getScriptCache(); if (!c.get("push_setup")) { c.put("push_setup", "1", 600); pushDispatch_("push-setup", {}); }
   return { ok: false, pending: true, error: "Setting up push. Try again in a minute." };
 }
 function pushSub_(me, b) {
-  if (!me.commish) return { ok: false, error: "Push is commish-only for now" };
   var s = b.sub || {}, k = s.keys || {}, ep = String(s.endpoint || "");
   if (!PUSH_HOSTS_.test(ep) || ep.length > 600 || !/^[\w-]{20,200}$/.test(String(k.p256dh || "")) || !/^[\w-]{8,60}$/.test(String(k.auth || ""))) return { ok: false, error: "That subscription doesn't look right" };
   var all = pushSubs_(), mine = (all[me.owner] || []).filter(function (x) { return x.endpoint !== ep; });
@@ -638,15 +639,31 @@ function pushCfg_(b) {
     Object.keys(all).forEach(function (o) { var k2 = all[o].filter(function (x) { return b.dead.indexOf(x.endpoint) < 0; }); n += all[o].length - k2.length; if (k2.length) all[o] = k2; else delete all[o]; });
     pushSaveSubs_(all); return { ok: true, removed: n }; }
   var subs = pushSubs_(), to = Array.isArray(b.to) ? b.to : Object.keys(subs), out = [];
-  to.forEach(function (o) { (subs[o] || []).forEach(function (x) { out.push({ endpoint: x.endpoint, keys: x.keys }); }); });
+  to.forEach(function (o) { (subs[o] || []).forEach(function (x) { out.push({ endpoint: x.endpoint, keys: x.keys, owner: o }); }); }); // owner: per-phone icon number (badges)
   return { ok: true, pub: props.getProperty("VAPID_PUBLIC") || "", priv: props.getProperty("VAPID_PRIVATE") || "", subs: out };
 }
 function pushSend_(owners, msg) {
   var subs = pushSubs_(); owners = (owners || []).filter(function (o) { return (subs[o] || []).length; });
   if (!owners.length) return { ok: false, error: "No phone has alerts on yet" };
+  var badges = null; if (msg.badges) { badges = {}; owners.forEach(function (o) { var n = msg.badges[o]; if (n != null) badges[o] = Math.max(0, Math.round(Number(n) || 0)); }); }
   return pushDispatch_("push", { to: owners, title: String(msg.title || "MAFFL HQ").slice(0, 80), body: String(msg.body || "").slice(0, 200),
-    badge: Math.max(0, Math.round(Number(msg.badge) || 0)), url: "./index.html" + (msg.hash || ""), tag: String(msg.tag || "maffl").slice(0, 30) });
+    badge: msg.badge == null ? null : Math.max(0, Math.round(Number(msg.badge) || 0)), badges: badges, url: "./index.html" + (msg.hash || ""), tag: String(msg.tag || "maffl").slice(0, 30) });
 }
+// 🔴 The number on an owner's MAFFL HQ icon (commish 12/12: "Add the number"). Server copy of the app's iconTotal():
+// trade offers waiting on you + unread chat messages (every room but the desk log) + desk to-dos for the commish.
+// The app sets it whenever these change while it's open; every alert carries the owner's own number so it's right
+// while the app is closed. null = couldn't count (the alert then leaves the icon as it is).
+function iconCount_(owner) {
+  try {
+    var o = ownerRow_(owner); if (!o) return null;
+    var n = 0, me = meOf_(o);
+    if (sheetGet_("Offers")) rows_("Offers").forEach(function (r) { if (r.status === "PROPOSED" && norm_(r.to_owner) === norm_(o.owner) && !isSeedRow_(r)) n++; });
+    n += (inbox_(o).rooms || []).reduce(function (k, x) { return k + (x.room === "desk" ? 0 : x.unread || 0); }, 0);
+    if (me.commish) n += deskCount_().length;
+    return n;
+  } catch (e) { return null; }
+}
+function iconCounts_(owners) { var out = {}; (owners || []).forEach(function (o) { var n = iconCount_(o); if (n != null) out[o] = n; }); return out; }
 // Server copy of the app's deskTodo() (keep the two in step): perks REQUESTED, trades ACCEPTED, passphrase requests,
 // lockouts, ESPN steps due today or earlier, a failed credit sync, credit awards PENDING, an open headline pick (3 days).
 function deskCount_() {
@@ -670,6 +687,6 @@ function pushCheck_() {
   var props = PropertiesService.getScriptProperties(), items = deskCount_(), n = items.length, last = Number(props.getProperty("PUSH_LAST")) || 0;
   props.setProperty("PUSH_LAST", String(n));
   if (n <= last) return "";
-  var r = pushSend_(cm, { title: "📥 " + n + " on your desk", body: items.slice(0, 3).join(" · ") + (n > 3 ? " · +" + (n - 3) + " more" : ""), badge: n, hash: "#desk", tag: "desk" });
+  var r = pushSend_(cm, { title: "📥 " + n + " on your desk", body: items.slice(0, 3).join(" · ") + (n > 3 ? " · +" + (n - 3) + " more" : ""), badge: n, badges: iconCounts_(cm), hash: "#desk", tag: "desk" });
   return "push " + n + (r.ok ? "" : " ERROR " + r.error);
 }

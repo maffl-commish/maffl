@@ -1178,40 +1178,8 @@
     line-height: 1.7;
   }
   .division-card ul.division-teams li { margin: 0; }
-  /* Owner name that copies the owner's email to the clipboard on click. */
-  .owner-copy {
-    font: inherit;
-    color: var(--navy);
-    background: none;
-    border: 0;
-    border-bottom: 1px dashed var(--border);
-    padding: 0;
-    cursor: pointer;
-    position: relative;
-    text-align: left;
-  }
-  .owner-copy:hover,
-  .owner-copy:focus-visible { border-bottom-color: var(--gold); outline: none; }
-  .owner-copy::after {
-    content: attr(data-feedback);
-    position: absolute;
-    left: 0;
-    bottom: 100%;
-    margin-bottom: 4px;
-    background: var(--navy);
-    color: #fff;
-    font-family: var(--body);
-    font-size: 11px;
-    line-height: 1.4;
-    padding: 2px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(2px);
-    transition: opacity .12s ease, transform .12s ease;
-  }
-  .owner-copy.copied::after { opacity: 1; transform: translateY(0); }
+  /* Owner names: plain text. Owner emails live behind the app's sign-in only (commish 12/12: nothing public). */
+  .owner-name { color: var(--navy); }
   @media (max-width: 767px) {
     .division-grid { grid-template-columns: 1fr; }
   }
@@ -1254,7 +1222,7 @@
     </div>
     <div class="page-header__meta" aria-label="Rulebook version metadata">
       <span class="meta-pill" id="versionChipVersion">v2.2</span>
-      <span class="meta-pill" id="versionChipUpdated">Last Updated December 11, 2026</span>
+      <span class="meta-pill" id="versionChipUpdated">Last Updated December 12, 2026</span>
     </div>
   </header>
 
@@ -1391,8 +1359,8 @@
 
     <!-- =========================================================
          2026 Tier & Division Alignment — division-grouped cells
-         (Upper-Tier Divisions A–D plus a Lower-Tier cell). Each
-         owner name copies the owner's email on click.
+         (Upper-Tier Divisions A–D plus a Lower-Tier cell). Names only:
+         owner emails are behind the app's sign-in (12/12).
          ========================================================= -->
     <section class="rule-section" id="alignment" data-section="alignment">
       <button class="rule-head" aria-expanded="false" aria-controls="body-alignment">
@@ -1406,47 +1374,47 @@
           <div class="division-card">
             <h4>Division A</h4>
             <ul class="division-teams">
-              <li><button type="button" class="owner-copy" data-email="dmurello@atlanticbb.net">David Murello</button></li>
-              <li><button type="button" class="owner-copy" data-email="bryan.funari@gmail.com">BJ Funari</button></li>
-              <li><button type="button" class="owner-copy" data-email="michael.murello@gmail.com">Mike Murello</button></li>
+              <li><span class="owner-name">David Murello</span></li>
+              <li><span class="owner-name">BJ Funari</span></li>
+              <li><span class="owner-name">Mike Murello</span></li>
             </ul>
           </div>
           <div class="division-card">
             <h4>Division B</h4>
             <ul class="division-teams">
-              <li><button type="button" class="owner-copy" data-email="jonathan.murello@gmail.com">Jon Murello / Rick Simmons</button></li>
-              <li><button type="button" class="owner-copy" data-email="jacob.nickman@gmail.com">Jacob Nickman</button></li>
-              <li><button type="button" class="owner-copy" data-email="braidenanthony2007@gmail.com">Braiden Snyder</button></li>
+              <li><span class="owner-name">Jon Murello / Rick Simmons</span></li>
+              <li><span class="owner-name">Jacob Nickman</span></li>
+              <li><span class="owner-name">Braiden Snyder</span></li>
             </ul>
           </div>
           <div class="division-card">
             <h4>Division C</h4>
             <ul class="division-teams">
-              <li><button type="button" class="owner-copy" data-email="joereilly5@gmail.com">Joe Reilly</button></li>
-              <li><button type="button" class="owner-copy" data-email="reilly.dp@gmail.com">Dan Reilly</button></li>
-              <li><button type="button" class="owner-copy" data-email="tonytroz@gmail.com">Tony Trozzo</button></li>
+              <li><span class="owner-name">Joe Reilly</span></li>
+              <li><span class="owner-name">Dan Reilly</span></li>
+              <li><span class="owner-name">Tony Trozzo</span></li>
             </ul>
           </div>
           <div class="division-card">
             <h4>Division D</h4>
             <ul class="division-teams">
-              <li><button type="button" class="owner-copy" data-email="murellb1@gmail.com">Brian Murello / Ron Murello</button></li>
-              <li><button type="button" class="owner-copy" data-email="edpeters1982@yahoo.com">Ed Peters</button></li>
-              <li><button type="button" class="owner-copy" data-email="fetrow530@gmail.com">Jon Fetrow</button></li>
+              <li><span class="owner-name">Brian Murello / Ron Murello</span></li>
+              <li><span class="owner-name">Ed Peters</span></li>
+              <li><span class="owner-name">Jon Fetrow</span></li>
             </ul>
           </div>
           <div class="division-card">
             <h4>Lower-Tier</h4>
             <ul class="division-teams">
-              <li><button type="button" class="owner-copy" data-email="anthonywilliambrooks@gmail.com">Tony Brooks</button></li>
-              <li><button type="button" class="owner-copy" data-email="samlavrinc@icloud.com">Sam Lavrinc</button></li>
-              <li><button type="button" class="owner-copy" data-email="benjamin.funari27@gmail.com">Ben Funari</button></li>
-              <li><button type="button" class="owner-copy" data-email="cdlavrinc@icloud.com">Charles Lavrinc</button></li>
-              <li><button type="button" class="owner-copy" data-email="djnicastro3@gmail.com">Dominic Nicastro</button></li>
-              <li><button type="button" class="owner-copy" data-email="nyankovich@gmail.com">Nick Yankovich</button></li>
-              <li><button type="button" class="owner-copy" data-email="tatroz@gmail.com">Todd Trozzo</button></li>
-              <li><button type="button" class="owner-copy" data-email="rkeslar@ccac.edu">Bob Keslar</button></li>
-              <li><button type="button" class="owner-copy" data-email="johnson9382@gmail.com">Chris Johnson</button></li>
+              <li><span class="owner-name">Tony Brooks</span></li>
+              <li><span class="owner-name">Sam Lavrinc</span></li>
+              <li><span class="owner-name">Ben Funari</span></li>
+              <li><span class="owner-name">Charles Lavrinc</span></li>
+              <li><span class="owner-name">Dominic Nicastro</span></li>
+              <li><span class="owner-name">Nick Yankovich</span></li>
+              <li><span class="owner-name">Todd Trozzo</span></li>
+              <li><span class="owner-name">Bob Keslar</span></li>
+              <li><span class="owner-name">Chris Johnson</span></li>
             </ul>
           </div>
         </div>
@@ -2180,7 +2148,7 @@
  * Bump the version, effective date, and last updated whenever rules
  * change. Add an entry to CHANGE_LOG below for any meaningful change.
  * ------------------------------------------------------------------- */
-const PAGE_BUILD = "1.2.2"; // internal page build — NOT user-facing; bump for behind-
+const PAGE_BUILD = "1.2.3"; // internal page build — NOT user-facing; bump for behind-
                             // the-scenes/functional changes. Rulebook (RULEBOOK_VERSION)
                             // and rules content are versioned separately above.
 // Build 1.0.1 (2026-07-01): rulebook search — relevance ranking, deep-scroll to match,
@@ -2200,12 +2168,14 @@ const PAGE_BUILD = "1.2.2"; // internal page build — NOT user-facing; bump for
 // Build 1.2.1 (2026-09-07): Week 11 renamed Mirror Match; Matchup Swap now
 //   states Mirror Match games are swappable; Off-Season milestone added for the
 //   Upper-Tier schedule build; 2026 Mirror Pairs listed. Rulebook v2.1.
+// Build 1.2.3 (2026-12-12): owner emails off the public rulebook (alignment names are plain text; the copy-email
+//   buttons are gone). Commish: no addresses public, everything behind the app's sign-in.
 // Build 1.2.2 (2026-12-11): off-season sequence set by the commish — Division Swap freeze
 //   moves from Labor Day Eve to the Sunday two weeks before the draft; Upper-Tier schedule
 //   released that day; provisional divisions post right after credits are issued; ESPN
 //   renewal (target Aug 1) and dues-by-draft milestones added. Rulebook v2.2.
 const RULEBOOK_VERSION      = "v2.2";
-const RULEBOOK_LAST_UPDATED = "December 11, 2026";
+const RULEBOOK_LAST_UPDATED = "December 12, 2026";
 
 /* ---------------------------------------------------------------------
  * NEWS_FEED — timely, time-sensitive items only. Full-weight rows at the
@@ -2357,54 +2327,7 @@ function renderTag(type, year, label) {
   }
 })();
 
-/* --------- OWNER EMAIL COPY (2026 Tier & Division Alignment) ---------
- * Each owner name is a button; clicking copies the owner's email to the
- * clipboard and shows a brief "Copied!" tooltip. Hover hints at the action. */
-(function wireOwnerCopy() {
-  const btns = document.querySelectorAll(".owner-copy");
-  if (!btns.length) return;
-
-  function fallbackCopy(text) {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand("copy"); } catch (e) {}
-    document.body.removeChild(ta);
-  }
-
-  btns.forEach(function (btn) {
-    btn.title = "Click to copy email";
-    btn.setAttribute("aria-label", btn.textContent.trim() + " — click to copy email");
-    btn.setAttribute("data-feedback", "Click to copy email");
-
-    let timer = null;
-    btn.addEventListener("click", function () {
-      const email = btn.getAttribute("data-email") || "";
-      const show = function () {
-        btn.setAttribute("data-feedback", "Copied!");
-        btn.title = "Copied!";
-        btn.classList.add("copied");
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(function () {
-          btn.classList.remove("copied");
-          btn.title = "Click to copy email";
-          btn.setAttribute("data-feedback", "Click to copy email");
-        }, 1400);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(email).then(show, function () {
-          fallbackCopy(email); show();
-        });
-      } else {
-        fallbackCopy(email); show();
-      }
-    });
-  });
-})();
+/* (Owner email copy removed 12/12: no owner emails on public pages.) */
 
 (function wireHamburger() {
   const btn = document.getElementById("navToggle");

@@ -214,20 +214,24 @@ function chatSend_(meRaw, b) {
   chatNotify_(me.owner, room, text, mentions);
   return { ok: true, id: m.id, room: room };
 }
-// Opt-in "chat" email (Settings): a DM to you, or an @mention of you. At most one email per person per room every
-// 30 minutes (the first message in a burst), so a busy thread can't flood an inbox. Best-effort; never blocks the send.
+// A DM to you, or an @mention of you: a 🔔 phone alert (on by default, at most one per person per chat every 5 minutes)
+// and the opt-in "chat" email (Settings; at most one per person per chat every 30 minutes), so a busy thread can't
+// flood a phone or an inbox. Best-effort; never blocks the send.
 function chatNotify_(from, room, text, mentions) {
   try {
     var to = (mentions || []).slice(), dm = room.indexOf("dm:") === 0, pair = dm ? room.slice(3).split("|") : [];
     if (dm) owners_().forEach(function (o) { if (pair.indexOf(norm_(o.owner)) >= 0 && norm_(o.owner) !== norm_(from)) to.push(o.owner); });
     var cache = CacheService.getScriptCache(), where = room === "league" ? "league chat" : room === "tier:U" ? "the Upper tier chat" : room === "tier:L" ? "the Lower tier chat" : "";
+    var subj = dm ? "MAFFL HQ: message from " + from : "MAFFL HQ: " + from + " mentioned you in " + where, subs = pushSubs_(), push = [];
     to.filter(function (n, i) { return to.indexOf(n) === i; }).forEach(function (n) {
-      var o = ownerRow_(n); if (!o || !prefs_(o).chat || !String(o.email || "").trim()) return;
-      var key = ("cn_" + norm_(n) + "_" + room).replace(/[^a-z0-9_]/g, "").slice(0, 200);
-      if (cache.get(key)) return; cache.put(key, "1", 1800);
-      notify_([n], "chat", dm ? "MAFFL HQ: message from " + from : "MAFFL HQ: " + from + " mentioned you in " + where,
-        from + ": " + String(text).slice(0, 300) + "\n\n(One email per chat every 30 minutes. Reply in the app.)", "", from);
+      var o = ownerRow_(n); if (!o) return;
+      var tag = (norm_(n) + "_" + room).replace(/[^a-z0-9_]/g, "").slice(0, 190);
+      if ((subs[o.owner] || []).length && pushPrefs_(o).chat && !cache.get("cp_" + tag)) { cache.put("cp_" + tag, "1", 300); push.push(o.owner); }
+      if (!prefs_(o).chat || !String(o.email || "").trim() || cache.get("cn_" + tag)) return;
+      cache.put("cn_" + tag, "1", 1800);
+      notify_([n], "chat", subj, from + ": " + String(text).slice(0, 300) + "\n\n(One email per chat every 30 minutes. Reply in the app.)", "", from, "email");
     });
+    if (push.length) notify_(push, "chat", subj, from + ": " + String(text).slice(0, 160), "#chat", from, "push");
   } catch (err) {}
 }
 // Delete: your own message, or any (commish). Pin / unpin: commish only.
