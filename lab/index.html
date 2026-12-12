@@ -484,6 +484,31 @@
   .lback{font:700 13px var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--navy);background:var(--navy-soft);border-radius:999px;padding:7px 12px;flex:0 0 auto}
   a.row{color:inherit;text-decoration:none}
   .lhome{padding-top:12px}.lhome #lq{width:100%}
+  /* 💰 Dues & Prizes: one search, three views, filter pills (commish 12/12, borrowed from the old prize page) */
+  .pzq{margin-top:10px}.pzseg{margin:10px 0 0!important}
+  .pzf{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.pzf::-webkit-scrollbar{display:none}.pzf .chip2{flex:0 0 auto;font-size:12px;padding:6px 10px}
+  .pzf .chip2 i{font-style:normal;opacity:.6;margin-left:3px}.pzf .chip2.on i{opacity:.8}
+  .pzsum{margin:10px 2px 0;font:600 13px var(--body);color:var(--ink2)}.pzsum b{color:var(--navy)}
+  .pzrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border)}.pzrow:first-child{border-top:0}
+  .pzrow.me{background:var(--gold-soft);border-radius:8px;margin:0 -6px;padding:9px 6px}
+  .pzrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pzst{font:700 10px var(--display);letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:2px 6px;flex:0 0 auto}
+  .pzst.paid{background:var(--win);color:#fff}.pzst.owe{background:var(--gold);color:var(--navy)}
+  .pzled details{border-top:1px solid var(--border)}.pzled details:first-child{border-top:0}
+  .pzled summary,.pzlb summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 0}.pzled summary::-webkit-details-marker,.pzlb summary::-webkit-details-marker{display:none}
+  .pzled summary .rv,.pzlb summary .rv{transition:transform .15s}.pzled details[open] summary .rv,.pzlb details[open] summary .rv{transform:rotate(90deg)}
+  .pzyr{font:700 16px var(--display);color:var(--navy);min-width:44px}
+  .pzlb details{border-top:1px solid var(--border)}.pzlb details:first-child{border-top:0}.pzlb details.me{background:var(--gold-soft);border-radius:8px;margin:0 -6px;padding:0 6px}
+  .pzrk{min-width:22px;font:700 13px var(--display);color:var(--muted)}
+  .pzbar{display:block;height:5px;border-radius:3px;background:var(--navy-soft);margin-top:4px;overflow:hidden}.pzbar span{display:block;height:100%;background:var(--gold);border-radius:3px}
+  .pzbody{padding:0 0 10px 30px}.pzbody .meta{margin:2px 0}
+  .pzbrk{display:flex;justify-content:space-between;gap:8px;font:500 13px var(--body);color:var(--ink2);padding:3px 0}
+  .pztl{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--border)}.pztl:first-child{border-top:0}
+  .pztl .pzyr{flex:0 0 44px;padding-top:3px}
+  .pzchips{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+  .pzchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:999px;padding:3px 8px;font:600 12px var(--body);color:var(--ink2);background:var(--surface)}
+  .pzchip b{color:var(--navy)}.pzchip.champ{border-color:var(--gold);background:var(--gold-soft)}.pzchip.me{outline:2px solid var(--gold)}
+  .pztier{font:700 9px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
   .lsh{margin:12px 2px 2px}.lsr{width:100%;gap:10px}.lsi{flex:0 0 22px;font-size:17px;text-align:center}
   .ltop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
   .ltop button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;text-align:left;box-shadow:0 1px 3px var(--navy-shadow,rgba(0,0,0,.06))}
@@ -2190,7 +2215,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       var days = Math.ceil((d.dueMs - now) / 864e5);
       return { id: "deadline:" + d.id, alert: true, scope: "league", c: { eb: "⏰ Key date", t: d.label, face: '<div class="fc"><div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' left</small></div>' +
         '<h3>' + esc(d.label) + '</h3><p class="fl">' + esc(d.when) + '</p>' + (d.note ? '<p class="fs">' + esc(d.note) + '</p>' : '') +
-        (d.id === "draft-2027" ? '<div class="btns"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : '<div class="btns"><button class="b" data-lgo="dates">All key dates ›</button></div>') + '</div>' } }; }); }
+        (d.id === "draft-2027" ? '<div class="btns"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : /^dues-/.test(d.id) ? '<div class="btns"><button class="b pri" data-lgo="prizes:dues">💵 Dues tracker ›</button></div>' : '<div class="btns"><button class="b" data-lgo="dates">All key dates ›</button></div>') + '</div>' } }; }); }
   // 2026 in review (the Jan 5 recap through Jan 31): your finish, the champions, your prize money, your credits, who moves.
   function reviewCards() {
     var me = teamOf(ME.owner), TN = { U: "Upper", L: "Lower" }, out = [], ev = ((PRIZE && PRIZE.prize_events) || []).filter(function (e) { return +e.year === 2026; });
@@ -2268,7 +2293,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var dues = PRIZE && (PRIZE.dues_seasons || []).filter(function (d) { return d.rows && d.rows.length; }).sort(function (a, b) { return b.year - a.year; })[0];
     var myDue = dues && dues.rows.filter(function (r) { return norm(r.owner) === norm(ME.owner); })[0];
     if (myDue && myDue.status !== "PAID" && +myDue.owed > 0) all.push({ id: "dues", alert: true, scope: "me", c: { eb: dues.year + " dues", t: "", face: '<div class="fc"><div class="cd"><b>$' + esc(myDue.owed) + '</b><small>owed</small></div>' +
-      '<h3>Dues are due</h3><p class="fl">Pay the commish; he records it.</p></div>' } });
+      '<h3>Dues are due</h3><p class="fl">Pay the commish; he records it.</p><div class="btns"><button class="b" data-lgo="prizes:dues">💵 Dues tracker ›</button></div></div>' } });
     if (GOTW) all.push({ id: "gotw", play: !GOTW.voted, icon: "🗳️", scope: "league", c: GOTW }); // a game, not a chore: in the feed
     POLLS.forEach(function (p) { all.push({ id: "poll:" + p.id, play: !p.voted, icon: "📊", scope: p.scope, c: p }); }); // stays put after you vote, so you see the results
     if (offSeason()) offStories(all); else { // 🗓️ off-season: no week stories (commish 12/12)
@@ -2997,6 +3022,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // seasons, players), Rules and Standings right under it, the other pages as a short plain list. The Board page is gone:
   // those posts live in League chat. A card's link remembers where it came from, so ‹ Back returns to that same card.
   var LEAGUE_SUB = "", LFROM = "", LFOCUS = "", LVIEW = "div", LQ = "";
+  var PZ = { view: "", q: "", dues: "all", sort: "total", cats: { Placement: 1, "Weekly High Score": 1, Division: 1, Coach: 1 }, places: { 1: 1, 2: 1, 3: 1 } };
   var LPAGES = [["standings", "📊", "Standings"], ["rules", "📋", "Rules"], ["dates", "🗓️", "Key Dates"], ["prizes", "💰", "Dues & Prizes"], ["seasons", "📚", "Seasons"],
     ["records", "📈", "Records"], ["owners", "👤", "Owners"], ["rivals", "⚔️", "Rivalries"], ["draft", "💸", "Auction Draft"]];
   // Open a League page from anywhere: spec = "page" or "page:focus" (standings:div, standings:seed, standings:U, standings:L).
@@ -3502,15 +3528,118 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (off) h += lAlign27();
     return h + '</div>';
   }
+  // 💰 Dues & Prizes (commish 12/12: "a big number at the top and then blobs of data"; bring over the old page's
+  // filter pills and a search). One search box (an owner, or a year like 2019), then three views:
+  // 💵 Dues (the open season as a live tracker with All / Unpaid / Paid pills, then settled seasons folded by year),
+  // 🏆 Career (everyone's prize money, sortable by total, titles, weekly highs, COTW, division titles; tap a row for the breakdown),
+  // 📜 History (year by year, with category pills and 1st/2nd/3rd pills, like the old Prize History).
+  // A year in the search narrows every view to that season. Links in: data-lgo="prizes:dues|unpaid|career|history".
+  var PZ_CATS = [["Placement", "🏆 Finishes"], ["Weekly High Score", "🚀 High score"], ["Division", "🏅 Division"], ["Coach", "🧢 COTW"]];
+  var PZ_MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  function pzEvents() { return ((PRIZE && PRIZE.prize_events) || []).map(function (e) { return e.prize_type === "Promotion Showdown" ? { year: e.year, owner: e.owner, era: e.era, prize_type: "Placement", amount: e.amount, place: 3, showdown: 1 } : e; }); }
+  function pzTier(e) { return e.era === "Upper-Tier" ? "Upper" : e.era === "Lower-Tier" ? "Lower" : ""; }
+  function pzQ() { var q = String(PZ.q || "").trim().toLowerCase(), y = /^(19|20)\d\d$/.test(q) ? +q : 0; return { q: y ? "" : q, y: y }; }
+  function pzHit(owner, Q) { if (!Q.q) return true; var o = String(owner || "").toLowerCase(), t = teamOf && teamOf(owner); return o.indexOf(Q.q) > -1 || !!(t && t.team && String(t.team).toLowerCase().indexOf(Q.q) > -1); }
+  function pzMe(owner) { return ME && norm(owner) === norm(ME.owner); }
+  function pzMoney(n) { return "$" + Math.round(+n || 0).toLocaleString(); }
+  function pzWhen(d, yr) { if (!d) return ""; var t = new Date(d + "T12:00:00"); return isNaN(t) ? d : t.toLocaleDateString("en-US", yr ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" }); }
+  function pzHow(r, yr) { var m = String(r.method || ""), w = pzWhen(r.paid_date, yr), p = /^prize-(\d{4})$/i.exec(m);
+    return p ? "From " + p[1] + " prize money" : (m ? m.charAt(0).toUpperCase() + m.slice(1) : "") + (m && w ? " · " : "") + w; }
+  function pzPaid(r) { return r.status === "PAID" || !(+r.owed > 0); }
+  function pzSeasons() { return ((PRIZE && PRIZE.dues_seasons) || []).slice().sort(function (a, b) { return b.year - a.year; }); }
+  function pzOpen() { return pzSeasons().filter(function (x) { return x.status === "OPEN"; })[0]; }
+  function pzDefaultView() { return "dues"; }
   function lPrizes() {
-    var h = '', d = lDues(), open = PRIZE && (PRIZE.dues_seasons || []).filter(function (x) { return x.status === "OPEN"; })[0];
-    if (d) { var paid = d.rows.filter(function (r) { return r.status === "PAID" || !(+r.owed > 0); }).length, mine = d.rows.filter(function (r) { return norm(r.owner) === norm(ME.owner); })[0];
-      h += '<div class="card glist"><div class="eb">💵 ' + d.year + ' dues · ' + paid + ' of ' + d.rows.length + ' paid</div>' +
-        (mine ? '<div class="row"><div style="flex:1"><div class="nm">You</div><div class="meta">' + (mine.status === "PAID" ? 'Paid' + (mine.paid_date ? ' ' + esc(mine.paid_date) : '') + (mine.method ? ' · ' + esc(mine.method) : '') : 'Not paid yet') + '</div></div><div class="rt money">' + (+mine.owed > 0 ? '$' + mine.owed + '<small>owed</small>' : '✓') + '</div></div>' : '') +
-        d.rows.filter(function (r) { return r.status !== "PAID" && +r.owed > 0 && r !== mine; }).map(function (r) { return '<div class="row"><div class="nm" style="flex:1">' + esc(r.owner) + '</div><div class="rt money">$' + r.owed + '<small>owed</small></div></div>'; }).join("") +
-        (open && open.note ? '<p class="meta" style="margin:6px 0 2px">' + open.year + ': ' + esc(open.note) + '</p>' : '') + '</div>'; }
-    var p = prizesSheet().replace('<div class="sh" style="padding-left:0"><h2>💰 Prizes &amp; payouts</h2></div>', '');
-    return h + p;
+    if (!PRIZE) return '<div class="card"><p>Prize and dues data isn\'t available right now. Pull down to try again.</p></div>';
+    if (LFOCUS) { if (LFOCUS === "unpaid") { PZ.view = "dues"; PZ.dues = "unpaid"; } else if (/^(dues|career|history)$/.test(LFOCUS)) PZ.view = LFOCUS; LFOCUS = ""; }
+    if (!PZ.view) PZ.view = pzDefaultView();
+    return '<input class="field pzq" id="pzq" type="search" placeholder="Search an owner or a year (2019)" value="' + esc(PZ.q) + '" autocomplete="off">' +
+      '<div id="pzbody">' + pzBody() + '</div>';
+  }
+  function pzBody() {
+    var V = [["dues", "💵 Dues"], ["career", "🏆 Career"], ["history", "📜 History"]];
+    return '<div class="seg pzseg">' + V.map(function (v) { return '<button data-pzv="' + v[0] + '"' + (PZ.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' +
+      (PZ.view === "career" ? pzCareer() : PZ.view === "history" ? pzHistory() : pzDues());
+  }
+  function pzPills(attr, list) { return '<div class="pzf">' + list.map(function (p) { return '<button class="chip2' + (p[2] ? ' on' : '') + '" data-' + attr + '="' + esc(p[0]) + '">' + p[1] + (p[3] != null ? '<i>' + p[3] + '</i>' : '') + '</button>'; }).join("") + '</div>'; }
+  function pzDues() {
+    var Q = pzQ(), all = pzSeasons(), open = pzOpen(), h = '', draft = (window.MAFFL_KEY_DATES || []).filter(function (k) { return k.id === "dues-" + (open && open.year); })[0];
+    if (open && (!Q.y || Q.y === +open.year)) {
+      var rows = (open.rows || []).slice().sort(function (a, b) { return (pzMe(b.owner) - pzMe(a.owner)) || (pzPaid(a) - pzPaid(b)) || String(a.owner).localeCompare(String(b.owner)); });
+      if (!rows.length) h += '<div class="card"><div class="eb">💵 ' + open.year + ' dues</div><h3>Not open yet</h3><p class="meta" style="margin-top:4px">' + esc(open.note || "Amounts are set after the season.") + (draft ? ' Due by the draft, ' + esc(draft.when.split(" · ")[0]) + '.' : '') + '</p></div>';
+      else {
+        var paid = rows.filter(pzPaid), owe = rows.filter(function (r) { return !pzPaid(r); }), out = owe.reduce(function (a, r) { return a + (+r.owed || 0); }, 0);
+        var show = rows.filter(function (r) { return pzHit(r.owner, Q) && (PZ.dues === "paid" ? pzPaid(r) : PZ.dues === "unpaid" ? !pzPaid(r) : true); });
+        h += '<div class="card"><div class="eb">💵 ' + open.year + ' dues' + (draft ? ' · due ' + esc(draft.when.split(" · ")[0]) : '') + '</div>' +
+          '<p class="pzsum" style="margin-top:4px"><b>' + paid.length + ' of ' + rows.length + '</b> paid' + (out ? ' · <b>' + pzMoney(out) + '</b> still out' : ' · all in ✓') + '</p>' +
+          pzPills("pzd", [["all", "All", PZ.dues === "all", rows.length], ["unpaid", "Unpaid", PZ.dues === "unpaid", owe.length], ["paid", "Paid", PZ.dues === "paid", paid.length]]) +
+          '<div style="margin-top:6px">' + (show.length ? show.map(function (r) { var ok = pzPaid(r);
+            return '<div class="pzrow' + (pzMe(r.owner) ? ' me' : '') + '"><div class="nm">' + (pzMe(r.owner) ? 'You' : esc(r.owner)) + '<div class="meta">' + (ok ? esc(pzHow(r)) || 'Paid' : 'Not paid yet') + '</div></div>' +
+              '<span class="money" style="font-weight:700">' + (ok ? pzMoney(r.amount) : pzMoney(r.owed)) + '</span><span class="pzst ' + (ok ? 'paid">Paid' : 'owe">Owes') + '</span></div>'; }).join("") : '<p class="meta" style="padding:8px 0">Nobody matches' + (PZ.dues !== "all" ? ' in ' + (PZ.dues === "paid" ? 'Paid' : 'Unpaid') + '. Try All.' : '.') + '</p>') + '</div>' +
+          '<p class="meta" style="margin:8px 0 0">Pay the commish; he records it here.</p></div>';
+      }
+    }
+    var settled = all.filter(function (x) { return x.status !== "OPEN" && (x.rows || []).length && (!Q.y || +x.year === Q.y); });
+    if (settled.length) h += '<div class="sh" style="padding-left:0"><h2>Past seasons</h2></div><div class="card pzled" style="padding:2px 12px">' + settled.map(function (x) {
+      var rs = x.rows.slice().sort(function (a, b) { return String(a.owner).localeCompare(String(b.owner)); }), got = rs.reduce(function (a, r) { return a + (+r.amount || 0) - (+r.owed || 0); }, 0), np = rs.filter(pzPaid).length;
+      var hit = rs.filter(function (r) { return pzHit(r.owner, Q); }), opened = !!Q.q || !!Q.y;
+      if (Q.q && !hit.length) return "";
+      return '<details' + (opened ? ' open' : '') + '><summary><span class="pzyr">' + x.year + '</span><div style="flex:1;min-width:0"><div class="nm" style="font-size:14px">' + np + ' of ' + rs.length + ' paid · ' + pzMoney(got) + '</div><div class="meta">' + (x.status === "SETTLED" ? 'Settled' : esc(x.status)) + (x.closed_date ? ' ' + esc(pzWhen(x.closed_date, true)) : '') + '</div></div><span class="rv">›</span></summary>' +
+        '<div style="padding:0 0 8px">' + hit.map(function (r) { return '<div class="pzrow' + (pzMe(r.owner) ? ' me' : '') + '"><div class="nm">' + esc(r.owner) + '<div class="meta">' + (pzPaid(r) ? esc(pzHow(r, true)) || 'Paid' : 'Owes ' + pzMoney(r.owed)) + '</div></div><span class="money">' + pzMoney(r.amount) + '</span></div>'; }).join("") + '</div></details>'; }).join("") + '</div>';
+    if (!h) h = '<div class="card"><p>No dues for ' + (Q.y || 'that search') + '.</p></div>';
+    return h;
+  }
+  function pzCareer() {
+    var Q = pzQ(), map = {}, ev = pzEvents().filter(function (e) { return !Q.y || +e.year === Q.y; });
+    ev.forEach(function (e) { var o = map[e.owner] || (map[e.owner] = { owner: e.owner, total: 0, titles: 0, fin: [], wk: 0, wk$: 0, cotw: 0, cotw$: 0, div: 0, div$: 0 });
+      o.total += +e.amount || 0;
+      if (e.prize_type === "Placement") { o.fin.push(e); if (+e.place === 1 && pzTier(e) !== "Lower") o.titles++; }
+      else if (e.prize_type === "Weekly High Score") { o.wk += +e.count || 1; o.wk$ += +e.amount || 0; }
+      else if (e.prize_type === "Coach") { o.cotw += +e.count || 1; o.cotw$ += +e.amount || 0; }
+      else if (e.prize_type === "Division") { o.div++; o.div$ += +e.amount || 0; } });
+    var S = { total: ["Money", function (o) { return o.total; }, function (o) { return pzMoney(o.total); }], titles: ["🏆 Titles", function (o) { return o.titles; }, function (o) { return o.titles + (o.titles === 1 ? ' title' : ' titles'); }],
+      wk: ["🚀 High scores", function (o) { return o.wk; }, function (o) { return o.wk + ' high' + (o.wk === 1 ? '' : 's'); }], cotw: ["🧢 COTW", function (o) { return o.cotw; }, function (o) { return o.cotw + ' COTW'; }],
+      div: ["🏅 Division", function (o) { return o.div; }, function (o) { return o.div + ' title' + (o.div === 1 ? '' : 's'); }] }, s = S[PZ.sort] || S.total;
+    var list = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return s[1](b) - s[1](a) || b.total - a.total || String(a.owner).localeCompare(String(b.owner)); });
+    var grand = !Q.y && PRIZE.meta && PRIZE.meta.grand_total ? PRIZE.meta.grand_total : list.reduce(function (a, o) { return a + o.total; }, 0), max = list.length ? s[1](list[0]) : 0, rank = {};
+    list.forEach(function (o, i) { rank[o.owner] = i + 1; });
+    var show = list.filter(function (o) { return pzHit(o.owner, Q) && (PZ.sort === "total" || s[1](o) > 0); });
+    var ORD = { 1: "1st", 2: "2nd", 3: "3rd" };
+    return pzPills("pzs", Object.keys(S).map(function (k) { return [k, S[k][0], PZ.sort === k]; })) +
+      '<p class="pzsum"><b>' + pzMoney(grand) + '</b> paid out ' + (Q.y ? 'in ' + Q.y : 'since ' + ((PRIZE.meta && PRIZE.meta.data_start) || 2013)) + ' · ' + list.length + ' owners</p>' +
+      '<div class="card pzlb" style="padding:2px 12px;margin-top:8px">' + (show.length ? show.map(function (o) {
+        var pct = max ? Math.max(4, Math.round(s[1](o) / max * 100)) : 0, fin = o.fin.slice().sort(function (a, b) { return a.place - b.place || a.year - b.year; });
+        var brk = fin.map(function (e) { return '<div class="pzbrk"><span>' + (PZ_MEDAL[e.place] || '') + ' ' + (ORD[e.place] || '') + (e.showdown ? ' · Promotion Showdown' : '') + ' · ' + e.year + (pzTier(e) ? ' · ' + pzTier(e) : '') + '</span><b class="money">' + pzMoney(e.amount) + '</b></div>'; }).join("") +
+          (o.wk ? '<div class="pzbrk"><span>🚀 Weekly high score · ' + o.wk + ' win' + (o.wk === 1 ? '' : 's') + '</span><b class="money">' + pzMoney(o.wk$) + '</b></div>' : '') +
+          (o.div ? '<div class="pzbrk"><span>🏅 Division · ' + o.div + ' title' + (o.div === 1 ? '' : 's') + '</span><b class="money">' + pzMoney(o.div$) + '</b></div>' : '') +
+          (o.cotw ? '<div class="pzbrk"><span>🧢 Coach of the Week · ' + o.cotw + ' win' + (o.cotw === 1 ? '' : 's') + '</span><b class="money">' + pzMoney(o.cotw$) + '</b></div>' : '');
+        return '<details' + (pzMe(o.owner) ? ' class="me"' : '') + '><summary><span class="pzrk">' + rank[o.owner] + '</span><div style="flex:1;min-width:0"><div class="nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.owner) + '</div><span class="pzbar"><span style="width:' + pct + '%"></span></span></div>' +
+          '<b class="money" style="font-size:14px">' + s[2](o) + '</b><span class="rv">›</span></summary><div class="pzbody">' + (PZ.sort !== "total" ? '<p class="meta">' + pzMoney(o.total) + ' in all</p>' : '') + brk +
+          '<div class="btns" style="margin-top:6px"><button class="b sm" data-owner-push="' + esc(o.owner) + '">Owner card ›</button></div></div></details>'; }).join("") : '<p class="meta" style="padding:10px 0">Nobody matches.</p>') + '</div>' +
+      '<div class="btns"><button class="b" data-rule-title="Prize Schedule">Prize rules</button></div>';
+  }
+  function pzHistory() {
+    var Q = pzQ(), ev = pzEvents(), plOn = !!PZ.cats.Placement;
+    var pick = ev.filter(function (e) { return PZ.cats[e.prize_type] && (e.prize_type !== "Placement" || PZ.places[e.place]) && (!Q.y || +e.year === Q.y) && pzHit(e.owner, Q); });
+    var years = {}; pick.forEach(function (e) { (years[e.year] = years[e.year] || []).push(e); });
+    var ys = Object.keys(years).sort(function (a, b) { return b - a; }), tot = pick.reduce(function (a, e) { return a + (+e.amount || 0); }, 0);
+    var h = pzPills("pzc", PZ_CATS.map(function (c) { return [c[0], c[1], !!PZ.cats[c[0]]]; })) +
+      (plOn ? pzPills("pzp", [["1", "🥇 1st", !!PZ.places[1]], ["2", "🥈 2nd", !!PZ.places[2]], ["3", "🥉 3rd", !!PZ.places[3]]]) : '') +
+      '<p class="pzsum">' + (pick.length ? '<b>' + pzMoney(tot) + '</b> · ' + pick.length + ' payout' + (pick.length === 1 ? '' : 's') + ' · ' + ys.length + ' season' + (ys.length === 1 ? '' : 's') : 'Nothing matches. Turn on a category above.') + '</p>';
+    if (!ys.length) return h;
+    return h + '<div class="card" style="padding:2px 12px;margin-top:8px">' + ys.map(function (y) {
+      var list = years[y].sort(function (a, b) { var pa = a.prize_type === "Placement" ? (+a.place || 9) : 99, pb = b.prize_type === "Placement" ? (+b.place || 9) : 99; return pa - pb || (pzTier(a) === "Lower") - (pzTier(b) === "Lower") || b.amount - a.amount || String(a.owner).localeCompare(String(b.owner)); });
+      return '<div class="pztl"><div class="pzyr">' + y + '</div><div class="pzchips">' + list.map(function (e) {
+        var ic = e.prize_type === "Placement" ? (PZ_MEDAL[e.place] || '') : e.prize_type === "Weekly High Score" ? '🚀' : e.prize_type === "Coach" ? '🧢' : '🏅';
+        return '<span class="pzchip' + (e.prize_type === "Placement" && +e.place === 1 && pzTier(e) !== "Lower" ? ' champ' : '') + (pzMe(e.owner) ? ' me' : '') + '">' + ic + ' ' + esc(shortOf(e.owner)) + (pzTier(e) ? ' <span class="pztier">' + pzTier(e) + '</span>' : '') + ' <b class="money">' + pzMoney(e.amount) + '</b>' + (e.count > 1 ? '<span class="pztier">×' + e.count + '</span>' : '') + '</span>'; }).join("") + '</div></div>'; }).join("") + '</div>';
+  }
+  function pzTap(el) {
+    if (el.dataset.pzv) PZ.view = el.dataset.pzv;
+    else if (el.dataset.pzd) PZ.dues = el.dataset.pzd;
+    else if (el.dataset.pzs) PZ.sort = el.dataset.pzs;
+    else if (el.dataset.pzc) { var c = el.dataset.pzc; if (PZ.cats[c]) delete PZ.cats[c]; else PZ.cats[c] = 1; }
+    else if (el.dataset.pzp) { var p = el.dataset.pzp; if (PZ.places[p]) delete PZ.places[p]; else PZ.places[p] = 1; }
+    var b = $("pzbody"); if (b) b.innerHTML = pzBody();
   }
   function lDatesHTML() {
     var all = lDatesSeason(), now = Date.now(), up = all.filter(function (d) { return d.dueMs > now - 864e5; }), past = all.filter(function (d) { return d.dueMs <= now - 864e5; }).reverse();
@@ -3563,6 +3692,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#pcview button").forEach(function (b) { b.onclick = function () { PC.view = b.dataset.pcv; renderLeague(); }; });
     if (LEAGUE_SUB === "standings" && PC.view === "wi") wiBind();
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
+    var pzq = $("pzq"); if (pzq) { pzq.oninput = function () { PZ.q = pzq.value; $("pzbody").innerHTML = pzBody(); }; }
     var rq = $("lrq"); if (rq) { rq.oninput = function () { $("lrlist").innerHTML = ruleList(rq.value); }; }
     var vq = $("vq"); if (vq) { vq.oninput = function () { VQ = vq.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
     var vy = $("vy"); if (vy) { vy.onchange = function () { VY = vy.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
@@ -4412,6 +4542,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!e.target.isConnected || e.target.closest("#welcome")) return; // a tap that re-rendered the welcome screen
     if ((el = e.target.closest("[data-rules]"))) { openSheet("rules"); return; }
     if ((el = e.target.closest("[data-prizes]"))) { openSheet("prizes"); return; }
+    if ((el = e.target.closest("[data-pzv],[data-pzd],[data-pzs],[data-pzc],[data-pzp]"))) { pzTap(el); return; }
     if ((el = e.target.closest("[data-rule]"))) { openSheet("rule", el.dataset.rule, null, true); return; }
     if ((el = e.target.closest("[data-rule-title]"))) { var rr = rules().filter(function (x) { return x.title === el.dataset.ruleTitle; })[0]; if (rr) openSheet("rule", rr.k, null, true); return; }
     if ((el = e.target.closest("[data-owner-push]"))) { e.preventDefault(); openSheet("owner", el.dataset.ownerPush, null, true); return; }

@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), 📇 owner phone numbers on the desk
+**Last updated:** 2026-12-12 by Claude (chat), 💰 Dues & Prizes filters and search
 
 ## Now
 
@@ -34,6 +34,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-12 · REEL · 💰 **Dues & Prizes organized** (commish: "a big number at the top and then blobs of data"; wants the old page's filter pills and a search): League → Dues & Prizes opens on 💵 Dues (open season tracker with All / Unpaid / Paid pills, past seasons folded by year), plus 🏆 Career (sort pills, tap for the breakdown) and 📜 History (category and 1st/2nd/3rd pills, chips per year); one search for an owner or a year. Home dues card and dues key-date cards open the tracker. Key Dates: new **2027 dues open · amounts posted** (Tue Jun 1, 2027, commish to confirm the date). App only, no backend change.
 - 2026-12-12 · REEL · 🔮 **What If** (commish: "Build What If"): Playoff Center gets Scenarios | What If from Week 10. Pick winners of the games left (or Favorites win / I win out / Upsets / Clear) and see every team's best and worst seed, exact with 14 or fewer open games. Pinned bar with your seed, Share link that reopens the same picks, and Post to League chat (owner's own send).
 - 2026-12-12 · REEL · 🏷️ **REEL name → MAFFL HQ** (commish: REEL is only the testing name; "Call it your feed"): the resting screen reads "MAFFL HQ is resting"; the Home cards are "your feed" (loading line, swipe hints, Back to feed, tour Home step); desk season switch, desk notes and the health-check email say MAFFL HQ. Backend v1.12 (wording only). Code and doc names keep REEL.
 - 2026-12-12 · REEL · 🎯 **Playoff cards + scenarios-only Playoff Center** (commish: "Build the cards"; page: "skip the matchups and all the percentages… just do the scenarios"; cards: "Keep them"): the page shows each team's Win / Lose scenario, this week's opponent and games left, in words. Reel in Weeks 10–14: 🛡️ Your race (replaces the race card), ✅ Locked in, 🏟️ Biggest game, 📈 Odds movers, 🧮 What you need (Weeks 13–14). Starter five in playoff weeks: math, result, next, race, biggest game (What you need replaces the tier headline in Weeks 13–14). Lower race card: only #1–2 is a promotion spot.
