@@ -24,7 +24,8 @@
  *     teams: [{ id, team, div, cr, ins, ghost }],   cr = credit balance today
  *     played: [{ wk, a, b, as, bs }],               final regular-season games (ids)
  *     remaining: [{ wk, a, b }],                     regular-season games still to play
- *     picks: { "wk:a:b": winnerId } }                optional What-if picks (forced winners)
+ *     picks: { "wk:a:b": winnerId },               optional What-if picks (forced winners)
+ *     ptsPicks: { "idA|idB": winnerId } }          optional What-if points picks: who wins a points tiebreak
  *
  * Output (analyze): mode "exact" (every outcome of the open games checked) or "sim"
  * (a seeded simulation), per team: seed today, best / worst seed, odds per goal and
@@ -40,7 +41,7 @@
  * ===================================================================== */
 (function (root) {
   "use strict";
-  var VERSION = "0.3";
+  var VERSION = "0.4";
   var GOALS = {
     U: [{ k: "div", label: "Division title" }, { k: "bye", label: "Top 2 seed and a bye" }, { k: "playoff", label: "Playoff spot" },
         { k: "safe", label: "Safe from relegation (top 8)" }, { k: "showdown", label: "Out of automatic relegation (top 10)" }],
@@ -72,6 +73,9 @@
       S.cr.push(Number(t.cr) || 0); S.ins.push(!!t.ins); S.insAt.push(typeof t.ins === "number" ? t.ins : Infinity);
     });
     var n = S.ids.length; S.n = n;
+    // What If points picks (commish 12/12 "What if extras"): { "idA|idB": winnerId } settles a points tiebreak between two teams.
+    S.ptsWin = {}; Object.keys(input.ptsPicks || {}).forEach(function (k) { var p = k.split("|"), a = S.idx[p[0]], b = S.idx[p[1]], w = S.idx[input.ptsPicks[k]];
+      if (a == null || b == null || (w !== a && w !== b)) return; S.ptsWin[Math.min(a, b) + "|" + Math.max(a, b)] = w; });
     ["w", "l", "t", "dw", "dl", "dt", "pf"].forEach(function (f) { S[f] = new Float64Array(n); });
     var scores = []; for (var i = 0; i < n; i++) scores.push([]);
     var ghostScores = [];
@@ -111,10 +115,11 @@
   // Returns { order: [slot by seed], seedOf: Int32Array, why: [], pts: bool }.
   // fav / favUp: when a tie reaches points for, team `fav` goes ahead (favUp) or behind; pts flags that points decided something.
   function seed(S, st, fav, favUp) {
-    var n = S.n, pct = new Float64Array(n), dpct = new Float64Array(n), out = { pts: false, tied: [] };
+    var n = S.n, pct = new Float64Array(n), dpct = new Float64Array(n), out = { pts: false, tied: [], pairs: [] };
     for (var i = 0; i < n; i++) { var g = st.w[i] + st.l[i] + st.t[i], dg = st.dw[i] + st.dl[i] + st.dt[i];
       pct[i] = g ? (st.w[i] + st.t[i] / 2) / g : 0; dpct[i] = dg ? (st.dw[i] + st.dt[i] / 2) / dg : 0; }
-    var byPts = function (a, b) { out.pts = true; if (out.tied.indexOf(a) < 0) out.tied.push(a); if (out.tied.indexOf(b) < 0) out.tied.push(b);
+    var byPts = function (a, b) { var pk = S.ptsWin[Math.min(a, b) + "|" + Math.max(a, b)]; if (pk != null) return pk === a ? -1 : 1; // picked in What If
+      out.pts = true; if (out.pairs.indexOf(Math.min(a, b) + "|" + Math.max(a, b)) < 0) out.pairs.push(Math.min(a, b) + "|" + Math.max(a, b)); if (out.tied.indexOf(a) < 0) out.tied.push(a); if (out.tied.indexOf(b) < 0) out.tied.push(b);
       if (fav != null && fav >= 0) { if (a === fav) return favUp ? -1 : 1; if (b === fav) return favUp ? 1 : -1; }
       return (st.pf[b] - st.pf[a]) || (a - b); };
     var gen = function (a, b) { var d = pct[b] - pct[a]; if (Math.abs(d) > EPS) return d; d = S.cr[b] - S.cr[a]; if (d) return d; return byPts(a, b); };
@@ -164,7 +169,7 @@
     var stake = wkIdx.map(function () { return [new Float64Array(n * nG), new Float64Array(n * nG), new Float64Array(n), new Float64Array(n)]; }); // goal odds if a / b wins, seed sums if a / b wins
     var sideW = wkIdx.map(function () { return [0, 0]; });
     var keep = exact && m <= (opts.keepMax || 10), table = keep ? [] : null; // per-outcome bits for scenarios()
-    var st = copy(S), total = 0;
+    var st = copy(S), total = 0, ptsPairs = {}; // exact mode: the pairs a points tiebreak decided, with how often
     var tally = function (r, p, mask, pesR, optR, aWinsOf) {
       total += p;
       for (var t = 0; t < n; t++) {
@@ -194,6 +199,7 @@
         reset(st, P.base); var p = 1;
         for (var k = 0; k < m; k++) { var aw = !!(mask & (1 << k)); apply(st, open[k], aw); p *= aw ? open[k].p : 1 - open[k].p; }
         var r = seed(S, st), V = r.pts ? variants(r) : null;
+        if (r.pts) r.pairs.forEach(function (pr) { ptsPairs[pr] = (ptsPairs[pr] || 0) + p; });
         tally(r, p, mask, V && V[0], V && V[1], function (k2) { return !!(mask & (1 << k2)); });
       }
     } else {
@@ -230,7 +236,9 @@
       return { wk: Gm.wk, a: Gm.a, b: Gm.b, pA: Math.round(1000 * Gm.p) / 10, stakes: st2 };
     });
     var out = { version: VERSION, tier: S.tier, mode: exact ? "exact" : "sim", open: m, picked: P.forced.length, outcomes: exact ? Math.pow(2, m) : (opts.sims || 20000),
-      week: P.week, goals: G, teams: teams, games: games };
+      week: P.week, goals: G, teams: teams, games: games,
+      // exact mode: two teams level on record and credits that points for still has to split (not yet picked), most likely first
+      ptsTies: Object.keys(ptsPairs).map(function (k) { var x = k.split("|"); return { a: S.ids[+x[0]], b: S.ids[+x[1]], p: Math.round(1000 * ptsPairs[k] / total) / 10 }; }).sort(function (x, y) { return y.p - x.p; }) };
     if (table) out._ctx = { S: S, P: P, table: table };
     return out;
   }

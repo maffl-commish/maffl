@@ -120,5 +120,17 @@ for (const T of ["U", "L"]) { let prev = null;
   const tp = row(CL, "Tommy Phamclub"); ok(tp && tp.goals[0] && tp.goals[0].any && tp.goals[0].items.length === 2, "card: Tommy Phamclub moves up with a win or a Ghost win");
   const C12 = PO.card(buildInput(2026, "U", 12)); ok(C12.ok === false, "card: refuses when more than one week is open"); }
 
+// ---- 9. What If points picks (commish 12/12 "What if extras"): a points tie can be picked
+{ const inp = { tier: "L", teams: ["a", "b", "c", "d", "e"].map((id) => ({ id, team: id.toUpperCase(), cr: id === "e" ? 1 : 5 })),
+    played: [{ wk: 1, a: "a", b: "c", as: 120, bs: 100 }, { wk: 1, a: "b", b: "d", as: 110, bs: 100 }, { wk: 1, a: "e", b: "c", as: 90, bs: 80 }],
+    remaining: [{ wk: 2, a: "a", b: "d" }, { wk: 2, a: "b", b: "c" }], picks: { "2:a:d": "a", "2:b:c": "b" } };
+  const R = PO.analyze(inp), A = R.teams.find((t) => t.id === "a"), B = R.teams.find((t) => t.id === "b");
+  const ab = (L) => L.filter((x) => [x.a, x.b].sort().join() === "a,b"); ok(R.ptsTies.length === 2 && ab(R.ptsTies).length === 1 && ab(R.ptsTies)[0].p === 100, "points ties a v b (and c v d) found: " + JSON.stringify(R.ptsTies));
+  ok(A.points && B.points && A.best === 1 && A.worst === 2 && B.best === 1 && B.worst === 2, "points tie: both range #1–2");
+  const R2 = PO.analyze(Object.assign({}, inp, { ptsPicks: { "a|b": "b" } })), A2 = R2.teams.find((t) => t.id === "a"), B2 = R2.teams.find((t) => t.id === "b");
+  ok(!ab(R2.ptsTies).length && R2.ptsTies.length === 1 && B2.best === 1 && B2.worst === 1 && A2.best === 2 && A2.worst === 2 && !A2.points, "points pick: b takes #1, a #2");
+  const R3 = PO.analyze(Object.assign({}, inp, { ptsPicks: { "a|b": "zzz" } })); ok(ab(R3.ptsTies).length === 1, "a points pick for a team not in the pair is ignored");
+  const S2 = PO.seedNow(Object.assign({}, inp, { ptsPicks: { "a|b": "b" } })); ok(S2[0].id === "b", "seedNow takes the points pick too"); }
+
 if (bad.length) { console.log(bad.slice(0, 40).join("\n")); console.log(`${bad.length} of ${checks} checks failed`); process.exit(1); }
 console.log(`playoff engine OK (${checks} checks)`);

@@ -3303,10 +3303,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var off = offSeason(), mine = ME.tier === "L" ? "L" : "U", other = mine === "U" ? "L" : "U", TN = { U: "Upper Tier", L: "Lower Tier" };
     if (psSoon()) return '<div class="pad"><div class="card"><div class="eb">Opens in Week 10</div><h3>The race starts here in Week 10</h3><p>Every team\'s playoff, relegation and promotion scenarios, What If, and then the bracket and every series through Week 17.</p>' +
       '<div class="btns"><button class="b" data-lgo="standings:' + mine + '">Standings ›</button></div></div></div>';
-    var views = off ? [["bk", "Bracket"], ["fin", "Final seeds"]] : psPost() ? [["bk", "Bracket"], ["pic", "Final seeds"]] : [["sc", "Scenarios"], ["wi", "What If"]];
+    var views = off ? [["bk", "Bracket"], ["fin", "Final seeds"]] : psPost() ? (W.weekNumber < 17 ? [["bk", "Bracket"], ["wi", "What If"], ["pic", "Final seeds"]] : [["bk", "Bracket"], ["pic", "Final seeds"]]) : [["sc", "Scenarios"], ["wi", "What If"]];
     if (views.length && !views.some(function (v) { return v[0] === PS.view; })) PS.view = views[0][0];
     var vn = (views.filter(function (v) { return v[0] === PS.view; })[0] || ["", "Bracket"])[1];
-    var h = '<div class="pad">' + (views.length ? '<div class="seg seg2" id="psview" style="margin:12px 0 0">' + views.map(function (v) { return '<button data-psv="' + v[0] + '"' + (PS.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' : '');
+    var h = '<div class="pad">' + (views.length ? '<div class="seg seg2" id="psview" style="margin:12px 0 0' + (views.length > 2 ? ';max-width:300px' : '') + '">' + views.map(function (v) { return '<button data-psv="' + v[0] + '"' + (PS.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' : '');
     h += '<div class="sh" style="padding-left:0"><h2>' + TN[mine] + '</h2><small>' + (off ? '2026 · final' : psPost() ? 'Weeks 15–17' : 'Through Wk ' + W.weekNumber) + '</small></div>';
     h += '<div data-pstier="' + mine + '">' + psBody(mine, true) + '</div>';
     h += '<details class="card pso" id="psother"' + (PS.other ? ' open' : '') + '><summary><b>' + TN[other] + '</b><small class="meta">· ' + vn + '</small></summary>' +
@@ -3316,7 +3316,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function psBody(tier, own) {
     if (offSeason()) return PS.view === "fin" ? lSeeds(tier, true) : lBracket(tier);
     if (PS.view === "bk") return lBracket(tier);
-    if (PS.view === "wi") return wiPage(tier, own);
+    if (PS.view === "wi") return psPost() ? psWiPage(tier, own) : wiPage(tier, own);
     var D = pcData(tier);
     if (!D) return '<div class="card" style="margin-top:0"><p class="meta">Working out the scenarios…</p></div>';
     if (D.err) return '<div class="card" style="margin-top:0"><p>' + esc(D.err) + '</p></div>' + lSeeds(tier, false);
@@ -3343,16 +3343,25 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return WI.picks[tier];
   }
   function wiSave(tier) { store(wiStoreKey(tier), JSON.stringify(WI.picks[tier] || {})); }
+  // Points picks (commish 12/12 "What if extras"): who wins a points tiebreak, { "idA|idB": winnerId } (ids sorted). Same life as the game picks.
+  function wiPts(tier) {
+    var k = "maffl_whatifpts_" + tier + "_" + W.weekNumber; WI.pts = WI.pts || {};
+    if (!WI.pts[tier]) { var v = null; try { v = JSON.parse(store(k) || "null"); } catch (e) {} WI.pts[tier] = v && typeof v === "object" ? v : {}; }
+    return WI.pts[tier];
+  }
+  function wiPtsSave(tier) { store("maffl_whatifpts_" + tier + "_" + W.weekNumber, JSON.stringify((WI.pts || {})[tier] || {})); }
+  function wiLive(tier, D) { var pk = wiPicks(tier), live = {}; D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g); if (pk[k] === g.a || pk[k] === g.b) live[k] = pk[k]; }); return live; }
   function wiCode(tier, D) { var pk = wiPicks(tier); return D.inp.remaining.map(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a ? "a" : w === g.b ? "b" : "x"; }).join(""); }
   function wiResult(tier, D) {
-    var pk = wiPicks(tier), live = {}; D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g); if (pk[k] === g.a || pk[k] === g.b) live[k] = pk[k]; });
-    var key = pcKey(tier) + "|" + JSON.stringify(live), hit = WI.cache[key]; if (hit) return hit;
+    var live = wiLive(tier, D), pts = wiPts(tier);
+    var key = wiKey(tier, D), hit = WI.cache[key]; if (hit) return hit;
     if (WI.busy !== key) { WI.busy = key; setTimeout(function () {
-      var R; try { R = MAFFL_PO.analyze(Object.assign({}, D.inp, { picks: live }), { sims: 4000, exactMax: 14 }); /* 14 open games = 16,384 outcomes, about a second on a phone */ } catch (e) { R = { err: "The What If math hit a snag (" + (e && e.message || e) + ")." }; }
+      var R; try { R = MAFFL_PO.analyze(Object.assign({}, D.inp, { picks: live, ptsPicks: pts }), { sims: 4000, exactMax: 14 }); /* 14 open games = 16,384 outcomes, about a second on a phone */ } catch (e) { R = { err: "The What If math hit a snag (" + (e && e.message || e) + ")." }; }
       WI.cache[key] = R; WI.busy = "";
       if (CUR_TAB === "league" && LEAGUE_SUB === "post" && PS.view === "wi" && !CH.open) renderLeague(); }, 30); }
     return null;
   }
+  function wiKey(tier, D) { return pcKey(tier) + "|" + JSON.stringify(wiLive(tier, D)) + "|" + JSON.stringify(wiPts(tier)); }
   function wiNm(D, id) { return id === "ghost" ? "Ghost" : shortOf(pcName(D, id).owner); }
   function wiRange(R, t) { return (R.mode === "exact" ? "" : "about ") + '#' + t.best + (t.worst !== t.best ? '–' + t.worst : ''); }
   function wiFill(tier, D, how) {
@@ -3362,6 +3371,20 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (how !== "clear") D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g), fav = avg(g.a) >= avg(g.b) ? g.a : g.b, dog = fav === g.a ? g.b : g.a;
       if (how === "fav") pk[k] = fav; else if (how === "upset") pk[k] = dog; else if (how === "me") { if (g.a === me || g.b === me) pk[k] = me; else if (wiPicks(tier)[k]) pk[k] = wiPicks(tier)[k]; } });
     WI.picks[tier] = pk; wiSave(tier);
+    if (how === "clear") { WI.pts = WI.pts || {}; WI.pts[tier] = {}; wiPtsSave(tier); }
+  }
+  // The points tiebreaks still open under these picks (exact mode), plus the ones already picked, yours first, up to 6.
+  function wiPtsCard(tier, D, R) {
+    var pp = wiPts(tier), me = pcMyId(), seen = {}, pairs = [];
+    var add = function (a, b) { var k = [a, b].sort().join("|"); if (seen[k] || a === "ghost" || b === "ghost" || !D.by[a] || !D.by[b]) return; seen[k] = 1; pairs.push({ k: k, a: a, b: b }); };
+    Object.keys(pp).forEach(function (k) { var x = k.split("|"); add(x[0], x[1]); });
+    if (R && !R.err && R.mode === "exact") (R.ptsTies || []).slice().sort(function (x, y) { return ((y.a === me || y.b === me) - (x.a === me || x.b === me)) || y.p - x.p; }).forEach(function (x) { add(x.a, x.b); });
+    if (!pairs.length) return '';
+    var more = pairs.length > 6; pairs = pairs.slice(0, 6);
+    return '<div class="card"><div class="eb">Points tiebreaks</div><p class="meta" style="margin:0 0 4px">These teams can end level on record and credits, so points for the season decides it. Pick who scores more.</p>' +
+      pairs.map(function (x) { var w = pp[x.k], side = function (id) { return '<button class="chip2 wib' + (w === id ? ' on' : '') + (id === me ? ' me' : '') + '" data-wipt="' + esc(x.k) + '|' + esc(id) + '">' + (w === id ? '✓ ' : '') + esc(wiNm(D, id)) + '</button>'; };
+        return '<div class="wig">' + side(x.a) + '<span class="meta">more pts</span>' + side(x.b) + '</div>'; }).join("") +
+      (more ? '<p class="meta" style="margin:6px 0 0;font-size:12px">More ties are possible; pick more games to narrow them down.</p>' : '') + '</div>';
   }
   function wiPage(tier, own) {
     var D = pcData(tier);
@@ -3384,6 +3407,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       h += i === 0 ? '<div class="card"><div class="eb">' + head + '</div>' + rows + '</div>'
         : '<details class="card wid"' + (np ? ' open' : '') + '><summary class="eb">' + head + '</summary>' + rows + '</details>';
     });
+    h += wiPtsCard(tier, D, R);
     if (!R) h += '<div class="card" id="wiseeds' + tier + '"><p class="meta">Working out the seeds…</p></div>';
     else if (R.err) h += '<div class="card" id="wiseeds' + tier + '"><p>' + esc(R.err) + '</p></div>';
     else {
@@ -3394,21 +3418,23 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       list.forEach(function (t, i) { var T = pcName(D, t.id), cut = cuts[i + 1];
         if (fixed && cut && !shown[cut]) { shown[cut] = 1; h += '<div class="wicut">' + cut + '</div>'; }
         h += '<div class="wir' + (t.id === me ? ' me' : '') + '"><span class="wis">' + wiRange(R, t) + '</span><span style="flex:1;min-width:0"><b>' + esc(T.team) + '</b> <small class="meta">' + esc(shortOf(T.owner)) + ' · ' + t.w + '–' + t.l + (t.t ? '–' + t.t : '') + '</small>' +
-          (t.best === t.worst && R.mode === "exact" ? '<br><small class="meta">' + pcTag(tier, t.best) + (t.points ? ' · points tiebreak' : '') + '</small>' : t.points ? '<br><small class="meta">a points tiebreak can move this</small>' : '') + '</span></div>'; });
+          (t.best === t.worst && R.mode === "exact" ? '<br><small class="meta">' + pcTag(tier, t.best) + (t.points ? ' · points tiebreak' : '') + '</small>' : t.points ? '<br><small class="meta">a points tiebreak can move this; pick it above</small>' : '') + '</span></div>'; });
       h += '<p class="meta" style="margin:8px 0 0;font-size:12px">' + (R.mode === "exact" && !R.open ? 'Every game is picked.' : R.mode === "exact" ? 'Every outcome of the ' + R.open + ' open game' + (R.open === 1 ? '' : 's') + ' is checked; a range is the best and worst seed a team can still finish.' : 'Too many open games to check them all, so these come from simulated seasons. Pick ' + (R.open - 14) + ' more to see exact ranges.') +
-        (pts ? ' Where a spot comes down to points, the range covers both ways.' : '') + '</p></div>';
+        (pts ? ' Where a spot comes down to points, the range covers both ways until you pick who scores more.' : '') + '</p></div>';
     }
     var mt = R && !R.err && mine ? R.teams.filter(function (t) { return t.id === me; })[0] : null;
     h += '<div class="' + (own ? 'sticky ' : '') + 'wibar"><button class="wiyou" data-wigo="1">' + (mt ? '<b>You: ' + wiRange(R, mt) + '</b>' + (mt.best === mt.worst && R.mode === "exact" ? ' · ' + pcTag(tier, mt.best) : '') : '<b>' + (tier === "U" ? 'Upper' : 'Lower') + ' seeds ↓</b>') +
       '<small class="meta"> · ' + picked + ' of ' + rem.length + ' picked</small></button><div class="btns" style="margin-top:6px"><button class="b" data-wishare="1">Share</button>' +
-      (chatOn() ? '<button class="b" data-wipost="1"' + (picked ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
+      (chatOn() ? '<button class="b" data-wipost="1"' + (picked || Object.keys(wiPts(tier)).length ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
     return h;
   }
   function wiText(tier, D) {
-    var pk = wiPicks(tier), R = WI.cache[pcKey(tier) + "|" + JSON.stringify((function () { var live = {}; D.inp.remaining.forEach(function (g) { var k = MAFFL_PO.gameKey(g); if (pk[k] === g.a || pk[k] === g.b) live[k] = pk[k]; }); return live; })())];
+    var pk = wiPicks(tier), R = WI.cache[wiKey(tier, D)], pp = wiPts(tier);
     var ps = D.inp.remaining.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; }).map(function (g) { var w = pk[MAFFL_PO.gameKey(g)], l = w === g.a ? g.b : g.a; return { wk: g.wk, t: wiNm(D, w) + ' over ' + wiNm(D, l) }; }), one = ps.every(function (x) { return x.wk === ps[0].wk; });
     ps = ps.map(function (x) { return one ? x.t : 'Wk ' + x.wk + ' ' + x.t; });
     var t = '🔮 My What If (' + (tier === "U" ? 'Upper' : 'Lower') + (one && ps.length ? ', Week ' + D.inp.remaining.filter(function (g) { var w = pk[MAFFL_PO.gameKey(g)]; return w === g.a || w === g.b; })[0].wk : '') + '): ' + ps.slice(0, 6).join(', ') + (ps.length > 6 ? ', +' + (ps.length - 6) + ' more' : '') + '.';
+    var pl = Object.keys(pp).filter(function (k) { var x = k.split("|"); return D.by[x[0]] && D.by[x[1]]; }).map(function (k) { var x = k.split("|"), w = pp[k]; return wiNm(D, w) + ' outscores ' + wiNm(D, x[0] === w ? x[1] : x[0]); });
+    if (pl.length) t += '\nPoints: ' + pl.join(', ') + '.';
     if (R && !R.err) { var top = R.teams.filter(function (x) { return x.id !== "ghost" && x.best === x.worst; }).sort(function (a, b) { return a.best - b.best; }).slice(0, tier === "U" ? 6 : 4);
       if (top.length) t += '\nLocked in: ' + top.map(function (x) { return '#' + x.best + ' ' + wiNm(D, x.id); }).join(', ') + (R.mode === "exact" ? '' : ' (about)') + '.'; }
     return t + '\n👉 ' + APP_LINK + '#whatif-' + tier + W.weekNumber + '-' + wiCode(tier, D);
@@ -3427,6 +3453,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       var tier = box.dataset.pstier, D = PC.cache[pcKey(tier)], q = function (sel) { return box.querySelector(sel); }; if (!D || D.err) return;
       box.querySelectorAll("[data-wip]").forEach(function (b) { b.onclick = function () { var x = b.dataset.wip.split("|"), pk = wiPicks(tier);
         if (pk[x[0]] === x[1]) delete pk[x[0]]; else pk[x[0]] = x[1]; wiSave(tier); renderLeague(); }; });
+      box.querySelectorAll("[data-wipt]").forEach(function (b) { b.onclick = function () { var x = b.dataset.wipt.split("|"), k = x[0] + "|" + x[1], pp = wiPts(tier);
+        if (pp[k] === x[2]) delete pp[k]; else pp[k] = x[2]; wiPtsSave(tier); renderLeague(); }; });
       box.querySelectorAll("[data-wif]").forEach(function (b) { b.onclick = function () { wiFill(tier, D, b.dataset.wif); renderLeague(); }; });
       var go = q("[data-wigo]"); if (go) go.onclick = function () { var s2 = $("wiseeds" + tier); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ block: "start", behavior: "smooth" }); };
       var sh = q("[data-wishare]"); if (sh) sh.onclick = function () { var txt = wiText(tier, D);
@@ -3604,22 +3632,27 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // the seeds and the final games (lGame), the same way the Postseason Center's bracket is (lBracket). Credits are the
   // rulebook's Earning Credits table. Tuesday edition, like the other weekly cards.
   var PS_CR = { U: { champ: 15, second: 12, semi: 7, wc: 6, c7: 5, c8: 4, rsw: 3, rsl: 1, c11w: 1, c11l: 0 }, L: { p1w: 15, p1l: 12, psw: 10, psl: 8 } };
-  function psState(tier) {
+  // pk (the postseason What If only): picked winners for what isn't final yet, { wc1, wc2, sf1, sf2, f, t3, s<rank of the higher seed>: owner }.
+  // A final result always wins over a pick; a pick for a team that isn't in that game (an earlier pick changed) is ignored.
+  function psState(tier, pk) {
     var by = {}; TEAMS.forEach(function (t) { if (t.tier === tier && t.rank && !/ghost/i.test(t.team)) by[t.rank] = t; });
-    var won = function (a, b, wk) { var g = a && b && lGame(wk, a.owner, b.owner); return g && !g.tie ? (sameO(g.w, a.owner) ? [a, b] : [b, a]) : null; };
+    var P = {}, won = function (a, b, wk, key) { var g = a && b && lGame(wk, a.owner, b.owner); if (g && !g.tie) return sameO(g.w, a.owner) ? [a, b] : [b, a];
+      var x = pk && key && a && b && pk[key]; if (x && (x === norm(a.owner) || x === norm(b.owner))) { P[key] = 1; return x === norm(a.owner) ? [a, b] : [b, a]; } return null; };
     var S = { tier: tier, by: by, games: [], series: [] }, cr = PS_CR[tier];
     if (tier === "U") {
-      var q1 = won(by[4], by[5], 15), q2 = won(by[3], by[6], 15), s1 = q1 && won(by[1], q1[0], 16), s2 = q2 && won(by[2], q2[0], 16);
+      var q1 = won(by[4], by[5], 15, "wc1"), q2 = won(by[3], by[6], 15, "wc2"), s1 = q1 && won(by[1], q1[0], 16, "sf1"), s2 = q2 && won(by[2], q2[0], 16, "sf2");
       var ord = function (x, y) { return x.rank < y.rank ? [x, y] : [y, x]; }, f = s1 && s2 ? ord(s1[0], s2[0]) : null, t3 = s1 && s2 ? ord(s1[1], s2[1]) : null;
-      S.games = [{ wk: 15, k: "wc", a: by[4], b: by[5], r: q1, to: 1 }, { wk: 15, k: "wc", a: by[3], b: by[6], r: q2, to: 2 },
-        { wk: 16, k: "semi", a: by[1], b: q1 && q1[0], r: s1, from: "#4 v #5" }, { wk: 16, k: "semi", a: by[2], b: q2 && q2[0], r: s2, from: "#3 v #6" },
-        { wk: 17, k: "final", a: f && f[0], b: f && f[1], r: f && won(f[0], f[1], 17) }, { wk: 17, k: "third", a: t3 && t3[0], b: t3 && t3[1], r: t3 && won(t3[0], t3[1], 17) }];
+      S.games = [{ wk: 15, k: "wc", key: "wc1", a: by[4], b: by[5], r: q1, to: 1 }, { wk: 15, k: "wc", key: "wc2", a: by[3], b: by[6], r: q2, to: 2 },
+        { wk: 16, k: "semi", key: "sf1", a: by[1], b: q1 && q1[0], r: s1, from: "#4 v #5" }, { wk: 16, k: "semi", key: "sf2", a: by[2], b: q2 && q2[0], r: s2, from: "#3 v #6" },
+        { wk: 17, k: "final", key: "f", a: f && f[0], b: f && f[1], r: f && won(f[0], f[1], 17, "f") }, { wk: 17, k: "third", key: "t3", a: t3 && t3[0], b: t3 && t3[1], r: t3 && won(t3[0], t3[1], 17, "t3") }];
+      S.games.forEach(function (g) { if (P[g.key]) g.pick = true; });
     }
     var SER = tier === "U" ? [[9, 10, "Relegation Showdown", "⚔️", [cr.rsw, cr.rsl]], [7, 8, "Consolation series", "🤝", [cr.c7, cr.c8]], [11, 12, "Consolation series", "🤝", [cr.c11w, cr.c11l]]]
       : [[3, 4, "Promotion Showdown", "⚔️", [cr.psw, cr.psl]], [1, 2, "Promotion Consolation", "⬆️", [cr.p1w, cr.p1l]]];
     SER.forEach(function (x) { var a = by[x[0]], b = by[x[1]]; if (!a || !b) return; var s = { a: a, b: b, name: x[2], e: x[3], cr: x[4], wa: 0, wb: 0, n: 0, last: 0 };
       [15, 16, 17].forEach(function (wk) { if (s.wa >= 2 || s.wb >= 2) return; var g = lGame(wk, a.owner, b.owner); if (!g || g.tie) return; s.n++; s.last = wk; if (sameO(g.w, a.owner)) s.wa++; else s.wb++; });
       s.done = s.wa >= 2 || s.wb >= 2; if (s.done) { s.w = s.wa >= 2 ? a : b; s.l = s.wa >= 2 ? b : a; }
+      s.key = "s" + x[0]; var px = !s.done && pk && pk[s.key]; if (px && (px === norm(a.owner) || px === norm(b.owner))) { s.pw = px === norm(a.owner) ? a : b; s.pl = s.pw === a ? b : a; }
       S.series.push(s); });
     return S;
   }
@@ -3730,6 +3763,97 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var S; try { S = psState(me.tier); } catch (e) { return false; }
     var a = psMyCard(S, me), b = psBracketCard(S); if (a) all.push(a); if (b) all.push(b);
     return !!(a || b);
+  }
+  // 🔮 Postseason What If (commish 12/12 "What if extras"): Weeks 15–17, pick the winner of each playoff game and each
+  // best-of-3 series and see how the season ends: every team's finish, its rulebook credits, and who moves up or down.
+  // Final results are locked in (✓); picks stay on this phone per tier and week. Posting to League chat only fills the
+  // message box, the owner sends it with their own tap.
+  var PSW = { picks: {} };
+  function psWiKey(tier) { return "maffl_whatifps_" + tier + "_" + W.weekNumber; }
+  function psWiPicks(tier) {
+    if (!PSW.picks[tier]) { var v = null; try { v = JSON.parse(store(psWiKey(tier)) || "null"); } catch (e) {} PSW.picks[tier] = v && typeof v === "object" ? v : {}; }
+    return PSW.picks[tier];
+  }
+  function psWiSave(tier) { store(psWiKey(tier), JSON.stringify(PSW.picks[tier] || {})); }
+  // Every team's finish under the picks: [{ t, at (sort order), lab, cr, mv: "up" | "down" | "" , how }], open teams last with lab "—".
+  function psWiFinish(S) {
+    var U = S.tier === "U", cr = PS_CR[S.tier], out = [], got = {}, put = function (t, at, lab, c, mv, how) { if (!t || got[t.rank]) return; got[t.rank] = 1; out.push({ t: t, at: at, lab: lab, cr: c, mv: mv || "", how: how || "" }); };
+    var sw = function (s) { return s.done ? [s.w, s.l] : s.pw ? [s.pw, s.pl] : null; };
+    if (U) { var g = S.games;
+      if (g[4].r) { put(g[4].r[0], 1, "1st", cr.champ, "", "Champion"); put(g[4].r[1], 2, "2nd", cr.second, "", "Runner-up"); }
+      if (g[5].r) { put(g[5].r[0], 3, "3rd", cr.semi, "", "Won the 3rd place game"); put(g[5].r[1], 4, "4th", cr.semi, "", "Lost the 3rd place game"); }
+      [g[2], g[3]].forEach(function (x) { if (x.r) put(x.r[1], 3.5, "Semis", cr.semi, "", "Lost in the semifinal"); });
+      [g[0], g[1]].forEach(function (x) { if (x.r) put(x.r[1], 5, "WC", cr.wc, "", "Lost in the Wild Card round"); });
+      S.series.forEach(function (s) { var r = sw(s); if (!r) return; var lo = s.a.rank;
+        if (lo === 7) { put(r[0], 7, "7th", cr.c7, "", "Won the #7 v #8 series"); put(r[1], 8, "8th", cr.c8, "", "Lost the #7 v #8 series"); }
+        else if (lo === 9) { put(r[0], 9, "9th", cr.rsw, "", "Won the Relegation Showdown, stays in Upper"); put(r[1], 10, "10th", cr.rsl, "down", "Lost the Relegation Showdown, down to Lower"); }
+        else { put(r[0], 11, "11th", cr.c11w, "down", "Down to Lower"); put(r[1], 12, "12th", cr.c11l, "down", "Down to Lower"); } });
+    } else {
+      S.series.forEach(function (s) { var r = sw(s); if (!r) return;
+        if (s.a.rank === 1) { put(r[0], 1, "1st", cr.p1w, "up", "Lower title, up to Upper"); put(r[1], 2, "2nd", cr.p1l, "up", "Up to Upper"); }
+        else { put(r[0], 3, "3rd", cr.psw, "up", "Up to Upper"); put(r[1], 4, "4th", cr.psl, "", "Stays in Lower"); } });
+      Object.keys(S.by).forEach(function (k) { if (+k >= 5) put(S.by[k], 4 + +k / 100, "#" + k, 5, "", "Stays in Lower"); });
+    }
+    Object.keys(S.by).forEach(function (k) { if (!got[k]) out.push({ t: S.by[k], at: 99 + +k / 100, lab: "—", cr: null, mv: U && +k >= 11 ? "down" : !U && +k <= 2 ? "up" : "", open: true, how: U && +k >= 11 ? "Down to Lower either way" : !U && +k <= 2 ? "Up to Upper either way" : "" }); });
+    return out.sort(function (a, b) { return a.at - b.at || a.t.rank - b.t.rank; });
+  }
+  // Fill: "fav" (the higher seed wins whatever's open), "me" (you win yours; other picks stay, the rest go to the higher seed), "clear".
+  function psWiFill(tier, how) {
+    var pk = how === "me" ? JSON.parse(JSON.stringify(psWiPicks(tier))) : {};
+    if (how !== "clear") for (var i = 0; i < 4; i++) { var S = psState(tier, pk);
+      S.games.concat(S.series).forEach(function (x) { if (!x.a || !x.b || (x.r && !x.pick) || x.done) return;
+        var hi = x.a.rank < x.b.rank ? x.a : x.b, w = how === "fav" ? hi : isMe(x.a.owner) ? x.a : isMe(x.b.owner) ? x.b : x.pick || x.pw ? null : hi; if (w) pk[x.key] = norm(w.owner); }); }
+    PSW.picks[tier] = pk; psWiSave(tier);
+  }
+  function psWiPage(tier, own) {
+    var pk = psWiPicks(tier), S = psState(tier, pk), U = tier === "U", me = S.series.concat(S.games).some(function (x) { return (x.a && isMe(x.a.owner)) || (x.b && isMe(x.b.owner)); });
+    var nm = function (t) { return t ? psNm(t, true) : ''; };
+    var btn = function (key, t, w) { return '<button class="chip2 wib' + (w === t ? ' on' : '') + (isMe(t.owner) ? ' me' : '') + '" data-wpp="' + esc(key) + '|' + esc(norm(t.owner)) + '">' + (w === t ? '✓ ' : '') + nm(t) + '</button>'; };
+    var gRow = function (x, wait) { if (!x.a || !x.b) return '<div class="wig"><span class="meta">' + wait + '</span></div>';
+      if (x.r && !x.pick) return '<div class="wig"><span style="flex:1">✓ <b>' + nm(x.r[0]) + '</b> beat ' + nm(x.r[1]).replace(/^You$/, "you") + ' <small class="meta">final</small></span></div>';
+      return '<div class="wig">' + btn(x.key, x.a, x.r && x.r[0]) + '<span class="meta">vs</span>' + btn(x.key, x.b, x.r && x.r[0]) + '</div>'; };
+    var h = '<div class="card" style="margin-top:0"><p class="meta" style="margin:0 0 8px">Pick who wins each game and series and see how the season ends. Final results are already in. Tap a team again to clear it.</p><div class="chips">' +
+      '<button class="chip2" data-wpf="fav">Higher seeds win</button>' + (me && own ? '<button class="chip2" data-wpf="me">I win out</button>' : '') + '<button class="chip2" data-wpf="clear">Clear</button></div></div>';
+    if (U) { var g = S.games;
+      h += '<div class="card"><div class="eb">Wild Card · Week 15</div>' + gRow(g[0]) + gRow(g[1]) +
+        '<div class="eb">Semifinals · Week 16</div>' + gRow(g[2], nm(S.by[1]) + ' v the #4 v #5 winner') + gRow(g[3], nm(S.by[2]) + ' v the #3 v #6 winner') +
+        '<div class="eb">🏆 Championship · Week 17</div>' + gRow(g[4], 'Pick both semifinals first') + '<div class="eb">3rd place · Week 17</div>' + gRow(g[5], 'Pick both semifinals first') + '</div>'; }
+    h += '<div class="card"><div class="eb">Best of 3 · who wins the series</div>' + S.series.map(function (s) {
+      var head = '<small class="meta">' + s.name + (s.n && !s.done ? ' · ' + (s.wa === s.wb ? 'tied ' : nm(s.wa > s.wb ? s.a : s.b) + ' leads ') + Math.max(s.wa, s.wb) + '–' + Math.min(s.wa, s.wb) : '') + '</small>';
+      if (s.done) return '<div class="wig" style="display:block">' + head + '<div>✓ <b>' + nm(s.w) + '</b> won ' + Math.max(s.wa, s.wb) + '–' + Math.min(s.wa, s.wb) + '</div></div>';
+      return '<div class="wig" style="flex-wrap:wrap">' + head.replace('<small', '<small style="flex-basis:100%"') + btn(s.key, s.a, s.pw) + '<span class="meta">vs</span>' + btn(s.key, s.b, s.pw) + '</div>'; }).join("") + '</div>';
+    var F = psWiFinish(S), mine = F.filter(function (x) { return isMe(x.t.owner); })[0], open = F.filter(function (x) { return x.open; }).length;
+    h += '<div class="card" id="pswres' + tier + '"><div class="eb">How it ends with your picks</div>' + F.map(function (x) {
+      return '<div class="wir' + (isMe(x.t.owner) ? ' me' : '') + '"><span class="wis">' + x.lab + '</span><span style="flex:1;min-width:0"><b>' + esc(x.t.team) + '</b> <small class="meta">' + esc(shortOf(x.t.owner)) + ' · #' + x.t.rank + '</small><br><small class="meta">' +
+        (x.open ? 'Still open' + (x.how ? ' · ' + x.how : '') : (x.how ? x.how + ' · ' : '') + psCr(x.cr)) + (x.mv === "down" ? ' ⬇️' : x.mv === "up" ? ' ⬆️' : '') + '</small></span></div>'; }).join("") +
+      '<p class="meta" style="margin:8px 0 0;font-size:12px">' + (open ? open + ' team' + (open === 1 ? '\'s' : 's\'') + ' finish still depends on games you haven\'t picked. ' : 'Every finish is set. ') + 'Credits are the rulebook\'s Earning Credits for each finish.</p></div>';
+    var npk = Object.keys(pk).length;
+    h += '<div class="' + (own ? 'sticky ' : '') + 'wibar"><button class="wiyou" data-wpgo="1">' + (mine && own ? '<b>You: ' + (mine.open ? 'still open' : mine.lab + ' · ' + psCr(mine.cr)) + '</b>' : '<b>' + (U ? 'Upper' : 'Lower') + ' finish ↓</b>') + '</button>' +
+      '<div class="btns" style="margin-top:6px"><button class="b" data-wpshare="1">Share</button>' + (chatOn() ? '<button class="b" data-wppost="1"' + (npk ? '' : ' disabled') + '>Post to League chat</button>' : '') + '</div></div>';
+    return h;
+  }
+  function psWiText(tier) {
+    var pk = psWiPicks(tier), S = psState(tier, pk), U = tier === "U", n = function (t) { return "#" + t.rank + " " + shortOf(t.owner); }, ps = [];
+    S.games.forEach(function (x) { if (x.pick) ps.push(n(x.r[0]) + " over " + n(x.r[1])); });
+    S.series.forEach(function (s) { if (s.pw) ps.push(n(s.pw) + " wins the " + (s.name === "Consolation series" ? "#" + s.a.rank + " v #" + s.b.rank + " series" : s.name)); });
+    var F = psWiFinish(S), t = '🔮 My postseason What If (' + (U ? 'Upper' : 'Lower') + '): ' + (ps.length ? ps.join(', ') : 'no picks yet') + '.';
+    if (U) { var ch = F.filter(function (x) { return x.lab === "1st"; })[0], dn = F.filter(function (x) { return x.mv === "down" && !x.open; });
+      if (ch) t += '\nChampion: ' + n(ch.t) + '.'; if (dn.length) t += '\nDown to Lower: ' + dn.map(function (x) { return n(x.t); }).join(', ') + '.'; }
+    else { var up = F.filter(function (x) { return x.mv === "up" && !x.open; }); if (up.length) t += '\nUp to Upper: ' + up.map(function (x) { return n(x.t); }).join(', ') + '.'; }
+    return t + '\n👉 ' + APP_LINK;
+  }
+  function psWiBind() {
+    document.querySelectorAll("#v-league [data-pstier]").forEach(function (box) {
+      var tier = box.dataset.pstier, q = function (sel) { return box.querySelector(sel); };
+      box.querySelectorAll("[data-wpp]").forEach(function (b) { b.onclick = function () { var x = b.dataset.wpp.split("|"), pk = psWiPicks(tier);
+        if (pk[x[0]] === x[1]) delete pk[x[0]]; else pk[x[0]] = x[1]; psWiSave(tier); renderLeague(); }; });
+      box.querySelectorAll("[data-wpf]").forEach(function (b) { b.onclick = function () { psWiFill(tier, b.dataset.wpf); renderLeague(); }; });
+      var go = q("[data-wpgo]"); if (go) go.onclick = function () { var s2 = $("pswres" + tier); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ block: "start", behavior: "smooth" }); };
+      var sh = q("[data-wpshare]"); if (sh) sh.onclick = function () { var txt = psWiText(tier);
+        if (navigator.share) navigator.share({ text: txt }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("Copied. Paste it anywhere."); }, function () { toast("Couldn't copy"); }); else toast("Couldn't copy"); };
+      var po = q("[data-wppost]"); if (po) po.onclick = function () { CH.draft.league = psWiText(tier); openChat("league"); toast("Check it over, then tap send"); };
+    });
   }
   function lStandings() {
     var off = offSeason(), up = leagueTier === "U", h = '';
@@ -3903,7 +4027,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     document.querySelectorAll("#lseg button").forEach(function (b) { b.onclick = function () { leagueTier = b.dataset.t; renderLeague(); }; });
     document.querySelectorAll("#psview button").forEach(function (b) { b.onclick = function () { PS.view = b.dataset.psv; renderLeague(); }; });
     var pso = $("psother"); if (pso) pso.addEventListener("toggle", function () { if (pso.open !== PS.other) { PS.other = pso.open; if (PS.other) renderLeague(); } });
-    if (LEAGUE_SUB === "post" && PS.view === "wi") wiBind();
+    if (LEAGUE_SUB === "post" && PS.view === "wi") { if (psPost()) psWiBind(); else wiBind(); }
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
     var pzq = $("pzq"); if (pzq) { pzq.oninput = function () { PZ.q = pzq.value; $("pzbody").innerHTML = pzBody(); }; }
     var rq = $("lrq"); if (rq) { rq.oninput = function () { $("lrlist").innerHTML = ruleList(rq.value); }; }

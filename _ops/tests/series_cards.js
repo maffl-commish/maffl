@@ -1,4 +1,5 @@
-// Postseason reel cards (lab/index.html psState / psMyCard / psBracketCard / psCards): pulls those functions out of the
+// Postseason reel cards and the postseason What If (lab/index.html psState / psMyCard / psBracketCard / psCards /
+// psWiFinish / psWiFill): pulls those functions out of the
 // page and runs them on a made-up postseason, Weeks 15–17, for every seed in both tiers. Run: node _ops/tests/series_cards.js
 // (VERBOSE=1 prints every card).
 const fs = require("fs"), path = require("path");
@@ -80,5 +81,55 @@ has(17, "U6", "bracket", /#3 U3 won the 2026 championship.*Champion: #3 U3.*Runn
 has(17, "L6", "bracket", /#4 L4 wins the last spot in Upper.*Up to Upper: #1 L1, #2 L2, #4 L4.*Lower title: #1 L1/);
 // after Week 17 nothing new
 none(18, "U3", "series"); none(18, "U3", "bracket");
+// 🔮 Postseason What If (psState with picks, psWiFinish, psWiFill): finals always beat a pick; a pick for a team that
+// isn't in that game is ignored; every finish gets its rulebook credits.
+function wi(wkFinal, tier, pk, fill, meOwner) {
+  const LS = {}, fn = new Function("TEAMS", "W", "ME", `
+    var TN = { U: "Upper", L: "Lower" }, PS_NAME = "Postseason Center", window = {}, LSX = arguments[4];
+    function norm(s) { return String(s || "").trim().toLowerCase(); }
+    function isMe(x) { return norm(x) === norm(ME.owner); }
+    function sameO(x, y) { return norm(x) === norm(y); }
+    function esc(s) { return String(s); }
+    function shortOf(x) { return String(x).split(" ")[0]; }
+    function psPost() { return W.weekNumber >= 14; }
+    function pcBtn(s) { return ''; }
+    function store(k, v) { if (v === undefined) return LSX[k] || null; LSX[k] = v; }
+    var GM = arguments[3];
+    function lGame(wk, a, b) { if (wk > W.weekNumber) return null; return GM[wk + "|" + [a, b].sort().join("|")] || null; }
+    ${src}
+    var pk = arguments[5], fill = arguments[6];
+    if (fill) { if (pk) { PSW.picks[arguments[7]] = pk; } psWiFill(arguments[7], fill); pk = psWiPicks(arguments[7]); }
+    var S = psState(arguments[7], pk); return { S: S, F: psWiFinish(S), pk: pk };`);
+  return fn(T, { weekNumber: wkFinal }, { owner: meOwner || "nobody" }, G, LS, pk, fill, tier);
+}
+const fin = R => { const m = {}; R.F.forEach(x => { m[x.t.rank] = x.open ? "open" : x.lab + ":" + x.cr + (x.mv ? ":" + x.mv : ""); }); return m; };
+const eq = (got, want, m) => ok(JSON.stringify(got) === JSON.stringify(want), m + ": got " + JSON.stringify(got));
+const ow = r => "u" + r + " owner", lw = r => "l" + r + " owner";
+// Week 15 not played yet, higher seeds win everything
+let R = wi(14, "U", { wc1: ow(4), wc2: ow(3), sf1: ow(1), sf2: ow(2), f: ow(1), t3: ow(3), s7: ow(7), s9: ow(9), s11: ow(11) });
+eq(fin(R), { 1: "1st:15", 2: "2nd:12", 3: "3rd:7", 4: "4th:7", 5: "WC:6", 6: "WC:6", 7: "7th:5", 8: "8th:4", 9: "9th:3", 10: "10th:1:down", 11: "11th:1:down", 12: "12th:0:down" }, "higher seeds win");
+ok(R.S.games.every(g => g.pick), "every game is a pick in Week 15");
+// no picks: everyone open, #11 and #12 down either way
+R = wi(14, "U", {}); ok(R.F.every(x => x.open), "no picks, all open"); ok(R.F.filter(x => x.mv === "down").map(x => x.t.rank).join() === "11,12", "11 and 12 down either way");
+// a semifinal pick with its Wild Card game open is ignored
+R = wi(14, "U", { sf1: ow(1), wc2: ow(6) }); ok(!R.S.games[2].r, "sf1 pick ignored while #4 v #5 is open"); ok(R.S.games[3].b && R.S.games[3].b.rank === 6, "#6 into the semifinal by pick");
+ok(fin(R)[3] === "WC:6", "#3 out in the Wild Card round by pick");
+// finals win over picks: Week 15 is final (#5 beat #4, #3 beat #6); a pick of #4 is ignored, a pick of #5 in the semi counts
+R = wi(15, "U", { wc1: ow(4), sf1: ow(5), sf2: ow(2), f: ow(5), t3: ow(1) });
+ok(R.S.games[0].r[0].rank === 5 && !R.S.games[0].pick, "final Wild Card result beats the pick");
+ok(fin(R)[5] === "1st:15" && fin(R)[2] === "2nd:12" && fin(R)[1] === "3rd:7" && fin(R)[3] === "4th:7" && fin(R)[4] === "WC:6", "picks on top of Week 15 finals: " + JSON.stringify(fin(R)));
+// a decided series can't be picked the other way (9v10 decided 2–0 for #9 after Week 16)
+R = wi(16, "U", { s9: ow(10), s7: ow(8) }); ok(fin(R)[9] === "9th:3" && fin(R)[10] === "10th:1:down", "decided Relegation Showdown stays");
+ok(fin(R)[8] === "7th:5" && fin(R)[7] === "8th:4", "open 7v8 (1–1) follows the pick");
+// Lower: #2 takes the title, #4 wins the Promotion Showdown, #5+ get 5
+R = wi(14, "L", { s1: lw(2), s3: lw(4) });
+eq(fin(R), { 1: "2nd:12:up", 2: "1st:15:up", 3: "4th:8", 4: "3rd:10:up", 5: "#5:5", 6: "#6:5", 7: "#7:5", 8: "#8:5", 9: "#9:5", 10: "#10:5" }, "Lower picks");
+R = wi(14, "L", {}); ok(R.F.filter(x => x.open).length === 4 && fin(R)[5] === "#5:5", "Lower with no picks: 1–4 open, #5+ set");
+// Fill: higher seeds win; I win out (#5) keeps my run to the title
+R = wi(14, "U", null, "fav"); eq(fin(R)[1], "1st:15", "fav fill: #1 champion"); ok(Object.keys(R.pk).length === 9, "fav fill picks all 9: " + JSON.stringify(R.pk));
+R = wi(14, "U", null, "me", "U5 Owner"); ok(R.pk.wc1 === ow(5) && R.pk.sf1 === ow(5) && R.pk.f === ow(5) && R.pk.sf2 === ow(2) && fin(R)[5] === "1st:15" && R.F.every(x => !x.open), "me fill: #5 wins it all, the rest go to the higher seed: " + JSON.stringify(R.pk));
+R = wi(14, "U", { wc2: ow(6), sf2: ow(6), s9: ow(10) }, "me", "U5 Owner"); ok(R.pk.f === ow(5) && R.pk.sf2 === ow(6) && R.pk.s9 === ow(10) && fin(R)[6] === "2nd:12", "me fill keeps other picks: " + JSON.stringify(R.pk));
+R = wi(15, "U", null, "fav"); ok(!R.pk.wc1 && !R.pk.wc2 && R.pk.sf1 === ow(1), "fav fill doesn't pick final games");
+R = wi(14, "L", null, "clear"); ok(Object.keys(R.pk).length === 0, "clear empties picks");
 console.log(fails ? fails + " of " + checks + " checks failed" : "series cards: " + checks + " checks passed");
 process.exit(fails ? 1 : 0);
