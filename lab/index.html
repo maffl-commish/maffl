@@ -2059,13 +2059,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, league: 4, play: 4, vault: 7 };
   function quietWeek() { return !W || !W.weekNumber || W.weekNumber > 17 || !(W.results || []).length; } // no games this week: the Vault gets the room
   // 🗓️ Off-season mode (commish 12/12): only when the commish flips the desk's season switch (SUM.season, backend
-  // SEASON property), never by itself from ESPN's week. The commish can also preview it on his own phone only
-  // (desk → 🗓️ Season → "Preview on my phone only", localStorage maffl_lab_offprev). Off-season, the reel runs in
+  // SEASON property), never by itself from ESPN's week. (The desk's phone-only preview was removed 12/12: commish has seen it.)
+  // Off-season, the reel runs in
   // issues instead of weeks: issue 100 = "2026 in review" (the Jan 5 recap through Jan 31), then one a week from
   // Monday Feb 1, 2027, 5 AM ET (issue 101, 102…). Per-issue keys (seen, Saved/Done, quiz refs, levels) use RWK().
   var OFF_FEB1 = Date.UTC(2027, 1, 1, 10), OFF_PREP = Date.UTC(2027, 7, 9, 9); // draft prep: 4 weeks before the Labor Day draft (Mon Sep 6)
-  function offPreview() { return !!(ME && ME.commish && store("maffl_lab_offprev") === "1"); }
-  function offSeason() { return (SUM && SUM.season === "off") || offPreview(); }
+  try { localStorage.removeItem("maffl_lab_offprev"); } catch (e) {} // old preview flag: never leave a phone stuck in it
+  function offSeason() { return !!(SUM && SUM.season === "off"); }
   function RWK() { if (!offSeason()) return W.weekNumber; var t = nowMs(); return t < OFF_FEB1 ? 100 : 101 + Math.floor((t - OFF_FEB1) / 6048e5); }
   function issueStart(n) { return n <= 100 ? Date.UTC(2027, 0, 4, 10) : OFF_FEB1 + (n - 101) * 6048e5; }
   var BUDGET_SEASONOFF = { you: 6, league: 6, play: 2, vault: 3 };
@@ -5322,14 +5322,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   // 🗓️ Season switch (commish 12/12): In season / Off-season, only when you flip it. Off-season: owners get the Next season
   // screen, the off-season reel and the 2026 final on Team; the daily run stops week results, roster moves and waiver posts.
-  // "Preview on my phone only" shows you off-season mode on this phone and changes nothing for anyone else.
   function deskSeasonHTML(d) {
-    var off = (d && d.season ? d.season : SUM.season) === "off", prev = offPreview(), at = d && d.seasonAt ? new Date(d.seasonAt) : null;
+    var off = (d && d.season ? d.season : SUM.season) === "off", at = d && d.seasonAt ? new Date(d.seasonAt) : null;
     return '<div class="dsk"><div class="dkpoll"><span>🗓️ Season</span><span class="stp' + (off ? ' gold' : '') + '">' + (off ? 'Off-season' : 'In season') + '</span></div>' +
       '<div class="seg" style="margin:8px 0 6px"><button data-season="in"' + (!off ? ' class="on"' : '') + '>In season</button><button data-season="off"' + (off ? ' class="on"' : '') + '>Off-season</button></div>' +
       '<div class="meta">' + (off ? 'Owners see the Next season screen and the off-season feed. The daily run skips week results, roster moves and waiver posts.' : 'Changes only when you flip it. Nobody gets an alert either way.') +
-      (at ? ' Last switched ' + at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : '') + '</div>' +
-      (off ? '' : '<label class="tg"><div><b>Preview on my phone only</b><small>See off-season mode here. Owners see no change.</small></div><input type="checkbox" id="dkoffprev"' + (prev ? ' checked' : '') + '></label>') + '</div>';
+      (at ? ' Last switched ' + at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : '') + '</div></div>';
   }
   // 🗓️ Off-season steps on the desk (commish 12/12: the desk walks him through the rules' off-season sequence).
   function deskOffHTML(d) {
@@ -5424,7 +5422,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); });
   });
   function seasonRedraw() { MPAST = false; renderHome(); refreshTeam(); ["match", "league"].forEach(function (t) { if (CUR_TAB === t) RENDER[t](); else $("v-" + t).innerHTML = ""; }); if (DK.open) drawDesk(); }
-  document.addEventListener("change", function (e) { if (e.target.id !== "dkoffprev") return; store("maffl_lab_offprev", e.target.checked ? "1" : "0"); seasonRedraw(); toast(e.target.checked ? "🗓️ Off-season preview on, on this phone only" : "Preview off"); });
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-season]"); if (!el || !ME || !ME.commish) return;
     var v = el.dataset.season, cur = DESK && DESK.season ? DESK.season : SUM.season === "off" ? "off" : "in"; if (v === cur) return;
