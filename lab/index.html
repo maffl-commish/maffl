@@ -4465,7 +4465,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         '<div class="btns">' + (fin ? (off.sched ? '' : deskBtn("alignunfreeze", "", "Undo the freeze")) : posted ? deskBtn("alignfreeze", "", "🔒 Freeze divisions", 1) : '') + '</div></div>' +
       '<div class="ditem"><b>5 · 2027 Upper schedule</b> <span class="meta">' + (off.sched ? '📣 Released ' + new Date(off.sched.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '. Owners see theirs on Match → Next season.' : fin ? 'Built from the final divisions and credit ranks: division rivals twice, 9 other teams once, Mirror Match in Week 11.' : 'Built here once the divisions are frozen.') + '</span>' +
         (fin ? sched27Desk(off) : '') + '</div>' +
-      '<div class="ditem"><b>Next</b> <span class="meta">ESPN renewal (target Aug 1): ESPN makes the Lower schedule; move teams, add the Ghost, then enter the Upper schedule · dues by the draft · draft day.</span></div>' +
+      espn27Desk(off, live) + dues27Desk() + draft27Desk() +
       '</details></div>';
   }
   // Step 5 on the desk: the built schedule (or the released one) as a preview, with Try another / Release / Take it down.
@@ -4478,6 +4478,40 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return '<p class="meta" style="margin-top:6px">Week 11 Mirror Match: ' + mir.map(function (g) { return tn(g[0]) + ' v ' + tn(g[1]); }).join(" · ") + '</p>' +
       '<details><summary class="meta">All 14 weeks</summary>' + weeks.map(function (w, i) { return '<div class="meta" style="margin:6px 0"><b>Wk ' + (i + 1) + '</b> ' + w.map(function (g) { return tn(g[1]) + ' @ ' + tn(g[0]); }).join(" · ") + '</div>'; }).join("") + '</details>' +
       '<div class="btns">' + (sc ? deskBtn("schedclear", "", "Take it down") : deskBtn("schedtry", "", "🎲 Try another") + deskBtn("schedpost", "", "📣 Release to owners", 1)) + '</div>'; }
+  // Steps 6–9: ESPN renewal check, the Upper schedule into ESPN, dues, draft day (commish 12/12 "Continue").
+  function espn27Desk(off, live) {
+    var e = off.espn || {}, c = e.check, fin = off.align && off.align.final, ok = function (b, yes, no) { return '<div class="meta" style="margin:3px 0">' + (b ? '✅ ' + yes : '⚠️ ' + no) + '</div>'; };
+    var et = function (iso) { return iso ? new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "not set"; };
+    var lg = function (k) { var R = c && c[k], TN = k === "U" ? "Upper" : "Lower", want = k === "U" ? 12 : live.length - 12 + 1, hour = k === "U" ? 13 : 12; if (!R) return "";
+      if (!R.renewed) return '<div class="meta" style="margin-top:6px"><b>' + TN + '</b></div>' + ok(false, "", "Not renewed for 2027 yet (or ESPN didn't answer).");
+      var d = R.draft || {}, dt = d.date ? new Date(d.date) : null, dOk = dt && dt.getTime() === Date.UTC(2027, 8, 6, hour);
+      return '<div class="meta" style="margin-top:6px"><b>' + TN + '</b></div>' + ok(R.teams === want, R.teams + " teams", R.teams + " teams, not " + want) +
+        ok(!R.unmatched.length, "Every team matches an owner", "Team names not on the Owners tab: " + esc(R.unmatched.join(", "))) +
+        (R.wrongTier ? ok(!R.wrongTier.length && !(R.missing || []).length, "The right 2027 owners", (R.wrongTier.length ? "In the wrong league: " + esc(R.wrongTier.join(", ")) + ". " : "") + ((R.missing || []).length ? "Not in Upper yet: " + esc(R.missing.join(", ")) : "")) : '') +
+        ok(k === "L" ? R.ghost : !R.ghost, k === "L" ? "The Ghost is in" : "No Ghost", k === "L" ? "Add the Ghost" : "The Ghost belongs in Lower") +
+        (k === "U" && fin ? ok(R.divsMatch, "Divisions match the final 2027 divisions", "Divisions don't match yet (LM Tools → Divisions)") : '') +
+        (k === "U" ? ok(R.reg === 14, "14-week regular season", "Regular season is " + R.reg + " weeks, not 14") : '') +
+        ok(/auction/i.test(d.type) && d.budget === 200, "Auction draft, $200", "Draft: " + esc(d.type || "type not set") + ", $" + (d.budget || 0) + " (want auction, $200)") +
+        ok(dOk, "Draft " + et(d.date), "Draft " + et(d.date) + " (want Mon Sep 6, " + (k === "U" ? "9" : "8") + ":00 AM ET)") +
+        ok(R.spots === 22, "22 roster spots", R.spots + " roster spots, not 22") +
+        (k === "U" && off.sched && R.schedWeeks != null ? ok(R.schedWeeks === 14, "ESPN has our 2027 schedule", "ESPN matches " + R.schedWeeks + " of 14 schedule weeks") : ''); };
+    return '<div class="ditem"><b>6 · ESPN renewal (target Aug 1)</b> <span class="meta">Renew both leagues on ESPN (ESPN makes the Lower schedule). Move the promoted and relegated teams, add the Ghost to Lower, set the Upper divisions and both auction drafts. Then check it here. Reading ESPN changes nothing.</span>' +
+        (c ? '<div class="meta" style="margin-top:4px">Checked ' + et(c.at) + '</div>' + lg("U") + lg("L") : '') + '<div class="btns">' + deskBtn("espn27", "", c ? "🔍 Check again" : "🔍 Check ESPN 2027") + '</div></div>' +
+      '<div class="ditem"><b>7 · 2027 Upper schedule into ESPN</b> <span class="meta">' + (!off.sched ? 'After you release it (step 5) and renew Upper on ESPN.' : e.sched && e.sched.ok ? '✅ On ESPN since ' + et(e.sched.at) + '. All 14 weeks read back.' :
+        'One tap replaces ESPN\'s random Upper schedule with ours, Weeks 1–14, before the first game. It stops at the first week ESPN refuses and reads every week back.' + (e.sched ? ' Last try: ' + (e.sched.written || []).length + ' weeks written, ' + e.sched.match + ' of 14 read back.' : '')) + '</span>' +
+        (off.sched && !(e.sched && e.sched.ok) ? '<div class="btns">' + deskBtn("espn27sched", "", "🏈 Put it on ESPN", 1) + '</div>' : '') + '</div>';
+  }
+  function dues27Desk() {
+    var d = PRIZE && (PRIZE.dues_seasons || []).filter(function (x) { return +x.year === 2027; })[0], rows = d ? d.rows || [] : [];
+    var paid = rows.filter(function (r) { return r.status === "PAID" || !(+r.owed > 0); }), owe = rows.filter(function (r) { return r.status !== "PAID" && +r.owed > 0; });
+    return '<div class="ditem"><b>8 · 2027 dues · due by the draft</b> <span class="meta">' + (!rows.length ? 'Amounts aren\'t set yet. Owners see what they owe once the dues log has 2027 amounts.' :
+      paid.length + ' of ' + rows.length + ' paid' + (owe.length ? ' · $' + owe.reduce(function (n, r) { return n + (+r.owed || 0); }, 0) + ' still out: ' + owe.map(function (r) { return esc(teamOf(r.owner).team || r.owner) + ' $' + r.owed; }).join(", ") : '. All in ✅')) +
+      ' Payments are recorded in the dues log, as now.</span></div>';
+  }
+  function draft27Desk() { var dd = draftDate();
+    return '<div class="ditem"><b>9 · Draft day: ' + esc(dd.when) + '</b> <span class="meta">Lower 8:00 AM ET, Upper 9:00 AM ET. $200 auction, 22 spots. Owners see the run of show and their draft room on Match → Next season draft week.</span>' +
+      '<div class="btns"><a class="b" href="https://fantasy.espn.com/football/draft?leagueId=1587593698&seasonId=2027" target="_blank" rel="noopener">Lower draft room</a><a class="b" href="https://fantasy.espn.com/football/draft?leagueId=34467&seasonId=2027" target="_blank" rel="noopener">Upper draft room</a></div></div>';
+  }
   function offApply(r) { SUM.off = r.off; saveSum(SUM); if (DESK) DESK.off = r.off; seasonRedraw(); if (DK.open) loadDeskLog(); }
   document.addEventListener("click", function (e) {
     var el = e.target.closest("[data-sdw]"); if (!el || !ME || !ME.commish || el.disabled) return;
@@ -4852,6 +4886,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         ? 'They trade places now, provisionally. ' + stn(sw.owner) + ' pays 10 credits at the freeze. Nobody gets an alert.' : 'The request closes and nothing is charged. Nobody gets an alert.') + '</p>', sok ? "Approve" : "Deny", !sok).then(function (yes) { if (!yes) return; busy(1);
         api("deskact", Object.assign(creds(), { op: "swapact", target: "", id: who, decision: sok ? "approve" : "deny" })).then(function (r) { busy(0);
           if (!r.ok) { toast(r.error || "Didn't work"); return; } toast(sok ? "🔁 Swap approved" : "Denied"); offApply(r); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
+    if (op === "espn27") { busy(1); api("deskact", Object.assign(creds(), { op: "espn27", target: "" })).then(function (r) { busy(0);
+        if (!r.ok) { toast(r.error || "Didn't work"); return; } toast("🔍 Checked ESPN 2027"); offApply(r); }).catch(function () { busy(0); toast("Couldn't reach the league server"); }); return; }
+    if (op === "espn27sched") {
+      confirmBox("Put the 2027 Upper schedule on ESPN?", '<p class="p">MAFFL HQ replaces ESPN\'s random 2027 Upper schedule with the one you released, Weeks 1–14. Playoff weeks stay as ESPN has them.</p><p class="p">It only works before the first game, stops at the first week ESPN refuses, and reads every week back. Owners don\'t get an alert.</p>', "Put it on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+        api("deskact", Object.assign(creds(), { op: "espn27sched", target: "" })).then(function (r) { busy(0);
+          if (r.off) offApply(r); if (r.wait) { toast(r.error); return; } toast(r.ok ? (r.same ? "ESPN already has it ✓" : "🏈 On ESPN ✓ all 14 weeks") : (r.error || "Didn't work")); })
           .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
     if (op === "schedtry") { OFFSCHED.seed++; if (DK.open) drawDesk(); return; }
     if (op === "schedpost" || op === "schedclear") { var sp = op === "schedpost", bw = OFFSCHED.built;

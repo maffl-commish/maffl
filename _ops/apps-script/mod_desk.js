@@ -166,7 +166,7 @@ function deskAct_(me, b) {
     if (w) st.showdown[tr] = w; else delete st.showdown[tr];
     setProp_("OFFSEASON", JSON.stringify(st)); log_(me.owner, "showdown", tr, w || "(cleared)", "", "");
     return { ok: true, off: st }; }
-  if (/^(alignfreeze|swapact|schedpost|schedclear)$/.test(String(b.op))) return offDesk_(me, b); // mod_offseason.js
+  if (/^(alignfreeze|swapact|schedpost|schedclear|espn27|espn27sched)$/.test(String(b.op))) return offDesk_(me, b); // mod_offseason.js
   if (b.op === "alignpost" || b.op === "alignclear") { // 🛡️ post (or take down) the provisional 2027 Upper divisions
     var s2 = offState_();
     if (s2.align && s2.align.final) return { ok: false, error: "The 2027 divisions are frozen. Undo the freeze first." };

@@ -195,10 +195,12 @@ setTimeout(() => {
     const R = U.slice(), rounds = []; for (let r = 0; r < 11; r++) { const w = []; for (let i = 0; i < 6; i++) w.push([R[i], R[11 - i]]); rounds.push(w); R.splice(1, 0, R.pop()); }
     const weeks = rounds.concat(rounds.slice(0, 3)), bad = A({ op: "schedpost", weeks: weeks.slice(0, 13) }).error;
     const twice = A({ op: "schedpost", weeks: weeks.map((w, i) => i === 0 ? [w[0], w[0], w[1], w[2], w[3], w[4]] : w) }).error, rel = A({ op: "schedpost", weeks, seed: 7 });
+    const chk = A({ op: "espn27" }).check, e27 = A({ op: "espn27sched" }).error; // mock 2027 = the 2026 league with games played
     const unfrzBlocked = A({ op: "alignfreeze", on: false }).error, sc = A({ op: "schedclear" }), unfrz = A({ op: "alignfreeze", on: false });
     const feeGone = (G({ action: "ledger" }).rows || []).filter((r) => r.type === "Division Swap").length;
     A({ op: "alignclear" });
     return { before, same, outsider, short, r1: r1.ok, r2: r2.ok, r3: r3.ok, cancel: cancel.ok, cancelNone, sw, deny: !!deny, ok: ok.ok, effA: eff.align && eff.align.divs.A, swaps: (eff.swaps || []).map((x) => x.status),
       noRanks, frozen: frz.ok && frz.off.align.final.divs, fees: frz.off.align.final.fees.length, fee, after, bad, twice, released: rel.ok && rel.off.sched.weeks.length,
-      unfrzBlocked, schedGone: sc.ok && !sc.off.sched, reopened: unfrz.ok && unfrz.off.swaps.map((x) => x.status), feeGone, mail: m.mail().length - mail0 }; })());
+      chkU: chk && chk.U && [chk.U.renewed, chk.U.teams, chk.U.ghost, chk.U.reg, chk.U.started, (chk.U.missing || []).length, chk.U.divsMatch, chk.U.schedWeeks, chk.U.draft.type],
+      chkL: chk && chk.L && [chk.L.renewed, chk.L.teams, chk.L.ghost, (chk.L.wrongTier || []).length], e27, unfrzBlocked, schedGone: sc.ok && !sc.off.sched, reopened: unfrz.ok && unfrz.off.swaps.map((x) => x.status), feeGone, mail: m.mail().length - mail0 }; })());
 }, 2200);

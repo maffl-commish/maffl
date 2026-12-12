@@ -318,7 +318,7 @@ function create(opts) {
   function resp(code, body) { const s = typeof body === "string" ? body : JSON.stringify(body); return { getResponseCode: () => code, getContentText: () => s }; }
   function fetchFake(url, o) {
     let m;
-    if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/2026\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0));
+    if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/(?:2026|2027)\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0)); // 2027: the renewed league (off-season desk check)
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/transactions\/$/.exec(url))) { // 🛠️ LM roster move (lineup / drop; add has no FA pool here)
       const T = LG[m[1] === "34467" ? "U" : "L"]; let tx = {}; try { tx = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
       const list = T.roster[tx.teamId] || [];

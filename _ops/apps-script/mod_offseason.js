@@ -41,8 +41,10 @@ function divSwapReq_(me, b) {
   return { ok: true, off: st, id: id };
 }
 
-// Desk ops: swapact (approve / deny), alignfreeze (on / off), schedpost, schedclear.
+// Desk ops: swapact (approve / deny), alignfreeze (on / off), schedpost, schedclear, espn27 (check), espn27sched (write).
 function offDesk_(me, b) {
+  if (b.op === "espn27") return espn27Check_(me);
+  if (b.op === "espn27sched") return espn27Sched_(me);
   var st = offState_(); st.swaps = st.swaps || [];
   if (b.op === "swapact") {
     var s = st.swaps.filter(function (x) { return x.id === b.id; })[0];
@@ -102,6 +104,66 @@ function offDesk_(me, b) {
     deskPost_("note", "🗓️ 2027 Upper schedule released. Owners see theirs on Match → Next season. It goes into ESPN once the 2027 league is renewed.", "", "SCHED");
     return { ok: true, off: st };
   }
-  if (b.op === "schedclear") { delete st.sched; offSave_(st); log_(me.owner, "sched2027", "clear", "", "", ""); deskPost_("note", "🗓️ 2027 Upper schedule taken down.", "", "SCHED"); return { ok: true, off: st }; }
+  if (b.op === "schedclear") { if (st.espn && st.espn.sched && st.espn.sched.ok) return { ok: false, error: "The schedule is already on ESPN. Change it there (LM Tools → Edit Schedule), then take it down here." }; delete st.sched; offSave_(st); log_(me.owner, "sched2027", "clear", "", "", ""); deskPost_("note", "🗓️ 2027 Upper schedule taken down.", "", "SCHED"); return { ok: true, off: st }; }
   return { ok: false, error: "Unknown off-season step" };
+}
+
+// ================================================================ 🏈 ESPN for 2027 (after the commish renews both leagues, target Aug 1)
+// Read-only check of both renewed leagues, then one tap enters the released 2027 Upper schedule (Weeks 1–14) into ESPN.
+// ESPN reads/writes go to the next season by switching SEASON (mod_espn.js) for this call only.
+function in27_(fn) { var keep = SEASON; SEASON = offState_().year || 2027; try { return fn(); } finally { SEASON = keep; } }
+function sameSet_(a, b) { return a.slice().sort().join("|") === b.slice().sort().join("|"); }
+// deskact op "espn27": what ESPN's 2027 leagues look like next to the final divisions and the released schedule.
+function espn27Check_(me) {
+  var st = offState_(), fin = st.align && st.align.final, up = fin ? [].concat(fin.divs.A, fin.divs.B, fin.divs.C, fin.divs.D) : null, out = { ok: true, year: st.year, at: new Date().toISOString() };
+  ["U", "L"].forEach(function (k) {
+    var L; try { L = in27_(function () { return schedLoad_(k); }); } catch (e) { out[k] = { renewed: false, error: String(e.message || e).slice(0, 160) }; return; }
+    var s = L.d.settings || {}, dr = s.draftSettings || {}, ros = (s.rosterSettings || {}).lineupSlotCounts || {}, spots = 0; Object.keys(ros).forEach(function (x) { spots += Number(ros[x]) || 0; });
+    var real = L.teams.filter(function (t) { return !t.ghost; }), R = { renewed: true, teams: L.teams.length, ghost: L.teams.some(function (t) { return t.ghost; }),
+      unmatched: real.filter(function (t) { return !t.owner; }).map(function (t) { return t.team; }), reg: L.reg,
+      draft: { type: String(dr.type || ""), date: dr.date ? new Date(Number(dr.date)).toISOString() : "", budget: Number(dr.auctionBudget) || 0 }, spots: spots,
+      started: L.games.some(function (g) { return g.final || (g.home && g.home.pts) || (g.away && g.away.pts); }) };
+    if (up) { var owners = real.map(function (t) { return t.owner; }).filter(Boolean);
+      R.wrongTier = owners.filter(function (o) { return k === "U" ? up.indexOf(o) < 0 : up.indexOf(o) >= 0; });
+      if (k === "U") { R.missing = up.filter(function (o) { return owners.indexOf(o) < 0; });
+        var byDiv = {}; real.forEach(function (t) { if (t.owner) (byDiv[t.div] = byDiv[t.div] || []).push(t.owner); });
+        var espnDivs = Object.keys(byDiv).map(function (d) { return byDiv[d]; });
+        R.divsMatch = espnDivs.length === 4 && ["A", "B", "C", "D"].every(function (x) { return espnDivs.some(function (e) { return sameSet_(e, fin.divs[x]); }); });
+        if (st.sched) { var id = {}; real.forEach(function (t) { if (t.owner) id[t.owner] = t.id; }), R.schedWeeks = 0;
+          st.sched.weeks.forEach(function (w, i) { var have = L.games.filter(function (g) { return g.wk === i + 1 && g.home && g.away; }).map(function (g) { return g.home.t + "@" + g.away.t; });
+            if (sameSet_(have, w.map(function (g) { return id[g[0]] + "@" + id[g[1]]; }))) R.schedWeeks++; }); } } }
+    out[k] = R; });
+  st.espn = st.espn || {}; st.espn.check = out; offSave_(st);
+  return { ok: true, off: st, check: out };
+}
+// deskact op "espn27sched": the released 2027 Upper schedule into ESPN's renewed Upper league, Weeks 1–14, before any game is played.
+// Same games ESPN made (its game ids), our teams in them; only weeks that differ are written; one read-back at the end.
+function espn27Sched_(me) {
+  var st = offState_(); if (!st.sched) return { ok: false, error: "Release the 2027 Upper schedule first" };
+  if (!SCHED_WRITE.U) return { ok: false, error: "Upper schedule writes are off. Enter it on ESPN by hand: LM Tools → Edit Schedule." };
+  var L; try { L = in27_(function () { return schedLoad_("U"); }); } catch (e) { return { ok: false, error: "ESPN's " + st.year + " Upper league isn't readable yet. Renew it on ESPN first. (" + String(e.message || e).slice(0, 80) + ")" }; }
+  var id = {}; L.teams.forEach(function (t) { if (t.owner && !t.ghost) id[t.owner] = t.id; });
+  var need = []; st.sched.weeks[0].forEach(function (g) { g.forEach(function (o) { if (id[o] == null) need.push(o); }); });
+  if (need.length) return { ok: false, error: "These owners aren't on ESPN's " + st.year + " Upper league yet (or their team name isn't on the Owners tab): " + need.join(", ") + "." };
+  if (L.games.some(function (g) { return g.final || (g.home && g.home.pts) || (g.away && g.away.pts); })) return { ok: false, error: "ESPN's " + st.year + " season has started. Change weeks one at a time with the Schedule editor." };
+  var plan = [], bad = "";
+  st.sched.weeks.forEach(function (w, i) { var wk = i + 1, now = L.games.filter(function (g) { return g.wk === wk; });
+    if (now.length !== w.length || now.some(function (g) { return !g.home || !g.away; })) { bad = bad || "ESPN's Week " + wk + " has " + now.length + " games, not " + w.length + ". Check the league's regular season is 14 weeks with 12 teams."; return; }
+    var want = w.map(function (g) { return id[g[0]] + "@" + id[g[1]]; }), have = now.map(function (g) { return g.home.t + "@" + g.away.t; });
+    if (sameSet_(want, have)) return;
+    plan.push({ wk: wk, rows: now.map(function (g, j) { return { id: g.id, _wk: wk, _tier: g.tier, home: { teamId: id[w[j][0]], adjustment: 0, adjustmentReason: "" }, away: { teamId: id[w[j][1]], adjustment: 0, adjustmentReason: "" } }; }) }); });
+  if (bad) return { ok: false, error: bad };
+  if (!plan.length) { st.espn = st.espn || {}; st.espn.sched = { at: new Date().toISOString(), by: me.owner, written: [], match: 14, ok: true }; offSave_(st);
+    deskPost_("note", "🏈 ESPN's " + st.year + " Upper schedule already matches the released one.", "", "SCHED"); return { ok: true, off: st, same: true, weeks: 0, match: 14 }; }
+  var gd = espnGuard_("sched27"); if (gd) return gd;
+  var done = [], fail = null;
+  for (var p = 0; p < plan.length; p++) { var P = in27_(function () { return schedPush_(L.lid, plan[p].rows); }); if (P.w.code !== 200) { fail = { wk: plan[p].wk, code: P.w.code }; break; } done.push(plan[p].wk); }
+  var back = 0; try { var B = schedGames_(in27_(function () { return espn_(L.lid, "view=mMatchupScore"); }));
+    st.sched.weeks.forEach(function (w, i) { var have = B.filter(function (g) { return g.wk === i + 1 && g.home && g.away; }).map(function (g) { return g.home.t + "@" + g.away.t; });
+      if (sameSet_(have, w.map(function (g) { return id[g[0]] + "@" + id[g[1]]; }))) back++; }); } catch (e) {}
+  var ok = !fail && back === 14;
+  st.espn = st.espn || {}; st.espn.sched = { at: new Date().toISOString(), by: me.owner, written: done, match: back, ok: ok }; offSave_(st);
+  log_(me.owner, "sched2027", "espn", ok ? "done" : fail ? "refused" : "mismatch", "", JSON.stringify({ w: done, m: back, f: fail }));
+  deskPost_(ok ? "note" : "alert", ok ? "🏈 " + st.year + " Upper schedule is on ESPN ✓ (all 14 weeks read back)." : fail ? "🏈 ESPN refused Week " + fail.wk + " of the " + st.year + " Upper schedule (" + fail.code + "). Weeks written before it: " + (done.join(", ") || "none") + ". Check LM Tools → Edit Schedule." : "🏈 The " + st.year + " Upper schedule went to ESPN but only " + back + " of 14 weeks read back the same. Check LM Tools → Edit Schedule.", "", "SCHED");
+  return ok ? { ok: true, off: st, weeks: done.length, match: back } : { ok: false, off: st, espn: fail ? "refused" : "mismatch", error: fail ? "ESPN refused Week " + fail.wk + " (" + fail.code + "). Weeks before it are in. Check ESPN: LM Tools → Edit Schedule." : "ESPN took it, but " + (14 - back) + " week(s) read back different. Check ESPN: LM Tools → Edit Schedule." };
 }
