@@ -1221,7 +1221,7 @@
       <p class="page-header__subtitle">Official Rulebook</p>
     </div>
     <div class="page-header__meta" aria-label="Rulebook version metadata">
-      <span class="meta-pill" id="versionChipVersion">v2.2</span>
+      <span class="meta-pill" id="versionChipVersion">v2.3</span>
       <span class="meta-pill" id="versionChipUpdated">Last Updated December 12, 2026</span>
     </div>
   </header>
@@ -2036,7 +2036,7 @@
       <td>Guarantee your safety from relegation for the current season regardless of your final standing.</td>
       <td class="num">&minus;25</td>
       <td><ul>
-        <li><strong>Tiebreaker:</strong> If you miss the playoffs, you automatically secure the #7 Seed, shifting non-insured teams down.</li>
+        <li><strong>Tiebreaker:</strong> If you miss the playoffs, you automatically secure the #7 Seed, shifting non-insured teams down. If more than one insured team misses the playoffs, they take #7 and down in the order they bought insurance.</li>
         <li><strong>Deadline:</strong> Must declare before Week 4&rsquo;s first kickoff.</li>
         <li><strong>Limits:</strong> Only 3 available league-wide per season (first-come, first-served).</li>
       </ul></td>
@@ -2148,7 +2148,7 @@
  * Bump the version, effective date, and last updated whenever rules
  * change. Add an entry to CHANGE_LOG below for any meaningful change.
  * ------------------------------------------------------------------- */
-const PAGE_BUILD = "1.2.3"; // internal page build — NOT user-facing; bump for behind-
+const PAGE_BUILD = "1.2.4"; // internal page build — NOT user-facing; bump for behind-
                             // the-scenes/functional changes. Rulebook (RULEBOOK_VERSION)
                             // and rules content are versioned separately above.
 // Build 1.0.1 (2026-07-01): rulebook search — relevance ranking, deep-scroll to match,
@@ -2168,13 +2168,15 @@ const PAGE_BUILD = "1.2.3"; // internal page build — NOT user-facing; bump for
 // Build 1.2.1 (2026-09-07): Week 11 renamed Mirror Match; Matchup Swap now
 //   states Mirror Match games are swappable; Off-Season milestone added for the
 //   Upper-Tier schedule build; 2026 Mirror Pairs listed. Rulebook v2.1.
+// Build 1.2.4 (2026-12-12): Relegation Insurance clarified — when more than one insured team misses the
+//   playoffs, they take #7 and down in the order they bought insurance (commish). Rulebook v2.3.
 // Build 1.2.3 (2026-12-12): owner emails off the public rulebook (alignment names are plain text; the copy-email
 //   buttons are gone). Commish: no addresses public, everything behind the app's sign-in.
 // Build 1.2.2 (2026-12-11): off-season sequence set by the commish — Division Swap freeze
 //   moves from Labor Day Eve to the Sunday two weeks before the draft; Upper-Tier schedule
 //   released that day; provisional divisions post right after credits are issued; ESPN
 //   renewal (target Aug 1) and dues-by-draft milestones added. Rulebook v2.2.
-const RULEBOOK_VERSION      = "v2.2";
+const RULEBOOK_VERSION      = "v2.3";
 const RULEBOOK_LAST_UPDATED = "December 12, 2026";
 
 /* ---------------------------------------------------------------------
@@ -2207,6 +2209,13 @@ const NEWS_FEED = [
  * auto-sorts newest-first, so array order here does not matter.
  * ------------------------------------------------------------------- */
 const RULE_UPDATES = [
+  {
+    date: "2026-12-12",
+    type: "AMENDED",
+    label: "Updated",
+    note: "Relegation Insurance — if more than one insured team misses the playoffs, they take #7 and down in the order they bought insurance.",
+    href: "#credit-system"
+  },
   {
     date: "2026-12-11",
     type: "AMENDED",
