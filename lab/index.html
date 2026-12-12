@@ -168,6 +168,7 @@
   nav.tabs button.on span{filter:none;opacity:1}
   nav.tabs button.on::after{content:"";width:18px;height:3px;border-radius:2px;background:var(--gold)}
   .rbody{font-size:14px;line-height:1.5;color:var(--ink2)}
+  .inline-link{color:var(--gold-dark);font-weight:600;text-decoration:underline;cursor:pointer}
   .rbody ul,.rbody ol{padding-left:18px;margin:6px 0}.rbody li{margin:4px 0}
   .rbody h3,.rbody h4{font:700 16px var(--display);color:var(--navy);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px}
   .rbody p{margin:6px 0}.rbody strong{color:var(--navy)}
@@ -972,7 +973,7 @@
 <button class="upd" id="upd" type="button">✨ Update ready · <b>Tap to refresh</b></button>
 <div class="undo" id="undo"><span id="undot"></span><button id="undob">Undo</button></div>
 <div class="tour" id="tour" role="dialog" aria-live="polite"></div>
-<div class="rest" id="rest"><h2>REEL is resting</h2><p>The new MAFFL HQ app is back in the off-season. Everything for the rest of 2026 is on MAFFL HQ.</p><a href="https://maffl-commish.github.io/maffl/">Open MAFFL HQ</a></div>
+<div class="rest" id="rest"><h2>REEL is resting</h2><p>MAFFL HQ is taking a short break for an update. Check back soon.</p></div>
 <div class="fbnudge" id="fbnudge" role="dialog" aria-live="polite"></div>
 <div class="dk" id="desk"><div class="dkhead"><div><div class="ct">Commish desk</div><small id="dkupd"></small></div><button class="cb" id="dkref" aria-label="Refresh">↻</button><button class="cb dkx" id="dkclose" aria-label="Close">✕</button></div><div class="dkbody" id="dkbody"></div></div>
 
@@ -1043,7 +1044,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   // The rivalry page itself, embedded (rivalry.html?embed=1 hides its header and pickers).
   function rivalryFrame(a, b, cls) { return '<iframe class="rivf ' + (cls || '') + '" loading="lazy" title="Rivalry" src="../rivalry.html?embed=1#vs=' + encodeURIComponent(a) + ',' + encodeURIComponent(b) + '"></iframe>'; }
-  function rivalryHref(a, b) { return "../rivalry.html#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); }
+  function rivalryHref(a, b) { return "#vs=" + encodeURIComponent(a) + "," + encodeURIComponent(b); } // opens the rivalry panel in the app (click handler), never the old page
   function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove("on"); }, 2600); }
 
   // Backend: Google Apps Script web app bound to the "MAFFL HQ App — TEST backend (lab)" Sheet.
@@ -1730,7 +1731,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         '<div class="card glist" style="margin-top:8px" id="vdraft">' + vaultDraftRows() + '</div>' +
         '<div class="btns"><a class="b" href="../draft.html">Classic draft portal (Insights, tendencies) ›</a></div>';
     }
-    if (sub === "seasons") h += '<p class="meta" style="margin:14px 2px">Classic pages: <a href="../history.html">History &amp; Stats</a> · <a href="../power-rankings.html">Power Rankings</a> · <a href="../weekly.html">Weekly Pulse</a></p>';
     return h;
   }
 
@@ -2202,7 +2202,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var push = function (c) { if (c && !all.some(function (x) { return x.id === c.id; })) all.push(c); };
     push(throwbackCard(0)); push(odd ? ownerCard() : tidbitCard(0)); if (prep && odd) push(tidbitCard(1)); push(prep || odd ? payCard() : namesCard());
   }
-  document.addEventListener("click", function (e) { var t = e.target.closest("[data-teamsub]"); if (t) { TEAM_SUB = t.dataset.teamsub; refreshTeam(); tab("team"); }
+  document.addEventListener("click", function (e) { var t = e.target.closest("[data-teamsub]"); if (t) { closeSheet(); TEAM_SUB = t.dataset.teamsub; refreshTeam(); tab("team"); }
  });
   function buildInbox() {
     buildGroups();
@@ -3083,7 +3083,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<div class="card" style="padding:2px 12px">' + others.map(function (x) { var r = x.r;
         return '<a class="row vown" href="' + rivalryHref(ME.owner, x.t.owner) + '"><span class="cav sm">' + initials(x.t.owner) + '</span><div style="flex:1;text-align:left;min-width:0"><div class="nm">' + esc(x.t.owner) + '</div><div class="meta">' +
           (r.n ? r.aw + '–' + r.bw + (r.aw > r.bw ? ' · you lead' : r.aw < r.bw ? ' · they lead' : ' · even') : 'Never played') + '</div></div><span class="rv">›</span></a>'; }).join("") + '</div>' +
-      '<div class="btns"><a class="b" href="../rivalry.html">Any two owners ›</a></div>';
+      '<div class="btns"><button class="b" data-rivpick="1">Any two owners ›</button></div>';
   }
   function renderLeague() {
     leagueTier = leagueTier || ME.tier;
@@ -3600,7 +3600,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     F.cost = cost; F.summary = summary;
     return h;
   }
-  function ruleLink(k) { return '<p class="meta" style="margin-top:10px"><a class="inline-link" href="../rules.html#credit-system">Full rule: Credit System → Spending Credits ›</a></p>'; }
+  function ruleLink(k) { return '<p class="meta" style="margin-top:10px"><a class="inline-link" role="button" data-rule-title="Credit System">Full rule: Credit System → Spending Credits ›</a></p>'; }
   var PF = {};
   function openPerk(k, keepScroll) { if (!keepScroll) PF = { k: k }; var y = $("sb").scrollTop; openSheet("perk", k, null, false); if (keepScroll) $("sb").scrollTop = y; }
 
@@ -3787,7 +3787,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function openSheet(kind, a, b, push) {
     if (kind === "rivalry" && isMe(b)) { var tmp = a; a = b; b = tmp; } // you're always on the left
     if (!push) stackS = []; stackS.push([kind, a, b]); tap("sheet", kind + (a && typeof a === "string" && a.length < 40 ? ":" + a : ""));
-    $("sb").innerHTML = kind === "player" ? playerSheet(a) : kind === "builder" ? builderSheet() : kind === "perk" ? perkSheet(a) : kind === "settings" ? settingsSheet() : kind === "owner" ? ownerSheet(a) : kind === "rules" ? rulesSheet(a) : kind === "rule" ? ruleSheet(a) : kind === "prizes" ? prizesSheet() : kind === "coach" ? coachSheet() : kind === "vault" ? vaultSheet(a) : kind === "box" ? boxSheet(a, b) : kind === "card" ? a : '<div class="rivsheet">' + rivalryFrame(a, b, "sheet") + '</div>'; $("sb").scrollTop = 0;
+    $("sb").innerHTML = kind === "player" ? playerSheet(a) : kind === "builder" ? builderSheet() : kind === "perk" ? perkSheet(a) : kind === "settings" ? settingsSheet() : kind === "owner" ? ownerSheet(a) : kind === "rules" ? rulesSheet(a) : kind === "rule" ? ruleSheet(a) : kind === "prizes" ? prizesSheet() : kind === "coach" ? coachSheet() : kind === "vault" ? vaultSheet(a) : kind === "box" ? boxSheet(a, b) : kind === "card" ? a : kind === "rivpick" ? rivPickSheet() : '<div class="rivsheet">' + rivalryFrame(a, b, "sheet") + '</div>'; $("sb").scrollTop = 0;
     paint($("sb"));
     if (kind === "rules" && $("rq")) { var q = $("rq"); q.oninput = function () { $("rlist").innerHTML = ruleList(q.value); }; }
     $("sback").style.visibility = stackS.length > 1 ? "visible" : "hidden";
@@ -3810,6 +3810,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   $("sback").onclick = function () { stackS.pop(); var t = stackS.pop(); if (t) openSheet(t[0], t[1], t[2], true); };
   function gameRow(owner, g, other) { // g from h2h(owner, other); ref is the same from either side
     return '<div class="row" data-ref="h2h:' + g.y + ':' + g.wk + ':' + esc([norm(owner), norm(other)].sort().join("~")) + '"><span class="wl ' + (g.aWon ? "W" : "L") + '">' + (g.aWon ? "W" : "L") + '</span><div><div class="nm">' + f2(g.as) + ' – ' + f2(g.bs) + '</div><div class="meta">' + g.y + ' Wk ' + g.wk + (g.type !== "R" ? ' · ' + ({ Q: "Quarterfinal", S: "Semifinal", C: "Championship", T: "3rd place" }[g.type] || "Playoffs") : '') + '</div></div></div>';
+  }
+  // ⚔️ Any two owners: pick two, open their rivalry panel (replaces the link to the old rivalry page, commish 12/12).
+  function rivPickSheet() {
+    var os = TEAMS.filter(function (t) { return t.owner && t.owner !== "—" && !/ghost/i.test(t.team); }).map(function (t) { return t.owner; })
+      .filter(function (o, i, a) { return a.indexOf(o) === i; }).sort(function (a, b) { return a < b ? -1 : 1; });
+    var sel = function (id, pick) { return '<select class="field" id="' + id + '" style="margin-top:8px">' + os.map(function (o) { return '<option' + (o === pick ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join("") + '</select>'; };
+    var a = ME ? ME.owner : os[0], b = os.filter(function (o) { return o !== a; })[0];
+    return '<h2 class="sht">⚔️ Any two owners</h2><div class="card"><p class="meta">Every game they\'ve played since 2005, regular season and playoffs.</p>' + sel("rpa", a) + sel("rpb", b) +
+      '<div class="btns"><button class="b pri" data-rivgo="1">Show rivalry</button></div></div>';
   }
   function rivalrySheet(a, b) {
     var A = teamOf(a), B = teamOf(b), r = h2h(a, b);
@@ -3891,15 +3900,26 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var ct = contactOf(o);
     if (!me && (ct.phone || ct.email)) h += '<div class="card"><div class="eb">Reach them · owners only</div>' + (ct.phone ? '<p>📱 ' + esc(fmtPhone(ct.phone)) + '</p>' : '') + (ct.email ? '<p>✉️ ' + esc(ct.email) + '</p>' : '') +
       '<div class="btns">' + (ct.phone ? '<a class="b" href="sms:' + esc(ct.phone) + '">Text</a><a class="b" href="tel:' + esc(ct.phone) + '">Call</a>' : '') + (ct.email ? '<a class="b" href="mailto:' + esc(ct.email) + '">Email</a>' : '') + '</div></div>';
-    return h + '<div class="btns"><a class="b" href="../power-rankings.html">Classic Power Rankings ›</a></div>';
+    return h;
   }
 
   // Rulebook, read in the app straight from rules.html (always current)
   var RULES = null;
   function rules() {
     if (RULES || !RULES_HTML) return RULES || [];
-    var doc = new DOMParser().parseFromString(RULES_HTML, "text/html");
-    RULES = Array.prototype.map.call(doc.querySelectorAll(".rule-section"), function (sec, k) {
+    var doc = new DOMParser().parseFromString(RULES_HTML, "text/html"), secs = Array.prototype.slice.call(doc.querySelectorAll(".rule-section"));
+    // Links inside the rule text point at rules.html's own sections and the old site's pages: open those inside the app instead (commish 12/12).
+    Array.prototype.forEach.call(doc.querySelectorAll(".rule-section a[href]"), function (a) {
+      var href = a.getAttribute("href") || "", to = null, m = /^#(.+)$/.exec(href), tgt, k2;
+      if (m && (tgt = doc.getElementById(m[1])) && (k2 = secs.indexOf(tgt.closest(".rule-section"))) >= 0) to = ["data-rule", String(k2)];
+      else if (/^credits\.html#panel-count$/.test(href)) to = ["data-lgo", "standings"];   // credit totals: Standings
+      else if (/^credits\.html/.test(href)) to = ["data-teamsub", "credits"];             // credit requests and log: Team → Credits
+      else if (/^history\.html/.test(href)) to = ["data-lgo", "seasons"];                  // division history: League → Seasons
+      var x = doc.createElement(to ? "a" : "span"); x.innerHTML = a.innerHTML;
+      if (to) { x.className = "inline-link"; x.setAttribute("role", "button"); x.setAttribute(to[0], to[1]); }
+      a.parentNode.replaceChild(x, a);
+    });
+    RULES = secs.map(function (sec, k) {
       var t = sec.querySelector(".rule-title"), b = sec.querySelector(".rule-body");
       return { k: k, title: t ? t.textContent.trim() : "Section", html: b ? b.innerHTML : "", text: b ? b.textContent.replace(/\s+/g, " ") : "" };
     }).filter(function (r) { return r.text.trim().length > 20; });
@@ -3946,8 +3966,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if ((el = e.target.closest("[data-rule]"))) { openSheet("rule", el.dataset.rule, null, true); return; }
     if ((el = e.target.closest("[data-rule-title]"))) { var rr = rules().filter(function (x) { return x.title === el.dataset.ruleTitle; })[0]; if (rr) openSheet("rule", rr.k, null, true); return; }
     if ((el = e.target.closest("[data-owner-push]"))) { e.preventDefault(); openSheet("owner", el.dataset.ownerPush, null, true); return; }
+    if ((el = e.target.closest("[data-rivpick]"))) { openSheet("rivpick"); return; }
+    if ((el = e.target.closest("[data-rivgo]"))) { var ra = ($("rpa") || {}).value, rb = ($("rpb") || {}).value;
+      if (!ra || !rb || ra === rb) { toast("Pick two different owners"); return; } openSheet("rivalry", ra, rb, true); return; }
     if ((el = e.target.closest("[data-riv-push]"))) { e.preventDefault(); var p = el.dataset.rivPush.split("|"); openSheet("rivalry", p[0], p[1], true); return; }
-    if ((el = e.target.closest("a[href*='rivalry.html#vs=']"))) {
+    if ((el = e.target.closest("a[href^='#vs=']"))) {
       e.preventDefault(); var m = /#vs=([^,]+),(.+)$/.exec(el.getAttribute("href"));
       if (m) openSheet("rivalry", decodeURIComponent(m[1]), decodeURIComponent(m[2]), $("psheet").classList.contains("on")); return; }
     if ((el = e.target.closest("[data-owner]")) && !e.target.closest(".welcome")) {
