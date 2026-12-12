@@ -861,6 +861,30 @@
     .ps-pair + .ps-pair { margin-top: 6px; }
   }
 
+  /* 🏆 Postseason Center (Weeks 14–17): bracket, series and credits, built from Week 14 seeds + postseason results */
+  .pulse-card[data-card="pcenter"] { border: 2px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft) 0, var(--surface) 120px); }
+  .pc-sd { display: inline-block; font-family: var(--display); font-weight: 700; font-size: 11px; color: #fff; background: var(--navy); border-radius: 5px; padding: 0 5px; margin-right: 2px; }
+  .pc-wk { font-family: var(--display); font-weight: 700; font-size: 10px; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+  .pc-wk.now { color: var(--gold-dark); }
+  .pc-game { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 0; }
+  .pc-game + .pc-game { border-top: 1px dashed var(--border); }
+  .pc-side { display: flex; align-items: center; gap: 6px; font-family: var(--body); font-size: 13px; color: var(--navy); }
+  .pc-side.wait { color: var(--muted); font-style: italic; }
+  .pc-side.won { font-weight: 700; }
+  .pc-side.lost { color: var(--muted); }
+  .pc-score { font-family: var(--display); font-weight: 700; font-size: 12px; }
+  .pc-side.won .pc-score { color: var(--win); }
+  .pc-next, .pc-stakes { flex-basis: 100%; font-family: var(--body); font-size: 12px; color: #5f6f8a; line-height: 1.4; }
+  .pc-stakes { margin-top: 4px; }
+  .pc-bye { font-family: var(--body); font-size: 13px; color: var(--navy); padding: 2px 0 6px; }
+  .pc-status { font-family: var(--body); font-size: 13px; font-weight: 600; color: var(--navy); margin-top: 4px; }
+  .pc-status.done { color: var(--win); }
+  .pc-games { list-style: none; margin: 4px 0 0; padding: 0; font-family: var(--body); font-size: 12px; color: var(--muted); }
+  .pc-worth { font-family: var(--body); font-size: 12px; color: var(--gold-dark); padding: 8px 0 4px; border-top: 1px solid var(--border); }
+  @media (max-width: 767px) {
+    .pc-game { flex-direction: column; align-items: flex-start; gap: 2px; }
+  }
+
   /* ---------- Bracket placeholder ---------- */
   .bracket-placeholder {
     padding: 20px;
@@ -5287,6 +5311,8 @@ function renderPage(week) {
        Standings | Post-Season, Survivor | Credit Tracker, Results | Preview —
        then Coach of the Week and Elite 5 as full-width rows. */
     : [week.scenarios && hasStandings ? renderScenariosCard(week) : "",
+       /* Weeks 14–17: the 🏆 Postseason Center leads the edition (replaces the old bracket placeholder). */
+       week.weekNumber >= PC_LAST_REG_WEEK ? renderPostseasonCenter(week) : "",
        renderNewsCard(week),
        renderKeyDates(week),
        hasStandings ? renderStandingsCard(week) : "",
@@ -5496,6 +5522,195 @@ function renderPostseasonCard(week) {
     <p class="ps-foot">If the season ended today. Upper: the four division winners take seeds 1–4 (Div); the next two best records are the Wild Cards (WC). Tied records are split by credit balance (CR), then points. Division ties add division record before points. All 3-game series are first to 2 wins.</p>
   `;
   return cardShell("postseason", "🏆", "Post-Season Picture", preview, body);
+}
+
+/* --------- 🏆 POSTSEASON CENTER (Weeks 14–17) ---------
+   Commish 12/12: "give that site this playoff page". The classic Pulse's copy of the app's Postseason
+   Center tracker (lab/index.html psState): the bracket, every best-of-3 series, and what each finish is
+   worth. Nothing here is written by the Pulse robot. Seeds are final after Week 14 and come from the
+   Week 14 standings (postseasonSeeds: same rules as lab/playoff-engine.js). Postseason games come from
+   matchups-data.js, then each postseason week's own `results` (winner first), the same lookup as the
+   app's lGame. Credits are the rulebook's Earning Credits table. */
+const PC_CR = { U: { champ: 15, second: 12, semi: 7, wc: 6, c7: 5, c8: 4, rsw: 3, rsl: 1, c11w: 1, c11l: 0 },
+                L: { p1w: 15, p1l: 12, psw: 10, psl: 8, safe: 5 } };
+const PC_LAST_REG_WEEK = 14;
+function pcGame(wk, a, b, uptoWeek) {
+  if (!a || !b || wk > uptoWeek) return null;
+  const A = ownerKey(a.owner), B = ownerKey(b.owner);
+  const mk = (wOwner, ws, ls) => (ownerKey(wOwner) === A ? { w: a, l: b, ws, ls } : { w: b, l: a, ws, ls });
+  const row = (window.MATCHUPS_DATA || []).find(r => r[0] === SEASON && r[1] === wk &&
+    ((ownerKey(r[3]) === A && ownerKey(r[5]) === B) || (ownerKey(r[3]) === B && ownerKey(r[5]) === A)));
+  if (row) return mk(row[3], +row[4], +row[6]);
+  const w = findWeek(wk);
+  const g = w && (w.results || []).find(x => {
+    const xa = ownerKey(x.ownerA), xb = ownerKey(x.ownerB);
+    return (xa === A && xb === B) || (xa === B && xb === A);
+  });
+  if (!g) return null;
+  /* Winner first in every results row; a tied score was settled by the starter tiebreak, so teamA won. */
+  const aWon = +g.scoreA >= +g.scoreB;
+  return mk(aWon ? g.ownerA : g.ownerB, aWon ? +g.scoreA : +g.scoreB, aWon ? +g.scoreB : +g.scoreA);
+}
+function pcState(week) {
+  const w14 = findWeek(PC_LAST_REG_WEEK);
+  if (!w14 || !w14.upperTier || !w14.lowerTier) return null;
+  const upto = week.weekNumber, { upper, lower } = postseasonSeeds(w14);
+  const U = n => upper[n - 1], L = n => lower[n - 1], cr = PC_CR;
+  const play = (wk, a, b) => pcGame(wk, a, b, upto);
+  const q1 = play(15, U(4), U(5)), q2 = play(15, U(3), U(6));
+  const s1 = q1 && play(16, U(1), q1.w), s2 = q2 && play(16, U(2), q2.w);
+  const hiLo = (x, y) => (x.seed < y.seed ? [x, y] : [y, x]);
+  const fin = s1 && s2 ? hiLo(s1.w, s2.w) : null, third = s1 && s2 ? hiLo(s1.l, s2.l) : null;
+  const games = [
+    { wk: 15, round: "Wild Card", a: U(4), b: U(5), r: q1, next: "Winner plays #1 in Week 16" },
+    { wk: 15, round: "Wild Card", a: U(3), b: U(6), r: q2, next: "Winner plays #2 in Week 16" },
+    { wk: 16, round: "Semifinal", a: U(1), b: q1 && q1.w, bWait: "Winner of #4 v #5", r: s1, next: "Winner plays for the title" },
+    { wk: 16, round: "Semifinal", a: U(2), b: q2 && q2.w, bWait: "Winner of #3 v #6", r: s2, next: "Winner plays for the title" },
+    { wk: 17, round: "Championship", a: fin && fin[0], b: fin && fin[1], aWait: "Semifinal winner", bWait: "Semifinal winner", r: fin && play(17, fin[0], fin[1]) },
+    { wk: 17, round: "3rd place", a: third && third[0], b: third && third[1], aWait: "Semifinal loser", bWait: "Semifinal loser", r: third && play(17, third[0], third[1]) }
+  ];
+  const series = (a, b, name, icon, badge, badgeText, crs, stakes) => {
+    const s = { a, b, name, icon, badge, badgeText, cr: crs, stakes, wa: 0, wb: 0, games: [] };
+    if (!a || !b) return null;
+    [15, 16, 17].forEach(wk => {
+      if (s.wa >= 2 || s.wb >= 2) return;
+      const r = play(wk, a, b);
+      if (!r) return;
+      s.games.push(Object.assign({ wk }, r));
+      if (r.w === a) s.wa++; else s.wb++;
+    });
+    s.done = s.wa >= 2 || s.wb >= 2;
+    if (s.done) { s.w = s.wa >= 2 ? a : b; s.l = s.w === a ? b : a; }
+    return s;
+  };
+  const upperSeries = [
+    series(U(7), U(8), "Consolation series", "🤝", "safe", "Safe", [cr.U.c7, cr.U.c8], ["Winner finishes 7th", "Loser finishes 8th"]),
+    series(U(9), U(10), "Relegation Showdown", "⚔️", "tbd", "Showdown", [cr.U.rsw, cr.U.rsl], ["Winner stays in Upper", "Loser goes down to Lower"]),
+    series(U(11), U(12), "Consolation series", "🤝", "relegated", "Relegated", [cr.U.c11w, cr.U.c11l], ["Winner finishes 11th", "Loser finishes 12th"])
+  ].filter(Boolean);
+  const lowerSeries = [
+    series(L(1), L(2), "Promotion Consolation", "⬆️", "promoted", "Promoted", [cr.L.p1w, cr.L.p1l], ["Winner takes the Lower title", "Loser finishes second in Lower"]),
+    series(L(3), L(4), "Promotion Showdown", "⚔️", "tbd", "Showdown", [cr.L.psw, cr.L.psl], ["Winner moves up to Upper", "Loser stays in Lower"])
+  ].filter(Boolean);
+  return { w14, upto, playing: upto + 1, upper, lower, games, upperSeries, lowerSeries };
+}
+
+function renderPostseasonCenter(week) {
+  const S = pcState(week);
+  if (!S) return "";
+  const P = S.playing, over = P > 17;
+  const cr = n => (n ? `+${n} CR` : "0 CR");
+  const nm = t => (t ? `<span class="pc-sd">#${t.seed}</span> ${teamOwner(t)}` : "");
+  const short = t => (t ? `#${t.seed} ${esc(shortName(t.owner))}` : "");
+  const rec = t => (t ? `<span class="ps-rec">${t.w}-${t.l}</span>` : "");
+  const wkTag = (wk) => `<span class="pc-wk${wk === P ? " now" : ""}">Wk ${wk}${wk === P ? " · this week" : ""}</span>`;
+
+  /* One championship game row: both sides, the score once it's final. */
+  const gameRow = g => {
+    const side = (t, wait) => {
+      if (!t) return `<div class="pc-side wait">${esc(wait || "TBD")}</div>`;
+      const won = g.r && g.r.w === t, lost = g.r && g.r.l === t;
+      const sc = g.r ? `<span class="pc-score">${fmtScore(won ? g.r.ws : g.r.ls)}</span>` : rec(t);
+      return `<div class="pc-side${won ? " won" : lost ? " lost" : ""}">${nm(t)}${sc}</div>`;
+    };
+    const tail = g.r
+      ? (g.round === "Championship" ? `🏆 ${teamOwner(g.r.w)} is the ${SEASON} champion.` : g.round === "3rd place" ? `🥉 ${teamOwner(g.r.w)} finishes 3rd.` : `${esc(shortName(g.r.w.owner))} advances. ${esc(g.next || "")}`)
+      : esc(g.next || "");
+    return `<div class="pc-game">${side(g.a, g.aWait)}<span class="ps-vs">vs</span>${side(g.b, g.bWait)}${tail ? `<div class="pc-next">${tail}</div>` : ""}</div>`;
+  };
+
+  /* One best-of-3 series: the score so far, each game, and what the win and the loss are worth. */
+  const seriesRow = s => {
+    const lead = s.wa === s.wb ? (s.wa ? `Tied ${s.wa}–${s.wb}` : "Game 1 in Week 15")
+      : `${esc(shortName((s.wa > s.wb ? s.a : s.b).owner))} leads ${Math.max(s.wa, s.wb)}–${Math.min(s.wa, s.wb)}`;
+    const status = s.done ? `✅ ${teamOwner(s.w)} won ${Math.max(s.wa, s.wb)}–${Math.min(s.wa, s.wb)}` : lead;
+    const gl = s.games.map((g, i) => `<li>Game ${i + 1} · Wk ${g.wk}: <b>${esc(shortName(g.w.owner))}</b> ${fmtScore(g.ws)}–${fmtScore(g.ls)}</li>`).join("");
+    const winTxt = `${s.stakes[0]}, ${cr(s.cr[0])}`, loseTxt = `${s.stakes[1]}, ${cr(s.cr[1])}`;
+    const either = s.name === "Promotion Consolation" ? "Both teams move up to Upper either way."
+      : s.a.seed === 11 ? "Both teams move down to Lower either way." : "";
+    return `
+      <div class="ps-group">
+        <div class="ps-group-head"><span>${s.icon} ${esc(s.name)} · first to 2</span><span class="ps-badge ${s.badge}">${esc(s.badgeText)}</span></div>
+        <div class="ps-pair"><div class="ps-team">${nm(s.a)} ${rec(s.a)}</div><span class="ps-vs">vs</span><div class="ps-team">${nm(s.b)} ${rec(s.b)}</div></div>
+        <div class="pc-status${s.done ? " done" : ""}">${status}</div>
+        ${gl ? `<ul class="pc-games">${gl}</ul>` : ""}
+        ${s.done ? "" : `<div class="pc-stakes">${esc(winTxt)} · ${esc(loseTxt)}${either ? " · " + esc(either) : ""}</div>`}
+      </div>`;
+  };
+
+  const champ = S.games[4].r, thirdR = S.games[5].r;
+  const upperDown = (() => {
+    const out = [];
+    S.upperSeries.forEach(s => { if (s.name === "Relegation Showdown" && s.done) out.push(s.l); if (s.a.seed === 11) out.push(s.a, s.b); });
+    return out;
+  })();
+
+  /* The championship side of the Upper bracket, round by round. */
+  const rounds = [
+    { wk: 15, title: "Wild Card round · one game", list: S.games.slice(0, 2),
+      extra: `<div class="pc-bye">😴 Byes: ${nm(S.upper[0])} and ${nm(S.upper[1])} rest, then host in Week 16.</div>` },
+    { wk: 16, title: "Semifinals", list: S.games.slice(2, 4), extra: "" },
+    { wk: 17, title: "Championship and 3rd place", list: S.games.slice(4, 6), extra: "" }
+  ];
+  const champHtml = rounds.map(r => `
+    <div class="ps-group">
+      <div class="ps-group-head"><span>${esc(r.title)}</span>${wkTag(r.wk)}</div>
+      ${r.extra}${r.list.map(gameRow).join("")}
+    </div>`).join("");
+
+  const worthU = `<div class="pc-worth">💳 Credits: Champion +${PC_CR.U.champ} · Runner-up +${PC_CR.U.second} · Semifinal loss +${PC_CR.U.semi} · Wild Card loss +${PC_CR.U.wc}. Series results below.</div>`;
+  const upperHtml = tierAccordion("Upper-Tier · championship & relegation",
+    `<div class="ps-tier">${champHtml}${worthU}${S.upperSeries.map(seriesRow).join("")}</div>`);
+  const restL = S.lower.slice(4);
+  const lowerHtml = tierAccordion("Lower-Tier · promotion",
+    `<div class="ps-tier">${S.lowerSeries.map(seriesRow).join("")}
+      <div class="ps-group">
+        <div class="ps-group-head"><span>Season over · stays Lower</span><span class="ps-badge safe">${cr(PC_CR.L.safe)} each</span></div>
+        ${restL.map(t => `<div class="ps-pair"><div class="ps-team">${nm(t)} ${rec(t)}</div></div>`).join("")}
+      </div></div>`);
+  const seedRow = t => `<div class="ps-pair"><div class="ps-team"><span class="ps-seed">${t.seed}</span><span>${teamOwner(t)}</span><span class="ps-rec">${t.w}-${t.l}</span><span class="ps-cr">${t.credits || 0} CR</span>${t.how ? `<span class="ps-how${t.how === "WC" ? " wc" : ""}">${esc(t.how)}</span>` : ""}</div></div>`;
+  const seedsHtml = tierAccordion("Final regular-season seeds",
+    `<div class="ps-group"><div class="ps-group-head"><span>Upper-Tier</span></div>${S.upper.map(seedRow).join("")}</div>
+     <div class="ps-group"><div class="ps-group-head"><span>Lower-Tier</span></div>${S.lower.map(seedRow).join("")}</div>`);
+
+  /* Preview: what's on this week, or how it ended. */
+  const sdU = S.upperSeries.find(s => s.name === "Relegation Showdown"), sdL = S.lowerSeries.find(s => s.name === "Promotion Showdown");
+  const serShort = s => {
+    if (!s) return "";
+    if (s.done) return `${esc(short(s.w))} won ${Math.max(s.wa, s.wb)}–${Math.min(s.wa, s.wb)}`;
+    const pair = `${esc(short(s.a))} v ${esc(short(s.b))}`;
+    if (!(s.wa + s.wb)) return pair;
+    return s.wa === s.wb ? `${pair}, tied ${s.wa}–${s.wb}` : `${pair}, ${esc(shortName((s.wa > s.wb ? s.a : s.b).owner))} leads ${Math.max(s.wa, s.wb)}–${Math.min(s.wa, s.wb)}`;
+  };
+  let lines;
+  if (over && champ) {
+    const up = [S.lower[0], S.lower[1], sdL && sdL.done ? sdL.w : null].filter(Boolean);
+    lines = [
+      `<div><span class="strong">🏆 Champion:</span> ${teamOwner(champ.w)}, over ${teamOwner(champ.l)}</div>`,
+      upperDown.length ? `<div style="margin-top:4px"><span class="strong">⬇️ Down:</span> ${upperDown.map(t => esc(shortName(t.owner))).join(", ")}</div>` : "",
+      `<div style="margin-top:4px"><span class="strong">⬆️ Up:</span> ${up.map(t => esc(shortName(t.owner))).join(", ")}</div>`];
+  } else {
+    const gm = S.games.filter(g => g.wk === P && g.a && g.b);
+    const gTxt = g => `${esc(short(g.a))} v ${esc(short(g.b))}`;
+    lines = P === 15 ? [
+      `<div><span class="strong">😴 Byes:</span> ${esc(short(S.upper[0]))}, ${esc(short(S.upper[1]))}</div>`,
+      `<div style="margin-top:4px"><span class="strong">🎟️ Wild Card:</span> ${gm.map(gTxt).join(" · ")}</div>`]
+      : P === 16 ? [`<div><span class="strong">🔥 Semifinals:</span> ${gm.map(gTxt).join(" · ")}</div>`]
+      : [gm[0] ? `<div><span class="strong">🏆 For the title:</span> ${gTxt(gm[0])}</div>` : "",
+         gm[1] ? `<div style="margin-top:4px"><span class="strong">🥉 3rd place:</span> ${gTxt(gm[1])}</div>` : ""];
+    lines.push(
+      `<div style="margin-top:4px"><span class="strong">⚔️ Showdowns:</span> Upper ${serShort(sdU)} · Lower ${serShort(sdL)}</div>`);
+  }
+  const ribbon = over ? `🏆 ${SEASON} final` : `🏆 Week ${P} · ${P === 15 ? "the bracket is set" : "Postseason"}`;
+  const preview = `
+    <div class="sc-ribbon">${ribbon}</div>
+    ${lines.join("")}
+    <div class="muted-line tap">Tap for the bracket, every series and what each finish is worth.</div>`;
+  const body = `
+    <div class="sc-ribbon">${ribbon}</div>
+    ${upperHtml}${lowerHtml}${seedsHtml}
+    <p class="ps-foot">Seeds are final from the Week 14 standings. Playoff games are one game; a tied score goes to the higher single starter score. Every 3-game series is first to 2 wins. Credits are from the rulebook's Earning Credits table.</p>`;
+  return cardShell("pcenter", "🏆", "Postseason Center", preview, body);
 }
 
 function renderDivStatic(name, teams, week) {
@@ -5770,18 +5985,8 @@ function renderElite5Card(week) {
   /* Week 0 has no Elite 5 — the auction recap owns this slot instead. */
   if (week.weekNumber === 0 && week.draftRecap) return renderDraftRecapCard(week);
 
-  if (week.weekNumber >= 14) {
-    const preview = `
-      <div><span class="strong">Bracket lives here once seeds lock in.</span></div>
-      <div class="muted-line tap">Tap to view the current playoff picture.</div>
-    `;
-    const body = `
-      <div class="bracket-placeholder">
-        Playoff bracket placeholder — commissioner adds the bracket structure here when relevant.
-      </div>
-    `;
-    return cardShell("bracket", "🏆", "Playoff Bracket", preview, body);
-  }
+  /* Week 14 on: the 🏆 Postseason Center card (renderPostseasonCenter) has the bracket, so no Elite 5 card. */
+  if (week.weekNumber >= 14) return "";
 
   /* Guard: week.elite5[0] below is a TypeError on an empty array, which would
      blank the whole grid rather than just this card. */
@@ -6327,7 +6532,7 @@ function tierAccordion(title, inner) {
 /* --------- CARD SHELL --------- */
 /* News, Coach of the Week, Elite 5 and the Week 0 Draft Recap span the full
    row; every other card is a half-width tile. */
-const FULL_WIDTH_CARDS = ["news", "coach", "elite", "draftrecap", "bracket", "scenarios"];
+const FULL_WIDTH_CARDS = ["news", "coach", "elite", "draftrecap", "bracket", "scenarios", "pcenter"];
 function cardShell(id, icon, title, previewHtml, bodyHtml, alwaysCollapsed) {
   const span = FULL_WIDTH_CARDS.includes(id) ? " span-2" : " tile";
   return `
