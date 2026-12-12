@@ -186,30 +186,54 @@ function dAwards_(snap) {
 }
 
 // ---- 3. rosters + moves ---------------------------------------------------------------------------------
+// A roster diff can't tell a trade from a drop and a later pickup by another team (commish 12/12: Lower chat said
+// "Trade on ESPN" for Maxx Crosby, really a Ferrets waiver drop picked up later by Sarge's Squad). So: a player counts as
+// traded only when the two teams swapped players with each other in the same run (both directions), and only when the
+// last look is recent. An older baseline (robot off in desk-only mode, an outage) logs the changes as adds and drops and
+// posts nothing. One-way moves are always an add + a drop. Trades REEL already approved (Offers, last 7 days) don't post
+// again: the app announced them to the whole league.
+var MOVES_GAP_H = 36;
 function dMoves_(tier) {
   CacheService.getScriptCache().remove("rost_" + tier);
   var r = rosters_(tier); if (!r.ok || r.stale) throw new Error("ESPN rosters didn't come back for " + tier);
   var now = {}, info = {}; r.teams.forEach(function (t) { now[t.team] = {}; t.players.forEach(function (p) { now[t.team][p.id] = 1; info[p.id] = p; }); });
   var key = "roster_ids_" + tier, prev = dGet_(key), moves = [];
   if (prev) {
+    var gapH = prev.at ? (Date.now() - new Date(prev.at).getTime()) / 36e5 : Infinity, catchUp = !(gapH <= MOVES_GAP_H);
     var lost = {}, got = {};
     Object.keys(now).forEach(function (team) { var was = (prev.ids || {})[team] || {};
       Object.keys(now[team]).forEach(function (id) { if (!was[id]) got[id] = team; });
       Object.keys(was).forEach(function (id) { if (!now[team][id]) lost[id] = team; }); });
     var owner = {}; r.teams.forEach(function (t) { owner[t.team] = t.owner; });
-    var pinfo = Object.assign({}, prev.info || {}, info);
-    Object.keys(got).forEach(function (id) { var p = pinfo[id] || {}, from = lost[id];
-      moves.push([new Date(), tier, owner[got[id]] || "", got[id], from ? "trade" : "add", p.n || id, p.pos || "", p.tm || "", from || ""]); delete lost[id]; });
+    var pinfo = Object.assign({}, prev.info || {}, info), dir = {};
+    Object.keys(got).forEach(function (id) { if (lost[id]) dir[lost[id] + "\u0001" + got[id]] = 1; });
+    var trades = [];
+    Object.keys(got).forEach(function (id) { var p = pinfo[id] || {}, to = got[id], from = lost[id], row = function (team, type, other) { return [new Date(), tier, owner[team] || "", team, type, p.n || id, p.pos || "", p.tm || "", other || ""]; };
+      if (from && !catchUp && dir[to + "\u0001" + from]) { moves.push(row(to, "trade", from)); trades.push({ id: id, n: p.n || id, to: to, from: from }); }
+      else { moves.push(row(to, "add")); if (from) moves.push(row(from, "drop")); }
+      delete lost[id]; });
     Object.keys(lost).forEach(function (id) { var p = pinfo[id] || {}; moves.push([new Date(), tier, owner[lost[id]] || "", lost[id], "drop", p.n || id, p.pos || "", p.tm || "", ""]); });
-    if (moves.length) { var sh = dTab_("Moves"); sh.getRange(sh.getLastRow() + 1, 1, moves.length, DAILY.MOVE_HEAD.length).setValues(moves);
-      // 📰 the tier's chat hears about trades only (commish 11/7: free-agent adds and drops were too much noise; they stay in Moves)
-      var tr = moves.filter(function (m) { return m[4] === "trade"; });
-      if (tr.length) { var ic = { trade: "🔁" }, ln = tr.slice(0, 8).map(function (m) { return ic[m[4]] + " " + (m[3] || "?") + (m[4] === "trade" ? " got " + m[5] + " from " + m[8] : m[4] === "add" ? " added " + m[5] : " dropped " + m[5]); });
-      try { post_("tier:" + tier, BOT, "text", "🔁 Trade on ESPN\n" + ln.join("\n") + (tr.length > 8 ? "\n+" + (tr.length - 8) + " more" : ""), "", "", [], ""); } catch (e) {} } }
+    if (moves.length) { var sh = dTab_("Moves"); sh.getRange(sh.getLastRow() + 1, 1, moves.length, DAILY.MOVE_HEAD.length).setValues(moves); }
+    var TN = tier === "U" ? "Upper" : "Lower";
+    if (catchUp && moves.length) { try { deskPost_("note", "🔁 " + TN + " rosters caught up: " + moves.length + " changes since " + (prev.at ? Utilities.formatDate(new Date(prev.at), "America/New_York", "MMM d") : "the last look") + " logged as adds and drops. No trade post, since the robot wasn't looking in between.", "", "MOVESGAP"); } catch (e) {} }
+    // 📰 the tier's chat hears about trades only (commish 11/7: free-agent adds and drops were too much noise; they stay in Moves)
+    var posted = dAppTrades_(tier), pairs = {};
+    trades.forEach(function (t) { var k = [t.to, t.from].sort().join("\u0001"); (pairs[k] = pairs[k] || []).push(t); });
+    var blocks = Object.keys(pairs).filter(function (k) { return !pairs[k].every(function (t) { return posted[String(t.id)] || posted[norm_(t.n)]; }); }).slice(0, 4).map(function (k) {
+      var ab = k.split("\u0001"), side = function (team) { return team + " gets " + pairs[k].filter(function (t) { return t.to === team; }).map(function (t) { return t.n; }).join(", "); };
+      return "🔁 Trade on ESPN: " + ab[0] + " ⇄ " + ab[1] + "\n" + side(ab[0]) + "\n" + side(ab[1]); });
+    if (blocks.length) { try { post_("tier:" + tier, BOT, "text", blocks.join("\n\n"), "", "", [], ""); } catch (e) {} }
   }
   var slim = {}; Object.keys(info).forEach(function (id) { slim[id] = { n: info[id].n, pos: info[id].pos, tm: info[id].tm }; });
   dPut_(key, { at: new Date().toISOString(), ids: now, info: slim });
   return moves.length;
+}
+// Players in trades REEL approved in the last 7 days for this tier, by id and by name (the app already told the league).
+function dAppTrades_(tier) {
+  var out = {}, since = Date.now() - 7 * 864e5, js = function (s) { try { return JSON.parse(s || "[]"); } catch (e) { return []; } };
+  try { rows_("Offers").forEach(function (o) { if (o.status !== "APPROVED" || (o.tier && o.tier !== tier) || new Date(o.updated_ts || o.ts).getTime() < since) return;
+    js(o.give).concat(js(o.get)).forEach(function (x) { x = x && typeof x === "object" ? (x.id || x.n || "") : x; if (x) { out[String(x)] = 1; out[norm_(String(x))] = 1; } }); }); } catch (e) {}
+  return out;
 }
 // 💰 Waiver auction (commish 11/9: the wire should be the FAAB report, not every add and drop): ESPN's waiver claims
 // for this week and last (view=mTransactions2), winners and, when ESPN shows them, the losing bids. Kept 3 weeks under

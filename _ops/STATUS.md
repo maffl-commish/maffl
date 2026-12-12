@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), 📊 roster bar charts easier to see
+**Last updated:** 2026-12-12 by Claude (chat), 🔁 no more false "Trade on ESPN" posts
 
 ## Now
 
@@ -33,6 +33,8 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+
+- 2026-12-12 · REEL · 🔁 **No more false "Trade on ESPN" posts** (commish: Lower chat said Sarge's Squad got Maxx Crosby from the Ferrets). Cause: the 5 AM daily run on 12/12 was the first since desk-only mode (11/24), so it compared rosters with a 3-week-old copy and called every drop-then-pickup by another team a trade (2 lines in Lower, 15 in Upper; really waiver drops and pickups; trade deadline was 12/2). Backend v1.07 (`daily.js` dMoves_): a trade needs the two teams to swap players with each other in one run; one-way moves log as add + drop; a copy older than 36 h logs a catch-up desk note and posts nothing; trades REEL approved in the last 7 days don't post again; new post format "🔁 Trade on ESPN: A ⇄ B / A gets … / B gets …". The two 12/12 posts and the Moves rows stay until the commish decides.
 - 2026-12-12 · REEL · 🔗 **No links back to the old site** (commish: "remove all of these linkages over to the old site anywhere in reel"). Owner profile "Classic Power Rankings" button and Seasons "Classic pages" line removed; rivalry links are in-app only (`#vs=`), "Any two owners" is an in-app picker; rulebook links (Credits page, credit totals, credit request, History page, section jumps) open the matching place in REEL instead of old pages that 404 under /lab/; perk "Full rule" opens the in-app rule; resting screen has no link. Kept for now: Classic draft portal (Auction Draft) and desk Official balances.
 - 2026-12-12 · REEL · 📊 **Roster bar charts easier to see** (commish: some bar colors on the Team tab player rows were barely visible on phones). Started weeks are a solid blue (#4a6694, was pale #9fb0c9), benched weeks are hollow with a gray-blue outline (were a near-white fill), weeks with no lineup data are a mid gray (#8593a9, was the border color), and the latest week stays gold with a darker gold outline. Every bar edge is now at least 3:1 against the white row. Same benched look on the player page's Week by week chart and its legend. Lab app only, no backend change.
 - 2026-12-12 · REEL · 💡 **Floating feedback button off** (commish: "too much in bottom right… bright and distracting"). Feedback = 💡 Ideas & feedback in You + the occasional one-tap 👍/👎 question (max 1 a week, none in the first 3 days; 👎 opens the note box). Lab app only, no backend change.
