@@ -165,4 +165,15 @@ setTimeout(() => {
     const desk = P(Object.assign({ action: "desk" }, me)).season, l0 = lg(); m.prop("LAST_DAILY", ""); const run = P(Object.assign({ action: "deskact", op: "daily", target: "" }, me)), l1 = lg();
     const lines = (G({ action: "daily" }).run || {}).lines, back = flip("in"), after = P(Object.assign({ action: "summary" }, me)).season;
     return { before, bad, off, again, sum, desk, run: run.ok, leaguePosts: l1 - l0, lines, back, after, mail: m.mail().length - mail0 }; })());
+  // 🗓️ Off-season steps (commish 12/12): Showdown winners, then post the provisional 2027 divisions (owners read them in summary).
+  out("offseason", (() => { const A = (o) => P(Object.assign({ action: "deskact", target: "" }, o, me)), mail0 = m.mail().length;
+    const badTier = A({ op: "showdown", tier: "X", winner: "a" }), su = A({ op: "showdown", tier: "U", winner: "Ed Peters" }), sl = A({ op: "showdown", tier: "L", winner: "Tony Trozzo" });
+    const short = A({ op: "alignpost", divs: { A: ["a", "b"], B: ["c", "d", "e"], C: ["f", "g", "h"], D: ["i", "j", "k"] } });
+    const dup = A({ op: "alignpost", divs: { A: ["a", "b", "c"], B: ["c", "d", "e"], C: ["f", "g", "h"], D: ["i", "j", "k"] } });
+    const good = A({ op: "alignpost", divs: { A: ["a", "b", "c"], B: ["d", "e", "f"], C: ["g", "h", "i"], D: ["j", "k", "l"] } });
+    const locked = A({ op: "showdown", tier: "U", winner: "Dan Reilly" }), owner = P({ action: "summary", owner: "Ben Funari", pin: "x" });
+    const sum = P(Object.assign({ action: "summary" }, me)).off, notOwner = P({ action: "deskact", op: "alignclear", owner: "Ben Funari", pin: "x" }).ok, clear = A({ op: "alignclear" });
+    A({ op: "showdown", tier: "U", winner: "" }); A({ op: "showdown", tier: "L", winner: "" });
+    return { badTier, su: su.off.showdown, sl: sl.off.showdown, short: short.error, dup: dup.error, good: good.ok && good.off.align.divs.D, locked: locked.error, sumAlign: !!(sum.align && sum.align.divs.A.length === 3),
+      notOwner, cleared: clear.ok && clear.off.align === null, end: P(Object.assign({ action: "summary" }, me)).off.showdown, mail: m.mail().length - mail0 }; })());
 }, 2200);

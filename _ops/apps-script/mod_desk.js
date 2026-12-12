@@ -100,7 +100,7 @@ function desk_(me) {
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: LEGACY_PINS, // review B6
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", pulse: pulsePick_() };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -140,6 +140,23 @@ function deskAct_(me, b) {
     setProp_("SEASON", sv); setProp_("SEASON_AT", new Date().toISOString()); log_(me.owner, "season", sv, sv, "", "");
     deskPost_("note", sv === "off" ? "🗓️ REEL is in Off-season mode. Owners see the Next season screen and the off-season reel; the daily run stops week wraps, roster moves and waiver posts." : "🗓️ REEL is back In season. Week results, roster moves and waiver posts start again with the next daily run.", "", "SEASON");
     return { ok: true, season: sv }; }
+  if (b.op === "showdown") { // ⚔️ who won a Showdown series: U = the Upper team that stays up (9 v 10), L = the Lower team that goes up (3 v 4)
+    var st = offState_(), tr = String(b.tier || ""), w = String(b.winner || "").trim(); if (tr !== "U" && tr !== "L") return { ok: false, error: "Pick Upper or Lower" };
+    if (st.align) return { ok: false, error: "The 2027 divisions are already posted. Take them down first to change a Showdown." };
+    if (w) st.showdown[tr] = w; else delete st.showdown[tr];
+    setProp_("OFFSEASON", JSON.stringify(st)); log_(me.owner, "showdown", tr, w || "(cleared)", "", "");
+    return { ok: true, off: st }; }
+  if (b.op === "alignpost" || b.op === "alignclear") { // 🛡️ post (or take down) the provisional 2027 Upper divisions
+    var s2 = offState_();
+    if (b.op === "alignclear") { s2.align = null; setProp_("OFFSEASON", JSON.stringify(s2)); log_(me.owner, "align", "clear", "", "", ""); deskPost_("note", "🛡️ Provisional 2027 divisions taken down.", "", "ALIGN"); return { ok: true, off: s2 }; }
+    var dv = b.divs || {}, seen = {}, bad = "";
+    ["A", "B", "C", "D"].forEach(function (k) { var a = dv[k]; if (!a || a.length !== 3) bad = "Each division needs 3 teams"; else a.forEach(function (o) { o = String(o || "").trim(); if (!o || seen[o.toLowerCase()]) bad = "Each owner once, in one division"; seen[o.toLowerCase()] = 1; }); });
+    if (Object.keys(dv).length !== 4) bad = bad || "Divisions A to D";
+    if (bad) return { ok: false, error: bad };
+    s2.align = { divs: { A: dv.A.map(String), B: dv.B.map(String), C: dv.C.map(String), D: dv.D.map(String) }, at: new Date().toISOString(), by: me.owner };
+    setProp_("OFFSEASON", JSON.stringify(s2)); log_(me.owner, "align", "post", JSON.stringify(s2.align.divs), "", "");
+    deskPost_("note", "🛡️ Provisional 2027 divisions posted. Owners see theirs on Match → Next season. The Division Swap window is open until Labor Day Eve.", "", "ALIGN");
+    return { ok: true, off: s2 }; }
   if (b.op === "tick") return REEL_MODE === "desk" ? deskTick_() : tickRun_(); // "Run the robot now" button (doPost already holds the lock)
   if (b.op === "daily") return dailyOnce_("button"); // "Run daily now" (doPost runs this one outside the lock)
   if (b.op === "award" || b.op === "awardall") return awardAct_(b);
