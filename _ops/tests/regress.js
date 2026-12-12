@@ -158,4 +158,11 @@ setTimeout(() => {
     return { before: { offers: b4.offers > 0, perks: b4.perks > 0, fb: b4.fb > 0 }, after: { offers: rows("Offers").length, perks: rows("Perks").length, chat: rows("Chat").filter((x) => String(x[2]) !== "desk").length,
       polls: rows("Polls").length, fb: rows("Feedback").length, taps: rows("TapLog").length, beta: m.sheet("Owners")[0].indexOf("beta") < 0 || m.sheet("Owners").slice(1).every((x) => !x[m.sheet("Owners")[0].indexOf("beta")]) },
       note: (desk()[0] || {}).text, once: n1 === 1 && desk().length === 1, mail: m.mail().length - mail0, summaryOffers: P(Object.assign({ action: "summary" }, me)).offers.length }; })());
+  // 🗓️ Season switch (commish 12/12): only the desk flips it; off-season stops the daily run's owner posts.
+  out("season", (() => { const flip = (v) => P(Object.assign({ action: "deskact", op: "season", season: v, target: "" }, me)), mail0 = m.mail().length;
+    const lg = () => (P(Object.assign({ action: "chat", room: "league" }, me)).messages || []).length;
+    const before = P(Object.assign({ action: "summary" }, me)).season, bad = flip("maybe"), off = flip("off"), again = flip("off"), sum = P(Object.assign({ action: "summary" }, me)).season;
+    const desk = P(Object.assign({ action: "desk" }, me)).season, l0 = lg(); m.prop("LAST_DAILY", ""); const run = P(Object.assign({ action: "deskact", op: "daily", target: "" }, me)), l1 = lg();
+    const lines = (G({ action: "daily" }).run || {}).lines, back = flip("in"), after = P(Object.assign({ action: "summary" }, me)).season;
+    return { before, bad, off, again, sum, desk, run: run.ok, leaguePosts: l1 - l0, lines, back, after, mail: m.mail().length - mail0 }; })());
 }, 2200);

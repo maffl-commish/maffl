@@ -100,7 +100,7 @@ function desk_(me) {
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: LEGACY_PINS, // review B6
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, pulse: pulsePick_() };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", pulse: pulsePick_() };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -134,6 +134,12 @@ function deskAct_(me, b) {
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
     pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }
   if (b.op === "pushtest") return pushSend_([me.owner], { title: "🔔 Test push", body: "It works. Your icon shows " + (Number(b.badge) || 0) + ".", badge: b.badge, hash: "#desk", tag: "test" });
+  if (b.op === "season") { // 🗓️ In season / Off-season (commish 12/12: only when he flips it)
+    var sv = String(b.season || ""); if (sv !== "in" && sv !== "off") return { ok: false, error: "Pick In season or Off-season" };
+    if (season_() === sv) return { ok: true, season: sv, same: true };
+    setProp_("SEASON", sv); setProp_("SEASON_AT", new Date().toISOString()); log_(me.owner, "season", sv, sv, "", "");
+    deskPost_("note", sv === "off" ? "🗓️ REEL is in Off-season mode. Owners see the Next season screen and the off-season reel; the daily run stops week wraps, roster moves and waiver posts." : "🗓️ REEL is back In season. Week results, roster moves and waiver posts start again with the next daily run.", "", "SEASON");
+    return { ok: true, season: sv }; }
   if (b.op === "tick") return REEL_MODE === "desk" ? deskTick_() : tickRun_(); // "Run the robot now" button (doPost already holds the lock)
   if (b.op === "daily") return dailyOnce_("button"); // "Run daily now" (doPost runs this one outside the lock)
   if (b.op === "award" || b.op === "awardall") return awardAct_(b);

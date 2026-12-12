@@ -1143,7 +1143,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     };
   }
 
-  function R(x) { return "w" + W.weekNumber + ":" + x; }
+  function R(x) { return "w" + RWK() + ":" + x; }
   function DR(x) { return ' data-ref="' + esc(R(x)) + '"'; }
   var W, WEEKS = [], LATEST, TEAMS = [], BY_OWNER = {}, ME = null, NEXT_WK, PRIZE = null, CREDIT_LOG = [], RULES_HTML = null;
 
@@ -1462,7 +1462,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function throwbackYear(off) {
     var V = window.MAFFL_VAULT; if (!V) return null;
     var ys = Object.keys(V.seasons).filter(function (y) { return V.seasons[y].line; }).map(Number).sort(function (a, b) { return a - b; });
-    return ys.length ? ys[((W.weekNumber || 0) + (off || 0) * 7) % ys.length] : null; // one a week, rotating through the seasons that have a story line
+    return ys.length ? ys[((RWK() || 0) + (off || 0) * 7) % ys.length] : null; // one a week, rotating through the seasons that have a story line
   }
   // 📅 This week in MAFFL history (commish 11/7): a standout game from the coming week's number in a past season
   // (highest score, biggest blowout, closest finish, or a title game), from vault-data.js `weekly`.
@@ -1484,7 +1484,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function payCard() {
     var V = window.MAFFL_VAULT, P = V && V.pay; if (!P || !P.length) return null;
     // [year, owner, player, pos, NFL team, price, auction rank, position rank, nth time bought, last year's price, top buy [p,pos,$] | null, champ]
-    var b = P[hashStr("pay" + (W.weekNumber || 0)) % P.length], y = b[0], o = b[1], pl = b[2], pos = b[3], tm = b[4], pr = b[5];
+    var b = P[hashStr("pay" + (RWK() || 0)) % P.length], y = b[0], o = b[1], pl = b[2], pos = b[3], tm = b[4], pr = b[5];
     var rnd = hashStr("payd" + pl + y), d1 = 10 + rnd % 9, d2 = 20 + (rnd >> 3) % 12, opts = [pr, pr + d1, Math.max(5, pr - d2)];
     if (rnd % 2) { opts[1] = Math.max(5, pr - d1); opts[2] = pr + d2; }
     opts = opts.filter(function (v, k, a) { return a.indexOf(v) === k; }).sort(function (x, z) { return x - z; });
@@ -1505,9 +1505,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var olds = {}; Object.keys(V.owners).forEach(function (o) { var t = cur[norm(o)]; V.owners[o].teams.forEach(function (x) { if (!t || x[1] !== t.team) (olds[o] = olds[o] || {})[x[1]] = (olds[o][x[1]] || []).concat([x[0]]); }); });
     var cands = Object.keys(olds).filter(function (o) { return cur[norm(o)] && Object.keys(olds[o]).length; }).sort();
     if (cands.length < 3) return null;
-    var o = cands[hashStr("names" + (W.weekNumber || 0)) % cands.length], t = cur[norm(o)], names = Object.keys(olds[o]);
-    var ans = names[hashStr("nm" + o + W.weekNumber) % names.length], yrs = olds[o][ans];
-    var dec = []; cands.filter(function (x) { return x !== o; }).sort(function (a, b) { return hashStr("d" + a + W.weekNumber) - hashStr("d" + b + W.weekNumber); }).forEach(function (x) {
+    var o = cands[hashStr("names" + (RWK() || 0)) % cands.length], t = cur[norm(o)], names = Object.keys(olds[o]);
+    var ans = names[hashStr("nm" + o + RWK()) % names.length], yrs = olds[o][ans];
+    var dec = []; cands.filter(function (x) { return x !== o; }).sort(function (a, b) { return hashStr("d" + a + RWK()) - hashStr("d" + b + RWK()); }).forEach(function (x) {
       if (dec.length < 2) { var n = Object.keys(olds[x]).filter(function (z) { return names.indexOf(z) < 0 && z !== t.team && dec.indexOf(z) < 0; })[0]; if (n) dec.push(n); } });
     if (dec.length < 2) return null;
     var opts = dec.concat([ans]).sort(function (a, b) { return hashStr("o" + a) - hashStr("o" + b); }).map(function (n) { return { v: n, label: n, sub: "" }; });
@@ -1521,7 +1521,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var V = window.MAFFL_VAULT; if (!V) return null;
     var act = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && !isMe(t.owner); }).map(function (t) { return t.owner; }).filter(function (o) { return vOwner(o); }).sort();
     if (!act.length) return null;
-    var o = act[hashStr("meet" + (W.weekNumber || 0)) % act.length], v = vOwner(o), t = teamOf(o), names = []; v.teams.forEach(function (x) { if (names.indexOf(x[1]) < 0) names.push(x[1]); });
+    var o = act[hashStr("meet" + (RWK() || 0)) % act.length], v = vOwner(o), t = teamOf(o), names = []; v.teams.forEach(function (x) { if (names.indexOf(x[1]) < 0) names.push(x[1]); });
     var games = (window.MATCHUPS_DATA || []).filter(function (r) { return norm(r[3]) === norm(o) || norm(r[5]) === norm(o); }), opp = {};
     games.forEach(function (r) { var x = norm(r[3]) === norm(o) ? r[5] : r[3]; opp[x] = (opp[x] || 0) + 1; });
     var riv = Object.keys(opp).sort(function (a, b) { return opp[b] - opp[a]; })[0], rr = riv ? h2h(o, riv) : null;
@@ -1555,7 +1555,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // 💡 Auction Draft Insights (was the 8 Ball; renamed 11/8), reborn (commish 11/7): hand-written tidbits (data/MAFFL_Tidbits.csv) with the player's whole auction price history drawn under them.
   function tidbitCard(off) {
     var T = (window.MAFFL_VAULT && MAFFL_VAULT.tidbits) || []; if (!T.length) return null;
-    var t = T[((W.weekNumber || 0) * 5 + (off || 0) * 3) % T.length], hs = t.hist || [], mx = Math.max.apply(null, hs.map(function (x) { return x[2]; }).concat([1]));
+    var t = T[((RWK() || 0) * 5 + (off || 0) * 3) % T.length], hs = t.hist || [], mx = Math.max.apply(null, hs.map(function (x) { return x[2]; }).concat([1]));
     var lo = hs.reduce(function (m, x) { return !m || x[2] < m[2] ? x : m; }, null), hi = hs.reduce(function (m, x) { return !m || x[2] > m[2] ? x : m; }, null);
     var bars = hs.length ? '<div class="tdh"><button class="tl2" data-player="' + esc(pkeyHist(t.player, t.pos)) + '">' + esc(t.player) + ' ›</button> · every auction</div><div class="tdbars">' + hs.map(function (x) {
       return '<div class="tdb' + (x === hi ? ' hi' : x === lo ? ' lo' : '') + '" title="' + esc(x[1] + ' · ' + x[0] + ' · $' + x[2]) + '"><small>$' + x[2] + '</small><i style="height:' + Math.max(3, Math.round(70 * x[2] / mx)) + 'px"></i><span>\'' + String(x[0]).slice(2) + '</span></div>'; }).join("") + '</div>' : '';
@@ -1920,17 +1920,29 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     math: ["you", 0], alert: ["league", 0], perk: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], wire: ["you", 6],
     deadline: ["league", 1], tier: ["league", 2], awards: ["league", 3], coach: ["league", 3], high: ["league", 4], elite5: ["league", 5], credits: ["league", 7], other: ["league", 8],
     records: ["league", 6],
-    gotw: ["play", 1], pay: ["play", 2], names: ["play", 2], poll: ["play", 2], quiz: ["play", 3], throwback: ["vault", 1], history: ["vault", 2], owner: ["vault", 2], tidbit: ["vault", 3] };
+    review: ["you", 0], gotw: ["play", 1], pay: ["play", 2], names: ["play", 2], poll: ["play", 2], quiz: ["play", 3], throwback: ["vault", 1], history: ["vault", 2], owner: ["vault", 2], tidbit: ["vault", 3] };
   var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, league: 4, play: 4, vault: 7 };
-  function offSeason() { return !W || !W.weekNumber || W.weekNumber > 17 || !(W.results || []).length; } // no games this week: the Vault gets the room
+  function quietWeek() { return !W || !W.weekNumber || W.weekNumber > 17 || !(W.results || []).length; } // no games this week: the Vault gets the room
+  // 🗓️ Off-season mode (commish 12/12): only when the commish flips the desk's season switch (SUM.season, backend
+  // SEASON property), never by itself from ESPN's week. The commish can also preview it on his own phone only
+  // (desk → 🗓️ Season → "Preview on my phone only", localStorage maffl_lab_offprev). Off-season, the reel runs in
+  // issues instead of weeks: issue 100 = "2026 in review" (the Jan 5 recap through Jan 31), then one a week from
+  // Monday Feb 1, 2027, 5 AM ET (issue 101, 102…). Per-issue keys (seen, Saved/Done, quiz refs, levels) use RWK().
+  var OFF_FEB1 = Date.UTC(2027, 1, 1, 10), OFF_PREP = Date.UTC(2027, 7, 9, 9); // draft prep: 4 weeks before the Labor Day draft (Mon Sep 6)
+  function offPreview() { return !!(ME && ME.commish && store("maffl_lab_offprev") === "1"); }
+  function offSeason() { return (SUM && SUM.season === "off") || offPreview(); }
+  function RWK() { if (!offSeason()) return W.weekNumber; var t = nowMs(); return t < OFF_FEB1 ? 100 : 101 + Math.floor((t - OFF_FEB1) / 6048e5); }
+  function issueStart(n) { return n <= 100 ? Date.UTC(2027, 0, 4, 10) : OFF_FEB1 + (n - 101) * 6048e5; }
+  var BUDGET_SEASONOFF = { you: 6, league: 6, play: 2, vault: 3 };
+  var OFF_DROP = { throwback: 48, tidbit: 72, owner: 96, pay: 120, names: 120 }; // hours after Monday 5 AM: Vault Wed, Insights Thu, Meet the owner Fri, Play Sat
   var INBOX = [], NEEDS = [], pos = 0;
   function seriesOf(x) { return SERIES[x.id.split(":")[0]] || ["league", 9]; }
-  function seenKey() { return "maffl_lab_seen_" + W.weekNumber + "_" + norm(ME.owner); }
+  function seenKey() { return "maffl_lab_seen_" + RWK() + "_" + norm(ME.owner); }
   function seen() { try { return JSON.parse(store(seenKey()) || "{}"); } catch (e) { return {}; } }
   // Swipe ← = done (out of the reel), → = save (moves to ⭐ Saved above the feed). Per week, per owner, on this phone.
   // Per-week maps (clr/pin) decide what the feed hides; the two buckets below are what ⭐ Saved and ✓ Done show,
   // across weeks, with a copy of each card as it looked. Saved stays until you act on it; Done empties itself after 7 days.
-  function boxKey(k, wk) { return "maffl_lab_" + k + "_" + (wk == null ? W.weekNumber : wk) + "_" + norm(ME.owner); }
+  function boxKey(k, wk) { return "maffl_lab_" + k + "_" + (wk == null ? RWK() : wk) + "_" + norm(ME.owner); }
   function boxGet(k, wk) { try { return JSON.parse(store(boxKey(k, wk)) || "{}"); } catch (e) { return {}; } }
   function boxSet(k, o, wk) { store(boxKey(k, wk), JSON.stringify(o)); }
   var DONE_DAYS = 7;
@@ -1945,7 +1957,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var a = bkGet(kind).filter(function (y) { return !(y.w === it.w && y.id === it.id); }); if (on) a.unshift({ w: it.w, id: it.id, eb: it.eb, html: it.html, at: Date.now() }); bkSet(kind, a);
   }
   function clearable() { return INBOX.filter(function (x) { return NEEDS.indexOf(x) < 0; }); }
-  function itemOf(x) { return { w: W.weekNumber, id: x.id, eb: x.c && x.c.eb || "", html: cardHTML(x) }; }
+  function itemOf(x) { return { w: RWK(), id: x.id, eb: x.c && x.c.eb || "", html: cardHTML(x) }; }
   var FEED_ALL = [], FEED_N = 0;
   function findCard(key) { var hit = null; GROUPS.forEach(function (g) { g.cards.forEach(function (c) { if (!hit && c.key === key) hit = c; }); }); return hit; }
   // 🗞️ Drops (REEL_SERIES v2.0, 11/9): each series goes out at its slot in the weekly rhythm, counted from the Tuesday
@@ -1957,7 +1969,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var DROP_H = { ed: 0, play: 12, vault: 24, prev: 60, wknd: 84 };
   function nowMs() { var o = Number(store("maffl_lab_now")) || 0; return o || Date.now(); } // testers can pin "now" (localStorage maffl_lab_now)
   function weekTue(n) { return Date.UTC(2026, 8, 15, 10) + (n - 1) * 7 * 864e5; } // 5 AM EST / 6 AM EDT: the 5 AM run has landed either way
-  function releaseOf(x) { var d = DROP_OF[x.series || x.id.split(":")[0]]; if (d && !offSeason() && W && W.weekNumber) return weekTue(W.weekNumber) + DROP_H[d] * 3600e3;
+  function releaseOf(x) { var sr = x.series || x.id.split(":")[0], d = DROP_OF[sr];
+    if (offSeason()) { var oh = OFF_DROP[sr], n = RWK(); if (oh != null && n > 100) return issueStart(n) + oh * 3600e3; var t0 = x.at ? new Date(x.at).getTime() : 0; return t0 || Infinity; }
+    if (d && !quietWeek() && W && W.weekNumber) return weekTue(W.weekNumber) + DROP_H[d] * 3600e3;
     var t = x.at ? new Date(x.at).getTime() : 0; return t || Infinity; }
   // 📣 Commish alerts (7 days) and 💳 perk news (3 days) as reel cards too (commish 11/9: both places, chat and the reel),
   // from the 📣 Board posts (backend board).
@@ -1970,6 +1984,72 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     });
     return out;
   }
+  // ---------- 🗓️ OFF-SEASON (commish 12/12) ----------
+  // Who moves for next season, from the final regular-season standings (rules: Lower 1–2 up, Upper 11–12 down; Upper 9 v 10
+  // and Lower 3 v 4 play 3-game Showdown series). A posted 2026 Promotion Showdown payout names the Lower team that went up.
+  function showUp() { var e = ((PRIZE && PRIZE.prize_events) || []).filter(function (x) { return +x.year === 2026 && x.prize_type === "Promotion Showdown"; })[0]; return e ? String(e.owner || "") : ""; }
+  function moveOf(t) { if (!t || !t.rank || /ghost/i.test(t.team)) return "stay";
+    if (t.tier === "U") return t.rank >= 11 ? "down" : t.rank >= 9 ? "showdown" : "stay";
+    if (t.rank <= 2) return "up"; if (t.rank <= 4) { var w = showUp(); return !w ? "showdown" : w.split("/").some(function (o) { return norm(o) === norm(t.owner); }) ? "up" : "stay"; }
+    return "stay"; }
+  function nextTier(t) { var m = moveOf(t); return m === "up" ? "U" : m === "down" ? "L" : t.tier; }
+  function wrapMs() { var w = (window.MAFFL_KEY_DATES || []).filter(function (d) { return d.id === "season-wrap"; })[0]; return w ? w.dueMs : Date.UTC(2027, 0, 5, 5); }
+  function draftDate() { var d = (window.MAFFL_KEY_DATES || []).filter(function (x) { return x.id === "draft-2027"; })[0]; return d || { dueMs: Date.UTC(2027, 8, 6, 12), when: "Mon Sep 6 · Labor Day", label: "2027 auction draft" }; }
+  // Key-date cards: date-driven (each row's lead days), only your tier's (next season's tier when you're moving), up to 3.
+  function offDates() { var now = Date.now(), me = teamOf(ME.owner), nt = me && me.tier ? nextTier(me) : "";
+    return (window.MAFFL_KEY_DATES || []).filter(function (d) { return d.dueMs > now && d.dueMs - now < d.leadDays * 864e5 && (!d.tier || d.tier === "All" || d.tier.charAt(0) === nt); }).slice(0, 3).map(function (d) {
+      var days = Math.ceil((d.dueMs - now) / 864e5);
+      return { id: "deadline:" + d.id, alert: true, scope: "league", c: { eb: "⏰ Key date", t: d.label, face: '<div class="fc"><div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' left</small></div>' +
+        '<h3>' + esc(d.label) + '</h3><p class="fl">' + esc(d.when) + '</p>' + (d.note ? '<p class="fs">' + esc(d.note) + '</p>' : '') +
+        (d.id === "draft-2027" ? '<div class="btns"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : '') + '</div>' } }; }); }
+  // 2026 in review (the Jan 5 recap through Jan 31): your finish, the champions, your prize money, your credits, who moves.
+  function reviewCards() {
+    var me = teamOf(ME.owner), TN = { U: "Upper", L: "Lower" }, out = [], ev = ((PRIZE && PRIZE.prize_events) || []).filter(function (e) { return +e.year === 2026; });
+    var mineE = function (e) { return String(e.owner || "").split("/").some(isMe); }, nm = function (o) { return String(o || "").split("/").map(function (x) { return esc(shortOf(x)); }).join(" &amp; "); };
+    var place = ev.filter(function (e) { return e.prize_type === "Placement" && mineE(e); })[0];
+    if (me && me.rank) { var tierT = TEAMS.filter(function (x) { return x.tier === me.tier && !/ghost/i.test(x.team); }), pr = tierT.filter(function (x) { return x.points > me.points; }).length + 1, mv = moveOf(me);
+      var head = mv === "up" ? "You're moving up to Upper for 2027" : mv === "down" ? "You're moving down to Lower for 2027" : mv === "showdown" ? "Your 2027 tier came down to the " + (me.tier === "U" ? "Relegation" : "Promotion") + " Showdown" : "You stay in " + TN[me.tier] + " for 2027";
+      out.push({ id: "review:finish", scope: "me", c: { eb: "📖 2026 in review", t: "", face: '<div class="fc"><div class="cd"><b>#' + me.rank + '</b><small>' + TN[me.tier] + ' finish</small></div>' +
+        '<h3>' + head + '</h3>' + (place ? '<div class="nbadge">' + (place.place === 1 ? '🏆 2026 ' + (/Upper/.test(place.era) ? 'MAFFL' : 'Lower Tier') + ' champion' : '🥈 2026 ' + (/Upper/.test(place.era) ? 'Upper' : 'Lower') + ' runner-up') + '</div>' : '') +
+        '<div class="ntiles"><div><b>' + rec(me) + '</b><small>Record</small></div><div><b>' + Math.round(me.points) + '</b><small>Pts · ' + ordinal(pr) + '</small></div><div><b>' + me.credits + '</b><small>Credits</small></div></div>' +
+        '<p class="fs">Regular-season standings. Your 2026 weeks are still in Match.</p></div>' } }); }
+    var champ = function (era, p) { return ev.filter(function (e) { return e.prize_type === "Placement" && e.era === era && +e.place === p; })[0]; };
+    var cU = champ("Upper-Tier", 1), cL = champ("Lower-Tier", 1), rU = champ("Upper-Tier", 2), rL = champ("Lower-Tier", 2);
+    if (cU || cL) out.push({ id: "review:champ", scope: "league", c: { eb: "🏆 2026 champions", t: "", face: '<div class="fc"><h3>' + (cU ? nm(cU.owner) + ' won the 2026 MAFFL title' : '2026 champions') + '</h3><div class="frows">' +
+      [[cU, "🏆 MAFFL champion"], [rU, "🥈 Upper runner-up"], [cL, "🏆 Lower Tier champion"], [rL, "🥈 Lower runner-up"]].filter(function (r) { return r[0]; }).map(function (r) {
+        return '<div class="frow"><span class="cav sm">' + initials(String(r[0].owner).split("/")[0]) + '</span><span style="flex:1"><b>' + nm(r[0].owner) + '</b><br><small class="meta">' + r[1] + '</small></span><b>$' + r[0].amount + '</b></div>'; }).join("") + '</div></div>' } });
+    var mine = ev.filter(mineE);
+    if (ev.length) { var tot = mine.reduce(function (a, e) { return a + (+e.amount || 0); }, 0), lab = function (e) { return e.prize_type === "Placement" ? (+e.place === 1 ? "Champion" : "Runner-up") : e.prize_type + (e.count > 1 ? " ×" + e.count : ""); };
+      var by = {}; ev.forEach(function (e) { String(e.owner || "").split("/").forEach(function (o) { by[o] = (by[o] || 0) + (+e.amount || 0) / String(e.owner).split("/").length; }); });
+      var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).slice(0, 3);
+      out.push({ id: "review:prizes", scope: "me", c: { eb: "💰 2026 prize money", t: "", face: '<div class="fc">' + (mine.length ? '<div class="cd"><b>$' + Math.round(tot) + '</b><small>you won</small></div><div class="frows">' +
+        mine.slice(0, 4).map(function (e) { return '<div class="frow"><span style="flex:1">' + esc(lab(e)) + '</span><b>$' + e.amount + '</b></div>'; }).join("") + '</div>'
+        : '<h3>No payouts for you in 2026</h3><p class="fl">Top earners this season:</p><div class="frows">' + top.map(function (o) { return '<div class="frow"><span class="cav sm">' + initials(o) + '</span><span style="flex:1">' + esc(shortOf(o)) + '</span><b>$' + Math.round(by[o]) + '</b></div>'; }).join("") + '</div>') +
+        '<div class="btns"><button class="b" data-lgo="prizes">Dues &amp; Prizes ›</button></div></div>' } }); }
+    var cr = CREDIT_LOG.filter(function (r) { return norm(r.owner) === norm(ME.owner) && +r.season === 2026 && r.amount > 0 && r.approved !== false; }).sort(function (a, b) { return b.amount - a.amount; });
+    if (me && me.rank) { var earned = cr.reduce(function (a, r) { return a + r.amount; }, 0);
+      out.push({ id: "review:credits", scope: "me", c: { eb: "💳 2026 credits", t: "", face: '<div class="fc"><div class="cd"><b>' + me.credits + '</b><small>credits now</small></div>' +
+        '<h3>' + (earned ? 'You earned ' + earned + ' credit' + (earned === 1 ? '' : 's') + ' in 2026' : 'No credits earned in 2026') + '</h3>' +
+        (cr.length ? '<div class="frows">' + cr.slice(0, 3).map(function (r) { return '<div class="frow"><span>+' + r.amount + '</span><span style="flex:1">' + esc(r.creditType) + '</span></div>'; }).join("") + '</div>' : '') +
+        '<p class="fs">Off-season spends: Division Swap and Relegation Insurance.</p><div class="btns"><button class="b" data-teamsub="credits">Your credits ›</button></div></div>' } }); }
+    var mover = function (t) { return '<div class="frow"><span class="cav sm">' + initials(t.owner) + '</span><span style="flex:1"><b>' + esc(t.team) + '</b><br><small class="meta">' + (t.tier === "U" ? "Upper" : "Lower") + ' #' + t.rank + '</small></span></div>'; };
+    var live = TEAMS.filter(function (t) { return !/ghost/i.test(t.team); }), up = live.filter(function (t) { return t.tier === "L" && moveOf(t) === "up"; }), dn = live.filter(function (t) { return t.tier === "U" && moveOf(t) === "down"; }), sd = live.filter(function (t) { return moveOf(t) === "showdown"; });
+    if (up.length || dn.length) out.push({ id: "review:move", scope: "league", c: { eb: "⬆️⬇️ Promotion and relegation", t: "", face: '<div class="fc"><h3>' + (up.length + dn.length) + ' teams change tiers for 2027</h3>' +
+      '<div class="tbh">⬆️ Up to Upper</div><div class="frows">' + up.map(mover).join("") + '</div><div class="tbh">⬇️ Down to Lower</div><div class="frows">' + dn.map(mover).join("") + '</div>' +
+      (sd.length ? '<p class="fs">Showdown series settle the rest: ' + sd.map(function (t) { return esc(t.team); }).join(", ") + '.</p>' : '') + '</div>' } });
+    return out;
+  }
+  // From Feb 1: about 3 a week (commish 12/11): the Vault Wednesday, Meet the owner or Auction Draft Insights Thursday/Friday,
+  // a Play card Saturday; polls, alerts and key dates whenever they happen. Draft prep (4 weeks out): Insights and
+  // What would you pay? every week.
+  function offStories(all) {
+    var now = nowMs(); if (now < OFF_FEB1) { reviewCards().forEach(function (c) { all.push(c); }); return; }
+    var n = RWK(), odd = n % 2 === 1, prep = now >= OFF_PREP;
+    var push = function (c) { if (c && !all.some(function (x) { return x.id === c.id; })) all.push(c); };
+    push(throwbackCard(0)); push(odd ? ownerCard() : tidbitCard(0)); if (prep && odd) push(tidbitCard(1)); push(prep || odd ? payCard() : namesCard());
+  }
+  document.addEventListener("click", function (e) { var t = e.target.closest("[data-teamsub]"); if (t) { TEAM_SUB = t.dataset.teamsub; refreshTeam(); tab("team"); }
+    var l = e.target.closest("[data-lgo]"); if (l) { LEAGUE_SUB = l.dataset.lgo; tab("league"); renderLeague(); } });
   function buildInbox() {
     buildGroups();
     var all = [], you = (GROUPS.filter(function (g) { return g.key === "you"; })[0] || { cards: [] }).cards;
@@ -1988,7 +2068,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     }
     var me = teamOf(ME.owner), TN = { U: "Upper", L: "Lower" }, sent = function (t) { return String(t || "").split(/(?<=[.!?])\s/)[0]; };
     // Every story card is complete on its face (commish 11/4): no "see the full card" tap.
-    by("deadline").forEach(function (c) {
+    if (offSeason()) offDates().forEach(function (c) { all.push(c); });
+    else by("deadline").forEach(function (c) {
       var d = (window.MAFFL_KEY_DATES || []).filter(function (k) { return k.label && c.t.indexOf(k.label) === 0; })[0], days = d ? Math.ceil((d.dueMs - Date.now()) / 864e5) : null;
       all.push({ id: "deadline", alert: true, scope: "league", c: { eb: "⏰ Key date", t: c.t, face: '<div class="fc"><div class="cd"><b>' + (days == null ? "⏰" : days) + '</b><small>' + (days == null ? "" : "day" + (days === 1 ? "" : "s") + " left") + '</small></div>' +
         '<h3>' + esc(d ? d.label : c.t) + '</h3><p class="fl">' + esc(d ? d.when : "") + '</p>' + (d && d.note ? '<p class="fs">' + esc(d.note) + '</p>' : '') +
@@ -2000,6 +2081,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<h3>Dues are due</h3><p class="fl">Pay the commish; he records it.</p></div>' } });
     if (GOTW) all.push({ id: "gotw", play: !GOTW.voted, icon: "🗳️", scope: "league", c: GOTW }); // a game, not a chore: in the feed
     POLLS.forEach(function (p) { all.push({ id: "poll:" + p.id, play: !p.voted, icon: "📊", scope: p.scope, c: p }); }); // stays put after you vote, so you see the results
+    if (offSeason()) offStories(all); else { // 🗓️ off-season: no week stories (commish 12/12)
     // stories, most personal first
     var lw = W.results.filter(function (x) { return isMe(x.ownerA) || isMe(x.ownerB); })[0];
     if (lw) {
@@ -2055,13 +2137,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     // 🗄️ Vault: a throwback + an 8 Ball a week; the off-season gets three of each (commish 11/7)
     // Vault + Play rotation (commish 11/7): in season, What would you pay? and Name that team take turns, as do This week in
     // history and Meet the owner; the off-season gets all of them.
-    var odd = (W.weekNumber || 0) % 2 === 1, off = offSeason();
+    var odd = (RWK() || 0) % 2 === 1, off = quietWeek();
     if (off || !odd) { var hc = historyCard(); if (hc) all.push(hc); }
     if (off || odd) { var oc2 = ownerCard(); if (oc2) all.push(oc2); }
     if (off || !odd) { var pc = payCard(); if (pc) all.push(pc); }
     if (off || odd) { var nc = namesCard(); if (nc) all.push(nc); }
     var rw = recordsCard(); if (rw) all.push(rw);
-    for (var vi = 0; vi < (offSeason() ? 3 : 1); vi++) { var tb = throwbackCard(vi), td = tidbitCard(vi); if (tb && !all.some(function (x) { return x.id === tb.id; })) all.push(tb); if (td && !all.some(function (x) { return x.id === td.id; })) all.push(td); }
+    for (var vi = 0; vi < (quietWeek() ? 3 : 1); vi++) { var tb = throwbackCard(vi), td = tidbitCard(vi); if (tb && !all.some(function (x) { return x.id === tb.id; })) all.push(tb); if (td && !all.some(function (x) { return x.id === td.id; })) all.push(td); }
     // 🏅 Week awards (REEL_SERIES v2.0, 11/9): Coach of the Week + High score, both tiers, on ONE league card (one fact, one card:
     // the top score lives here only). Coach winner (bench left) and the high score per tier; Full report opens the Coach board.
     var CW = W.coachOfWeek || {};
@@ -2110,11 +2192,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     // 🌎 The other tier in one look
     var og = GROUPS.filter(function (g) { return g.key === "other"; })[0], oc = og && og.cards.filter(function (c) { return !c.quiz; })[0];
     if (oc) all.push({ id: "other", scope: "league", c: oc });
+    } // end week stories
 
     NEEDS = all.filter(function (x) { return x.action || x.id === "dues"; });
     var q = { you: [], league: [], play: [], vault: [] };
     all.filter(function (x) { return NEEDS.indexOf(x) < 0; }).forEach(function (x, k) { var sr = seriesOf(x); x.series = x.id.split(":")[0]; x.group = sr[0]; x.rank = sr[1] * 100 + k; (q[sr[0]] = q[sr[0]] || []).push(x); });
-    var bud = offSeason() ? BUDGET_OFF : BUDGET, now = nowMs(), GR = { you: 0, league: 2, play: 3, vault: 4 };
+    var bud = offSeason() ? BUDGET_SEASONOFF : quietWeek() ? BUDGET_OFF : BUDGET, now = nowMs(), GR = { you: 0, league: 2, play: 3, vault: 4 };
     Object.keys(q).forEach(function (g) { q[g] = q[g].filter(function (x) { x.rel = releaseOf(x); return x.rel <= now || x.rel === Infinity; }); // not dropped yet: wait
       q[g].sort(function (a, b) { return a.rank - b.rank; }); q[g] = q[g].slice(0, bud[g] || 2); });
     // Newest drop first; inside a drop: you → your tier → the league → play → the Vault (REEL_SERIES v2.0)
@@ -2135,14 +2218,16 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // Read from this phone's own Save/Done record (no new tracker). Cards handed out this week stay put (no flicker when a
   // later drop lands); untouched ones leave with the week, as before. Testers can pin a level: localStorage maffl_lab_lvl.
   var LV_CAP = [5, 10, 999], LV_TOP = ["math", "result", "next", "tier", "awards", "gotw"], REEL_LV = 2;
+  var LV_TOP_OFF = ["review", "throwback", "pay", "names", "poll", "owner", "tidbit"]; // 🗓️ off-season best-of order
   function serOf(x) { return x.id.split(":")[0]; }
   function engWeek(wk) { var e = boxGet("eng", wk), h = Object.keys(boxGet("clr", wk)).length + Object.keys(boxGet("pin", wk)).length;
     return { h: Math.max(h, e.h || 0), d: e.d || 0, l: e.l }; } // l = the level that week ended on (none if the reel wasn't opened)
   function engUp(e) { return e.h >= Math.max(3, Math.ceil(e.d / 2)); }
   function reelLevel(acts) {
     var pin = store("maffl_lab_lvl"); if (pin !== null && pin !== "" && !isNaN(+pin)) return Math.max(0, Math.min(2, +pin));
-    var wk = W.weekNumber || 0, lv = 0;
-    for (var w = Math.max(1, wk - 6); w < wk; w++) { var e = engWeek(w), fin = e.l != null ? e.l : engUp(e) ? Math.min(2, lv + 1) : lv;
+    var wk = RWK() || 0, lv = 0, off = offSeason();
+    if (off) for (var lw2 = 17; lw2 >= 1; lw2--) { var le = engWeek(lw2); if (le.l != null) { lv = le.l; break; } } // 🗓️ keep the level the season ended on
+    for (var w = Math.max(off ? 100 : 1, wk - 6); w < wk; w++) { var e = engWeek(w), fin = e.l != null ? e.l : engUp(e) ? Math.min(2, lv + 1) : lv;
       lv = e.h ? fin : Math.max(0, fin - 1); }
     var cur = engWeek(wk); cur.l = cur.l || 0; cur.h = Math.max(cur.h, Object.keys(boxGet("clr")).length + Object.keys(boxGet("pin")).length + acts);
     if (engUp(cur)) lv = Math.min(2, lv + 1);
@@ -2152,12 +2237,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var mine = SUM.mine || {}, acts = rest.filter(function (x) { var c = x.c || {}, m = c.quiz ? mine[c.quiz.ref] || {} : {};
       return ((x.id === "gotw" || serOf(x) === "poll") && c.voted) || Object.keys(m).some(function (k) { return m[k]; }); }).length;
     var lv = REEL_LV = reelLevel(acts), dl = boxGet("dlv"), out = [];
-    var free = function (x) { return /^(alert|deadline)$/.test(serOf(x)); }, isTop = function (x) { return LV_TOP.indexOf(serOf(x)) >= 0; };
+    var TOP = offSeason() ? LV_TOP_OFF : LV_TOP;
+    var free = function (x) { return /^(alert|deadline)$/.test(serOf(x)); }, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
     var counted = function () { return out.filter(function (x) { return !free(x); }).length; };
     if (lv >= 2) out = rest.slice();
     else {
       rest.forEach(function (x) { if (free(x) || dl[x.id]) out.push(x); });
-      LV_TOP.forEach(function (s) { rest.forEach(function (x) {
+      TOP.forEach(function (s) { rest.forEach(function (x) {
         if (serOf(x) !== s || out.indexOf(x) >= 0 || counted() >= LV_CAP[lv]) return;
         if (!lv && s === "result" && out.some(function (y) { return serOf(y) === "math"; })) return; // game night: Tonight's math takes the result's spot
         out.push(x); }); });
@@ -2252,10 +2338,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("undo").classList.remove("on");
     var a = bkGet(kind), saved = kind === "pin";
     if (!a.length) { closeSheet(); return; }
-    var live = function (it) { if (it.w !== W.weekNumber) return null; var x = FEED_ALL.filter(function (y) { return y.id === it.id; })[0]; return x ? cardHTML(x) : null; };
+    var live = function (it) { if (it.w !== RWK()) return null; var x = FEED_ALL.filter(function (y) { return y.id === it.id; })[0]; return x ? cardHTML(x) : null; };
     openSheet("card", '<h2 class="sht">' + (saved ? "⭐ Saved" : "✓ Done") + '</h2>' +
       '<p class="meta" style="margin:-4px 0 12px">' + (saved ? "Stays here until you send it back or mark it done." : "Cleared cards stay here " + DONE_DAYS + " days, then drop off. The stories are still in League.") + '</p>' +
-      a.map(function (it, i) { var old = it.w !== W.weekNumber;
+      a.map(function (it, i) { var old = it.w !== RWK();
         return '<div class="needc">' + (live(it) || it.html) +
           '<div class="svbtns">' + (old ? '' : '<button class="b" data-bk="back" data-i="' + i + '">↩ Back to reel</button>') +
           (saved ? '<button class="b" data-bk="done" data-i="' + i + '">✓ Done</button>' : '<button class="b" data-bk="save" data-i="' + i + '">⭐ Save</button>') + '</div></div>'; }).join(""));
@@ -2317,6 +2403,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var LIVE = null, LIVE_AT = 0, LIVE_TIMER = null;
   function sameTeam(a, b) { var x = norm(a).replace(/[^a-z0-9]/g, ""), y = norm(b).replace(/[^a-z0-9]/g, ""); return x === y || (x.length > 5 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)); }
   function renderMatch() {
+    if (offSeason() && !MPAST) { clearInterval(LIVE_TIMER); drawNextSeason(); return; } // 🗓️ off-season: Match is the Next season screen
     if (!API_URL) { $("v-match").innerHTML = '<div class="pad"><div class="card"><h3>Live scores need the league server</h3></div></div>'; return; }
     if (!LIVE) { try { var c = JSON.parse(localStorage.getItem("maffl_lab_live_" + ME.tier) || "null"); // last copy: show it while ESPN is asked
       if (c && c.ok && Date.now() - new Date(c.at).getTime() < 2 * 3600e3) LIVE = c; } catch (e) {} }
@@ -2340,7 +2427,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       try { localStorage.setItem("maffl_lab_live_" + ME.tier, JSON.stringify(r)); } catch (e) {} })
       .catch(function () { miss({ ok: false, error: "Couldn't reach the league server" }); });
   }
-  function drawMatchWait() { if (mWeek() !== curWk() || mTier() !== ME.tier) return drawMatch(); $("v-match").innerHTML = mStepper(curWk(), null) + '<div class="pad"><div class="card"><div class="eb">Week ' + NEXT_WK + ' · live</div><h3>Your game</h3>' + ld("Getting live scores from ESPN…") + '</div></div>'; }
+  function drawMatchWait() { if (offSeason() && !MPAST) return drawNextSeason(); if (mWeek() !== curWk() || mTier() !== ME.tier) return drawMatch(); $("v-match").innerHTML = mStepper(curWk(), null) + '<div class="pad"><div class="card"><div class="eb">Week ' + NEXT_WK + ' · live</div><h3>Your game</h3>' + ld("Getting live scores from ESPN…") + '</div></div>'; }
   // ---- 🧪 Test scores (lab only). While ESPN shows every team at 0 (week not kicked off), fill in fake points so
   // the Match tab can be tested. Seeded per player + week (same numbers on every phone); more players "finish"
   // each minute you watch. Never written anywhere; turns itself off once real points show up.
@@ -2447,7 +2534,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // ---- Match browsing (commish 11/7): ‹ › steps through weeks (1 → this week); 🏟️ Scoreboard shows every game in
   // either tier for that week; tap a game to see it like yours. Earlier weeks and the other tier come from the same
   // backend `live` op with a week (finals cached 6 h on the server); this week's other tier refreshes with yours.
-  var MW = 0, MBOARD = false, MBT = null, MGAME = null, MOTHER = {};
+  var MW = 0, MBOARD = false, MBT = null, MGAME = null, MOTHER = {}, MPAST = false; // MPAST: off-season, looking at the 2026 weeks
   function curWk() { return (LIVE && LIVE.ok && LIVE.week) || NEXT_WK; }
   function mWeek() { var c = curWk(); return MW && MW < c ? MW : c; }
   function mTier() { return MBOARD || MGAME ? (MBT || ME.tier) : ME.tier; }
@@ -2470,11 +2557,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function ownOf(sd) { return sd ? (liveOwner(sd.team) || ownerOfTeam(sd.team) || "") : ""; }
   function mStepper(wk, r) {
     var c = curWk(), fin = wk < c || (r && r.final), st = fin ? "Final" : r && r.ok && !allZero(r) ? '<span class="ldot"></span>Live' : "This week";
-    return '<div class="wkstep"><button id="mprev" aria-label="Earlier week"' + (wk <= 1 ? " disabled" : "") + '>‹</button>' +
+    return (offSeason() ? '<button class="mback" id="mnextseason">‹ Next season</button>' : '') + '<div class="wkstep"><button id="mprev" aria-label="Earlier week"' + (wk <= 1 ? " disabled" : "") + '>‹</button>' +
       '<div><b>Week ' + wk + '</b><small>' + st + '</small></div><button id="mnext" aria-label="Later week"' + (wk >= c ? " disabled" : "") + '>›</button></div>' +
       '<div class="seg" id="mseg"><button data-mv="game"' + (!MBOARD && !MGAME ? ' class="on"' : '') + '>My game</button><button data-mv="board"' + (MBOARD || MGAME ? ' class="on"' : '') + '>🏟️ Scoreboard</button></div>';
   }
   function drawMatch() {
+    if (offSeason() && !MPAST) return drawNextSeason();
     var wk = mWeek(), c = curWk(), tier = mTier(), r = mData(tier, wk), h = mStepper(wk, r) + '<div class="pad">';
     var isLive = wk === c && tier === ME.tier;
     if (!r || (!r.ok && r.wait)) { $("v-match").innerHTML = h + '<div class="card">' + ld("Getting Week " + wk + " from ESPN…") + '</div></div>'; return; }
@@ -2617,6 +2705,27 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       (opp ? '<div class="' + (won ? '' : 'w') + '"><small>' + esc(opp.team) + '</small><b>' + f2(opp.pts) + '</b><i>' + f2(opp.bench || 0) + ' left on bench</i></div>' : '') + '</div>' +
       lineupHTML(r, mine, opp, false);
   }
+  // 🗓️ Next season (commish 12/11): the draft countdown, your 2027 tier (division and schedule once posted), the next key
+  // dates, and the 2026 weeks behind a button. Draft week adds the run of show and the ESPN draft room.
+  function drawNextSeason() {
+    var me = teamOf(ME.owner), dd = draftDate(), now = Date.now(), days = Math.max(0, Math.ceil((dd.dueMs - now) / 864e5)), mv = moveOf(me), nt = nextTier(me), TN = { U: "Upper", L: "Lower" };
+    var dweek = dd.dueMs - now < 7 * 864e5 && now < dd.dueMs + 5 * 3600e3;
+    var h = '<div class="pad"><div class="card"><div class="eb">🗓️ Next season · 2027</div>' +
+      (now < dd.dueMs ? '<div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' to the draft</small></div>' : '') +
+      '<h3>Auction draft on Labor Day</h3><p>' + esc(dd.when) + '</p><p class="meta">$200 budget, 22 roster spots. Every roster is drafted fresh.</p>';
+    if (dweek) h += '<div class="tbh">Draft day · Mon Sep 6</div><div class="frows"><div class="frow"><span>8:00 AM ET</span><span style="flex:1"><b>Lower Tier</b> draft</span></div><div class="frow"><span>9:00 AM ET</span><span style="flex:1"><b>Upper Tier</b> draft</span></div></div>' +
+      '<div class="btns"><a class="b pri" href="https://fantasy.espn.com/football/draft?leagueId=' + (nt === "L" ? "1587593698" : "34467") + '&seasonId=2027" target="_blank" rel="noopener">Open the ESPN draft room</a></div>';
+    h += '</div><div class="card"><div class="eb">Your 2027 tier</div><h3>' + (mv === "showdown" && !showUp() ? (me.tier === "U" ? "Upper, if you won the Relegation Showdown" : "Upper, if you won the Promotion Showdown") : TN[nt] + ' Tier') + '</h3>' +
+      '<p class="meta">' + (mv === "up" ? "Promoted from Lower: #" + me.rank + " in 2026." : mv === "down" ? "Relegated from Upper: #" + me.rank + " in 2026." : "#" + me.rank + " in " + TN[me.tier] + " in 2026.") + ' ' +
+      (nt === "U" ? "Your division and the 2027 schedule show here once the commish posts them." : "The 2027 schedule shows here once the commish posts it.") + '</p></div>';
+    var ks = lDatesSeason().filter(function (d) { return d.dueMs > now; }).slice(0, 4);
+    if (ks.length) h += '<div class="sh" style="padding-left:0"><h2>Coming up</h2></div><div class="card" style="margin-top:0;padding:4px 12px">' + ks.map(function (d) {
+      return '<div class="row"><div style="flex:1"><div class="nm">' + esc(d.label) + '</div><div class="meta">' + esc(d.when) + '</div></div><div class="rt">' + Math.max(0, Math.ceil((d.dueMs - now) / 864e5)) + '<small>days</small></div></div>'; }).join("") + '</div>';
+    h += '<div class="btns"><button class="b" id="m2026">📅 2026 weeks ›</button></div></div>';
+    $("v-match").innerHTML = h;
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("#m2026")) { MPAST = true; MW = 0; MBOARD = false; MGAME = null; renderMatch(); $("v-match").scrollTop = 0; }
+    if (e.target.closest("#mnextseason")) { MPAST = false; clearInterval(LIVE_TIMER); drawNextSeason(); } });
   document.addEventListener("click", function (e) { if (e.target.closest("#mrefresh")) { LIVE_AT = 0; loadLive(); toast("Refreshing…"); }
     if (e.target.closest("#simoff")) { store("maffl_lab_sim", "off"); drawMatch(); toast("Test scores off: real ESPN feed"); }
     if (e.target.closest("#simon")) { store("maffl_lab_sim", "on"); drawMatch(); toast("Test scores on (lab only)"); } });
@@ -2631,23 +2740,23 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function renderTeam() {
     var t = teamOf(ME.owner), tierN = t.tier === "U" ? "Upper" : "Lower";
-    var tierT = TEAMS.filter(function (x) { return x.tier === t.tier && !/ghost/i.test(x.team); }), pRank = tierT.filter(function (x) { return x.points > t.points; }).length + 1, sd = seedTile(t);
+    var tierT = TEAMS.filter(function (x) { return x.tier === t.tier && !/ghost/i.test(x.team); }), pRank = tierT.filter(function (x) { return x.points > t.points; }).length + 1, off = offSeason(), sd = off ? { v: "#" + t.rank, k: tierN + " finish" } : seedTile(t);
     if (["roster", "trades", "credits"].indexOf(TEAM_SUB) < 0) TEAM_SUB = "roster";
     var h = '<div class="thero"><div class="thtop"><div><div class="tn">' + esc(t.team) + '</div><div class="sub">' + esc(t.owner) + ' · ' + tierN + (t.div ? ' · Div ' + t.div : '') + '</div></div>' +
       '<button class="b sm" data-owner="' + esc(ME.owner) + '" data-tour="profile">Profile ›</button></div>' +
       '<div class="kpis"><div class="kpi"><b>' + rec(t) + '</b><small>Record</small></div><div class="kpi"><b>' + sd.v + '</b><small>' + sd.k + '</small></div>' +
       '<div class="kpi"><b>' + t.credits + '</b><small>Credits</small></div><div class="kpi"><b>' + Math.round(t.points) + '</b><small>Pts · ' + ordinal(pRank) + '</small></div></div>' +
-      '<p class="kfoot">Seed if the season ended today</p></div>' +
+      '<p class="kfoot">' + (off ? '2026 final' : 'Seed if the season ended today') + '</p></div>' +
       '<div class="seg" id="tseg"><button data-sub="roster">Roster</button><button data-sub="trades">Trades' + (badgeCount() ? ' <i class="sb2">' + badgeCount() + '</i>' : '') + '</button><button data-sub="credits">Credits</button></div>';
-    h += '<div class="sub-v pad" id="s-roster">' + rosterHTML() + '</div>';
-    h += '<div class="sub-v pad" id="s-trades">' + tradesHTML() + '</div>';
+    h += '<div class="sub-v pad" id="s-roster">' + (off ? '<p class="meta" style="margin:10px 2px 0">Your 2026 final roster. Every roster is drafted fresh at the Labor Day draft.</p>' : '') + rosterHTML() + '</div>';
+    h += '<div class="sub-v pad" id="s-trades">' + (off ? '<div class="card"><div class="eb">🤝 Trades</div><h3>Trades open after the draft</h3><p>Every roster is drafted fresh on Labor Day (' + esc(draftDate().when.split(" · ").slice(0, 1).join("")) + '), so there\'s nothing to trade until then.</p></div>' : tradesHTML()) + '</div>';
     var log = (W === LATEST ? movesOf(ME.owner).slice().reverse().map(function (x) { return { season: 2026, amount: Number(x.amount) || 0, creditType: x.type, creditCategory: x.category,
       notes: String(x.notes || "").replace(/ · app (request|award) \S+$/, "") + (x.test ? " · 🧪 test" : " · posting"), pend: true }; }) : [])
       .concat(CREDIT_LOG.filter(function (r) { return norm(r.owner) === norm(ME.owner) && r.approved !== false; }).sort(function (a, b) { return b.season - a.season; }));
     var earned = log.filter(function (r) { return r.amount > 0; }).reduce(function (s2, r) { return s2 + r.amount; }, 0), spent = log.filter(function (r) { return r.amount < 0; }).reduce(function (s2, r) { return s2 - r.amount; }, 0);
     var held = t.credits - availCredits(ME.owner);
     // Credits (commish 11/7): balance in one slim line, then straight to the spend buttons.
-    h += '<div class="sub-v pad" id="s-credits"><div class="cbal"><b>' + t.credits + '</b><div><span>credits</span><small>' + (held > 0 ? availCredits(ME.owner) + ' free · ' + held + ' held for open trades and requests' : 'Earned ' + earned + ' · spent ' + spent) + '</small></div></div>' +
+    h += '<div class="sub-v pad" id="s-credits"><div class="cbal"><b>' + t.credits + '</b><div><span>credits</span><small>' + (held > 0 ? availCredits(ME.owner) + ' free · ' + held + ' held for open trades and requests' : off ? 'New balance, with your 2026 awards' : 'Earned ' + earned + ' · spent ' + spent) + '</small></div></div>' +
       perksHTML() +
       (function () { // Credit history (commish 11/9): the latest 3, everything else behind "Show all"
         var row = function (r) { return '<div class="row"><div><div class="nm">' + esc(r.creditType) + '</div><div class="meta">' + r.season + ' · ' + esc(r.creditCategory) + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></div><div class="rt ' + (r.amount > 0 ? "w" : "l") + '">' + (r.amount > 0 ? "+" : "") + r.amount + '</div></div>'; };
@@ -2672,15 +2781,18 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["dates", "🗓️", "Key Dates"], ["owners", "👤", "Owners"], ["rivals", "⚔️", "Rivalries"], ["seasons", "📚", "Seasons"], ["records", "📈", "Records"]];
   function lDues() { return PRIZE && (PRIZE.dues_seasons || []).filter(function (d) { return d.rows && d.rows.length; }).sort(function (a, b) { return b.year - a.year; })[0]; }
   function lDates() { return (window.MAFFL_KEY_DATES || []).slice().sort(function (a, b) { return a.dueMs - b.dueMs; }); }
+  // This season's dates: in season, up to the season wrap; off-season, the wrap and next season's (2027) dates.
+  function lDatesSeason() { var w = wrapMs(), off = offSeason(); return lDates().filter(function (d) { return off ? d.dueMs >= w : d.dueMs <= w; }); }
   function lHint(k) {
     var me = TEAMS.filter(function (t) { return isMe(t.owner); })[0];
+    if (k === "standings" && offSeason()) return "2026 final";
     if (k === "standings") return me ? "You're #" + me.rank + " · " + (me.tier === "U" ? "Upper" : "Lower") : (W ? "Through Wk " + W.weekNumber : "");
     if (k === "board") return "Alerts & week wraps";
     if (k === "rules") return "Search the rulebook";
     if (k === "prizes") { var d = lDues(), r = d && d.rows.filter(function (x) { return norm(x.owner) === norm(ME.owner); })[0];
       return r ? (r.status === "PAID" || !(+r.owed > 0) ? d.year + " dues paid ✓" : "$" + r.owed + " owed") : "Payouts since 2013"; }
     if (k === "draft") return "Every pick since 2005";
-    if (k === "dates") { var n = lDates().filter(function (x) { return x.dueMs > Date.now(); })[0];
+    if (k === "dates") { var n = lDatesSeason().filter(function (x) { return x.dueMs > Date.now(); })[0];
       return n ? n.label + " · " + Math.max(0, Math.ceil((n.dueMs - Date.now()) / 864e5)) + "d" : "Season calendar"; }
     if (k === "owners") return "Profiles & team names";
     if (k === "rivals") return "You vs. everyone";
@@ -2688,12 +2800,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return "All-time bests";
   }
   function lStandings() {
-    var rows = TEAMS.filter(function (t) { return t.tier === leagueTier; }).sort(function (a, b) { return a.rank - b.rank; });
+    var rows = TEAMS.filter(function (t) { return t.tier === leagueTier; }).sort(function (a, b) { return a.rank - b.rank; }), off = offSeason(), MV = { up: " ⬆️", down: " ⬇️", showdown: " ⚔️", stay: "" };
     return '<div class="seg seg2" id="lseg"><button data-t="U"' + (leagueTier === "U" ? ' class="on"' : '') + '>Upper</button><button data-t="L"' + (leagueTier === "L" ? ' class="on"' : '') + '>Lower</button></div>' +
-      '<div class="sh"><h2>Standings</h2><small>Through Wk ' + W.weekNumber + '</small></div><div class="pad"><div class="card" style="margin-top:0;padding:6px 10px"><table>' +
+      '<div class="sh"><h2>Standings</h2><small>' + (off ? '2026 final' : 'Through Wk ' + W.weekNumber) + '</small></div><div class="pad"><div class="card" style="margin-top:0;padding:6px 10px"><table>' +
       '<tr><th>#</th><th>Team</th><th class="n">W-L</th><th class="n">PF</th><th class="n">💳</th></tr>' +
-      rows.map(function (t) { return '<tr data-owner="' + esc(t.owner) + '"' + (isMe(t.owner) ? ' class="me"' : '') + '><td>' + t.rank + '</td><td>' + esc(t.team) + (t.div ? ' <span class="pill">' + t.div + '</span>' : '') + '</td><td class="n">' + rec(t) + '</td><td class="n">' + Math.round(t.points) + '</td><td class="n">' + t.credits + '</td></tr>'; }).join("") +
-      '</table></div><p class="meta" style="margin-top:6px">Tap a team for its owner card. Sorted by record, then credits, then points' + (leagueTier === "L" ? '; top 3 move up to Upper' : '') + '.</p></div>';
+      rows.map(function (t) { return '<tr data-owner="' + esc(t.owner) + '"' + (isMe(t.owner) ? ' class="me"' : '') + '><td>' + t.rank + '</td><td>' + esc(t.team) + (t.div ? ' <span class="pill">' + t.div + '</span>' : '') + (off ? MV[moveOf(t)] : '') + '</td><td class="n">' + rec(t) + '</td><td class="n">' + Math.round(t.points) + '</td><td class="n">' + t.credits + '</td></tr>'; }).join("") +
+      '</table></div><p class="meta" style="margin-top:6px">Tap a team for its owner card. Sorted by record, then credits, then points' + (off ? '. ⬆️ moves up and ⬇️ moves down for 2027; ⚔️ played a Showdown series for the last spot' : leagueTier === "L" ? '; top 3 move up to Upper' : '') + '.</p></div>';
   }
   function lPrizes() {
     var h = '', d = lDues(), open = PRIZE && (PRIZE.dues_seasons || []).filter(function (x) { return x.status === "OPEN"; })[0];
@@ -2706,7 +2818,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return h + p;
   }
   function lDatesHTML() {
-    var all = lDates(), now = Date.now(), up = all.filter(function (d) { return d.dueMs > now - 864e5; }), past = all.filter(function (d) { return d.dueMs <= now - 864e5; }).reverse();
+    var all = lDatesSeason(), now = Date.now(), up = all.filter(function (d) { return d.dueMs > now - 864e5; }), past = all.filter(function (d) { return d.dueMs <= now - 864e5; }).reverse();
     var row = function (d, gone) { return '<div class="row"' + (gone ? ' style="opacity:.55"' : '') + '><div style="flex:1"><div class="nm">' + esc(d.label) + '</div><div class="meta">' + esc(d.when) + (d.note ? ' · ' + esc(d.note) : '') + '</div></div>' +
       (gone ? '<div class="rt">✓</div>' : '<div class="rt">' + Math.max(0, Math.ceil((d.dueMs - now) / 864e5)) + '<small>days</small></div>') + '</div>'; };
     if (!all.length) return '<div class="card"><p>No dates posted yet.</p></div>';
@@ -3132,6 +3244,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var PERK_BY = {}; PERKS.forEach(function (p) { PERK_BY[p.k] = p; });
   // Why a perk can't be requested right now ("" = open).
   function perkBlock(k) {
+    if (offSeason()) { var up = nextTier(teamOf(ME.owner)) === "U"; // 🗓️ off-season: the two off-season spends lead; the rest wait for next season
+      return k === "divswap" ? (up ? "Opens when 2027 divisions post" : "Upper Tier only") : k === "insurance" ? (up ? "Not open yet for 2027" : "Upper Tier only") : "Back next season"; }
     if (k === "divswap") return "Off-season only";
     if (k === "insurance") return ME.tier !== "U" ? "Upper Tier only" : new Date() > INSURANCE_CLOSES ? "Closed Oct 1 (Wk 4)" : SUM.insuranceLeft === 0 ? "All 3 taken" : "";
     if ((k === "double" || k === "swap") && !openWeeks().length) return "Regular season is over";
@@ -3161,7 +3275,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var all = SUM.perks || [], mine = all.filter(function (p) { return isMe(p.owner); }).sort(function (a, b) { return new Date(b.ts) - new Date(a.ts); });
     var vs = all.filter(function (p) { return !isMe(p.owner) && (isMe(p.swapWith) || (p.affects || []).some(isMe)) && p.status !== "CANCELED" && p.status !== "DENIED" && (p.week || 0) > W.weekNumber ; });
     var h = '';
-    h += '<div class="sh" style="padding-left:0"><h2>Spend credits</h2><small>' + availCredits(ME.owner) + ' free</small></div><div class="pgrid">' + PERKS.map(function (P) {
+    h += '<div class="sh" style="padding-left:0"><h2>Spend credits</h2><small>' + availCredits(ME.owner) + ' free</small></div><div class="pgrid">' + (offSeason() ? PERKS.slice().sort(function (a, b) { var o = { divswap: 0, insurance: 1 }; return (o[a.k] != null ? o[a.k] : 9) - (o[b.k] != null ? o[b.k] : 9); }) : PERKS).map(function (P) {
       var why = perkBlock(P.k);
       return '<button class="ptile' + (why ? ' off' : '') + '" data-perk="' + P.k + '"><span class="pic">' + P.ic + '</span><b>' + esc(P.name) + '</b><span class="pcost">' + P.cost + ' cr' + (P.unit ? ' ' + P.unit : '') + '</span>' +
         '<small>' + esc(why || (P.k === "double" || P.k === "swap" ? "Wk " + openWeeks()[0] + " locks " + deadlineLabel(openWeeks()[0]) : P.k === "insurance" ? SUM.insuranceLeft + " of 3 left" : "Open")) + '</small></button>'; }).join("") + '</div>' +
@@ -4172,12 +4286,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (n && /dsk clear/.test(todo)) todo = todo.replace(/<div class="dsk clear">[\s\S]*?<\/div>/, "");
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     if (DESKMODE) { b.innerHTML = '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>Desk</h3><small>Robots, ESPN link, alerts</small></div>' + deskRobotsLite(d) + acc("hub", deskHubTitle(), "", deskHubHTML()) + deskIconHTML() +
+      '<div class="dkh"><h3>Desk</h3><small>Robots, ESPN link, alerts</small></div>' + deskRobotsLite(d) + deskSeasonHTML(d) + acc("hub", deskHubTitle(), "", deskHubHTML()) + deskIconHTML() +
       espnSection() +
       '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Robots and notes", today ? today + " today" : "", deskLogHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML()); }
     else b.innerHTML = deskTiles(d) +
       '<div class="dkh"><h3>To do</h3>' + (n ? '<span class="stp gold">' + n + '</span>' : '') + '</div>' + todo +
-      '<div class="dkh"><h3>League</h3></div>' + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
+      '<div class="dkh"><h3>League</h3></div>' + deskSeasonHTML(d) + deskAlertHTML() + (awardsPanel(d, "earned") || '<div class="dsk"><div class="meta">💳 Credits: no awards earned yet.</div></div>') + deskTradesHTML() + deskUndoHTML() + deskAccessHTML(d) +
       espnSection() +
       '<div class="dkh"><h3>Go-live</h3><small>Launch tools</small></div>' + deskFeedbackHTML(d) + deskTourHTML() +
       deskIconHTML() + '<div class="dkh"><h3>Log</h3><small>Newest first</small></div>' + acc("log", "🗒️ Trades, robots, owners, notes", today ? today + " today" : "", deskLogHTML()) + acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML());
@@ -4199,6 +4313,31 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var mo = $("dkmore"); if (mo) mo.onclick = function () { DK.days = (DK.days || 2) + 7; drawDesk(); };
     if (DESKMODE && DESK && DK.log) try { var hh = b.innerHTML; if (hh.length < 300000) localStorage.setItem("maffl_lab_deskhtml", hh); } catch (e) {}
   }
+  // 🗓️ Season switch (commish 12/12): In season / Off-season, only when you flip it. Off-season: owners get the Next season
+  // screen, the off-season reel and the 2026 final on Team; the daily run stops week results, roster moves and waiver posts.
+  // "Preview on my phone only" shows you off-season mode on this phone and changes nothing for anyone else.
+  function deskSeasonHTML(d) {
+    var off = (d && d.season ? d.season : SUM.season) === "off", prev = offPreview(), at = d && d.seasonAt ? new Date(d.seasonAt) : null;
+    return '<div class="dsk"><div class="dkpoll"><span>🗓️ Season</span><span class="stp' + (off ? ' gold' : '') + '">' + (off ? 'Off-season' : 'In season') + '</span></div>' +
+      '<div class="seg" style="margin:8px 0 6px"><button data-season="in"' + (!off ? ' class="on"' : '') + '>In season</button><button data-season="off"' + (off ? ' class="on"' : '') + '>Off-season</button></div>' +
+      '<div class="meta">' + (off ? 'Owners see the Next season screen and the off-season reel. The daily run skips week results, roster moves and waiver posts.' : 'Changes only when you flip it. Nobody gets an alert either way.') +
+      (at ? ' Last switched ' + at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : '') + '</div>' +
+      (off ? '' : '<label class="tg"><div><b>Preview on my phone only</b><small>See off-season mode here. Owners see no change.</small></div><input type="checkbox" id="dkoffprev"' + (prev ? ' checked' : '') + '></label>') + '</div>';
+  }
+  function seasonRedraw() { MPAST = false; renderHome(); refreshTeam(); ["match", "league"].forEach(function (t) { if (CUR_TAB === t) RENDER[t](); else $("v-" + t).innerHTML = ""; }); if (DK.open) drawDesk(); }
+  document.addEventListener("change", function (e) { if (e.target.id !== "dkoffprev") return; store("maffl_lab_offprev", e.target.checked ? "1" : "0"); seasonRedraw(); toast(e.target.checked ? "🗓️ Off-season preview on, on this phone only" : "Preview off"); });
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-season]"); if (!el || !ME || !ME.commish) return;
+    var v = el.dataset.season, cur = DESK && DESK.season ? DESK.season : SUM.season === "off" ? "off" : "in"; if (v === cur) return;
+    var toOff = v === "off";
+    confirmBox(toOff ? "Switch REEL to Off-season?" : "Switch REEL back to In season?", '<p class="p">' + (toOff
+      ? 'Every owner sees the Next season screen on Match, the 2026 in review cards in the reel, and their 2026 final on Team. The daily run stops posting week results, roster moves and waiver news.'
+      : 'Owners see the weekly games, cards and standings again. The daily run starts posting week results, roster moves and waiver news on its next run.') + ' Nobody gets an alert or a text about the switch, and you can flip it back anytime.</p>', toOff ? "Switch to Off-season" : "Switch to In season", false).then(function (yes) { if (!yes) return; busy(1);
+      api("deskact", Object.assign(creds(), { op: "season", target: "", season: v })).then(function (r) { busy(0);
+        if (!r.ok) { toast(r.error || "Didn't switch"); return; }
+        SUM.season = r.season; saveSum(SUM); if (DESK) { DESK.season = r.season; DESK.seasonAt = new Date().toISOString(); }
+        seasonRedraw(); toast(r.season === "off" ? "🗓️ REEL is in Off-season mode" : "🏈 REEL is back In season"); if (DK.open) loadDeskLog(); })
+        .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
   // 📣 Commish alert (desk): one announcement into every group chat (league + both tiers), pinned on top of each.
   function deskAlertHTML() { return '<div class="dsk"><div class="dkpoll"><span>📣 Commish alert</span><button class="b sm pri" id="dkalert">＋ New alert</button></div><div class="meta">Posts to League chat and both tier chats, pinned on top.</div></div>'; }
   function alertForm() {

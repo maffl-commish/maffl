@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.00";
+var VERSION = "1.01";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -38,6 +38,11 @@ var LEGACY_PINS = true;
 //            opens straight to the desk for the commish and shows owners a "resting" screen.
 //   "off"  = nothing runs; ?action=health still reports healthy (paused:true) so the uptime monitor stays quiet.
 var REEL_MODE = "live";
+// 🗓️ Season switch (commish 12/12: REEL changes seasons only when he flips it, never by itself from ESPN's week).
+// Script property SEASON = "off" puts every owner's app in off-season mode (Next season screen, off-season reel, 2026
+// final on Team) and stops the daily run's owner posts (week wraps, roster moves, waiver bids, Tonight's math, card lines).
+// Anything else (or unset) = in season. Flipped from desk → 🗓️ Season (deskAct_ op "season").
+function season_() { return String(prop_("SEASON") || "") === "off" ? "off" : "in"; }
 // 🧹 One-time test-data reset (commish 12/11: beta crew out, every test offer, perk, chat, poll, reaction, feedback and
 // tap log gone). The 15-min tick runs it once when the Script property TEST_RESET differs from this value.
 var TEST_RESET = "2026-12-11";
@@ -375,7 +380,7 @@ function summary_(week, owner) {
   var meRow = owner ? ownerRow_(owner) : null, pk = perks_(owner);
   var last = {}; try { last = JSON.parse(prop_("LAST_SYNC") || "{}"); } catch (e) {}
   return { ok: true, handles: (function () { try { return handles_(); } catch (e) { return {}; } })(), contacts: owner ? contacts_() : [], perks: pk.perks, dpbAll: (function () { try { return dpbPublic_(); } catch (e) { return []; } })(), insuranceLeft: pk.insuranceLeft, moves: pendingMoves_(), sync: { mode: syncMode_(), last: last }, counts: counts, mine: mine, who: who, tallies: tallies, myVotes: myVotes, polls: polls, offers: t.offers, block: t.block, deadline: TRADE_DEADLINE.toISOString(),
-    mode: REEL_MODE, commish: !!(meRow && String(meRow.is_commish) === "Y"), tour: meRow && meRow.tour ? String(meRow.tour) : "", chat: meRow ? inbox_(meRow) : null };
+    mode: REEL_MODE, season: season_(), commish: !!(meRow && String(meRow.is_commish) === "Y"), tour: meRow && meRow.tour ? String(meRow.tour) : "", chat: meRow ? inbox_(meRow) : null };
 }
 
 // ---------------------------------------------------------------- extra modules (room past the 95 KB cache limit)

@@ -12,6 +12,7 @@ VERSION: 0.26 (2026-11-09, chat) · Owner: commissioner (Mike) · Status: **prot
 
 ## 0. Journal (newest on top; one line per decision, dated)
 
+- 2026-12-12 · **Off-season mode, on the commish's switch** (commish): a desk season switch (In season / Off-season) that changes only when he flips it, with a phone-only preview. Off-season, Match becomes Next season, the reel becomes 2026 in review through January and then about 3 cards a week, Team shows the 2026 final, and the daily run stops week results and waiver posts. Detail: REEL.md §2 🗓️ Off-season mode.
 - 2026-12-11 · **Reel: one card = one screen, no chat-pointer cards** (commish, after going through his reel): nothing scrolls inside a reel card (a Throwback and the other tier's card did); `fitFeed()` trims to fit and adds "See the whole card ›". The "N new in League chat / new messages" card is gone: the Chat badge covers it. REEL_SERIES rules 4 and 9.
 - 2026-12-12 · **Reel card volume follows engagement** (commish): everyone starts with the best 5, owners who work through their reel earn 10 and then everything, light users stay at the minimum and their cards expire unhandled. REEL_SERIES rule 10.
 - 2026-12-05 · **Desk tidy-up** (commish): To do is first, and the count tiles are gone because they repeated it. Desk = 🤖 Robots · 🔌 ESPN status · 🔔 Alerts. ESPN = 🏁 Postseason (Playoffs / FAAB) + 🛠️ Fix ESPN (team / week). 📜 ESPN writes moved to Log. Dated postseason jobs (Wk 15–17 matchups, Wk 15 FAAB reset) come to To do on their Tuesday (backend `postSteps_`, v0.90).
