@@ -203,4 +203,18 @@ setTimeout(() => {
       noRanks, frozen: frz.ok && frz.off.align.final.divs, fees: frz.off.align.final.fees.length, fee, after, bad, twice, released: rel.ok && rel.off.sched.weeks.length,
       chkU: chk && chk.U && [chk.U.renewed, chk.U.teams, chk.U.ghost, chk.U.reg, chk.U.started, (chk.U.missing || []).length, chk.U.divsMatch, chk.U.schedWeeks, chk.U.draft.type],
       chkL: chk && chk.L && [chk.L.renewed, chk.L.teams, chk.L.ghost, (chk.L.wrongTier || []).length], e27, unfrzBlocked, schedGone: sc.ok && !sc.off.sched, reopened: unfrz.ok && unfrz.off.swaps.map((x) => x.status), feeGone, mail: m.mail().length - mail0 }; })());
+  out("contacts", (() => { // 📇 desk loads owner phone numbers (all or nothing), never the owner's texts opt-in; owners opt in themselves; no mail
+    const A = (o) => P(Object.assign({ action: "deskact", target: "" }, o, me)), mail0 = m.mail().length, as = (o) => ({ owner: o, pin: pins[o] });
+    const none = A({ op: "contacts", rows: [] }).error, badPh = A({ op: "contacts", rows: [{ owner: "Joe Reilly", phone: "555-1234" }, { owner: "Dan Reilly", phone: "4125550101" }] }).error;
+    const who = A({ op: "contacts", rows: [{ owner: "Nobody Here", phone: "4125550101" }] }).error, notOwner = P(Object.assign({ action: "deskact", op: "contacts", target: "", rows: [{ owner: "Dan Reilly", phone: "4125550101" }] }, as("Joe Reilly"))).error;
+    const ok = A({ op: "contacts", rows: [{ owner: "Joe Reilly", phone: "+1 (412) 555-0100" }, { owner: "Dan Reilly", phone: "412.555.0101", email: "dan@x.test" }] });
+    const pick = (cs, o) => (cs || []).filter((c) => c.owner === o)[0];
+    const desk = P(Object.assign({ action: "desk" }, me)), joe = pick(desk.contacts, "Joe Reilly"), ghost = (desk.contacts || []).some((c) => /ghost/i.test(c.team + c.owner));
+    const set0 = P(Object.assign({ action: "settings" }, as("Joe Reilly"))), on = P(Object.assign({ action: "savesettings", phone: "4125550100", email: "", texts: true, notify: {} }, as("Joe Reilly")));
+    const keep = A({ op: "contacts", rows: [{ owner: "Joe Reilly", phone: "4125550199" }] }), joe2 = pick(keep.contacts, "Joe Reilly");
+    const seen = pick(P(Object.assign({ action: "summary" }, as("Dan Reilly"))).contacts, "Joe Reilly"), pub = JSON.stringify(G({ action: "owners" })).indexOf("555") >= 0;
+    const clr = A({ op: "contacts", rows: [{ owner: "Joe Reilly", phone: "" }] }), joe3 = pick(clr.contacts, "Joe Reilly");
+    const noNum = P(Object.assign({ action: "savesettings", phone: "", email: "", texts: true, notify: {} }, as("Joe Reilly"))).texts;
+    const logs = (P(Object.assign({ action: "desk" }, me)).contacts || []).length;
+    return { none, badPh, who, notOwner, ok: [ok.ok, ok.n, ok.phones, ok.emails], joe, ghost, texts0: set0.texts, on: on.texts, keptOptIn: joe2 && [joe2.phone, joe2.texts], seen, pub, cleared: joe3 && [joe3.phone, joe3.texts], noNum, logs, mail: m.mail().length - mail0 }; })());
 }, 2200);

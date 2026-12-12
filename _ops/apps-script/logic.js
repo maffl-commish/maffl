@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.07";
+var VERSION = "1.08";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -16,6 +16,7 @@ var PERK_HEAD = ["perk_id","ts","owner","tier","perk","cost","qty","week","playe
 var PERKS = { faab: { name: "Extra FAAB $", cost: 1 }, double: { name: "Double Player Bonus", cost: 10 }, swap: { name: "Matchup Swap", cost: 10 },
   insurance: { name: "Relegation Insurance", cost: 25 }, divswap: { name: "Division Swap", cost: 10 } };
 // More → Settings (APP_DESIGN §4b): owner email/phone + opt-in emails, all OFF by default. Contacts live only in the Owners tab.
+// Owners tab "texts" = Y only when the owner turned texts on in Settings (commish 12/12: off by default; the desk can load numbers, never the opt-in).
 var APP_URL = "https://maffl-commish.github.io/maffl/lab/";
 var NOTIFY_KEYS = ["received", "countered", "accepted", "declined", "commish", "perks", "chat", "announce"];
 var OWNER_EMAILS = "commish"; // who owner emails may reach: "commish" = only the commish, "live" = everyone (go-live, §9)
@@ -338,7 +339,7 @@ function prefs_(o) {
 }
 function settings_(me) {
   var o = ownerRow_(me.owner); if (!o) return { ok: false, error: "Unknown owner" };
-  return { ok: true, email: String(o.email || ""), phone: String(o.phone || ""), notify: prefs_(o), keys: NOTIFY_KEYS, handle: handles_()[o.owner] || "" };
+  return { ok: true, email: String(o.email || ""), phone: String(o.phone || ""), texts: String(o.texts || "") === "Y", notify: prefs_(o), keys: NOTIFY_KEYS, handle: handles_()[o.owner] || "" };
 }
 function saveSettings_(me, b) {
   var email = String(b.email || "").trim().slice(0, 120), digits = String(b.phone || "").replace(/\D/g, "");
@@ -351,8 +352,9 @@ function saveSettings_(me, b) {
   var n = {}, any = false; NOTIFY_KEYS.forEach(function (k) { n[k] = !!(b.notify || {})[k]; any = any || (n[k] && !NOTIFY_DEFAULT_ON[k]); });
   if (any && !email) return { ok: false, error: "Add your email to turn on emails" };
   if (b.handle != null) { var he = setHandle_(me, b.handle); if (he) return { ok: false, error: he }; } // 🏷️ @handle (commish 11/9)
-  ["email", "phone", "notify"].forEach(function (h) { ensureCol_("Owners", h); });
+  ["email", "phone", "notify", "texts"].forEach(function (h) { ensureCol_("Owners", h); });
   var o = ownerRow_(me.owner);
+  if (b.texts != null) setCell_("Owners", o._row, "texts", b.texts === true && digits ? "Y" : ""); // 📱 texts opt-in: off until the owner turns it on (commish 12/12); no number = off
   setCell_("Owners", o._row, "email", email);
   setCell_("Owners", o._row, "phone", digits ? "'" + digits : ""); // keep it text in the Sheet
   setCell_("Owners", o._row, "notify", JSON.stringify(n));

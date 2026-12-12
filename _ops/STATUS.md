@@ -2,10 +2,11 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), 🔁 no more false "Trade on ESPN" posts
+**Last updated:** 2026-12-12 by Claude (chat), 📇 owner phone numbers on the desk
 
 ## Now
 
+- **📇 Owner phone numbers (12/12, commish).** Desk → 👥 Owners → 📇 Phone numbers: edit one owner or paste a list (name + 10-digit number, email optional), all or nothing, stored only in the backend Owners tab. Settings → **Texts from MAFFL HQ**, off until the owner turns it on (desk never changes it). Backend v1.08. Next: commish loads the numbers.
 - **🗓️ Postseason scheduling (12/2).** ESPN creates Week 15–17 games only after Week 14 is final (~Tue Dec 15; Wk 15 kicks off Thu Dec 17). 🏁 planner is on the desk (projection now). Dec 15: set Week 15 from the plan (now a dated To do step, with the FAAB reset) (`SCHED_WRITE` is on since 12/5) (test league is closed, so this is the first playoff-week write). Next capture in Chrome: FAAB budget edit (LM Tools → Budget Summary, same-value save on Upper) → Reset to $100 + Extra FAAB buttons. Lower ESPN has a 6-team bracket: suggest 4. APP_DESIGN §10h.
 - **🟢 REEL back in live mode (12/11, commish).** `REEL_MODE = "live"` in `logic.js`: the 15-min tick, full daily run (league posts, moves, waiver bids, math) and card lines run again; anyone with a passphrase sees the full app. Owner emails stay commish-only (`OWNER_EMAILS`), push alerts stay commish-only. 👻 Ghost emails now go out in live mode too. Moving all owners onto REEL is a separate season-end step.
 - **ESPN history inventory ✅ (9/30).** Report: `_ops/inbox/MAFFL_ESPN_Inventory.md` (raw zip is git-ignored: private, keep local). ESPN has Upper 2005–2026 (results, drafts, weekly starters; bench only from 2018) and Lower 2025–26. Old message boards are gone (1 LM note per season survives); no Coach of the Week posts. Next, when wanted: check gold 2005–2025 against ESPN (would settle the quarantined-CSV swaps below).

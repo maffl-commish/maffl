@@ -100,7 +100,7 @@ function desk_(me) {
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: legacyOn_(), legacyCan: LEGACY_PINS, // review B6; audit 12/12: desk switch
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -145,7 +145,39 @@ function tradeAudit_() {
       give: js(o.give), get: js(o.get), gc: Number(o.give_credits) || 0, tc: Number(o.get_credits) || 0, now: o.status }; });
 }
 function tickInfo_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_TICK") || "{}"); } catch (e) { return {}; } }
+// 📇 Owner contacts (commish 12/12): the commish enters or pastes owners' phone numbers (and emails) from the desk. They live only in
+// the Owners tab of the backend Sheet, never in the repo or on a public page; signed-in owners see them for trade texts (contacts_).
+// The owner's own "texts" opt-in (Settings) starts off and only the owner changes it: the desk never touches it or notify.
+function deskContacts_(owners) {
+  return (owners || owners_()).filter(function (o) { return !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) {
+    return { owner: o.owner, team: o.team, phone: String(o.phone || "").replace(/\D/g, ""), email: String(o.email || "").trim(), texts: String(o.texts || "") === "Y" }; });
+}
+function deskContactsSave_(me, b) {
+  var rows = Array.isArray(b.rows) ? b.rows : []; if (!rows.length) return { ok: false, error: "No numbers to save" };
+  if (rows.length > 40) return { ok: false, error: "40 owners at most per save" };
+  var plan = [], bad = [];
+  rows.forEach(function (r) {
+    var o = ownerRow_(r && r.owner); if (!o || /ghost/i.test(String(o.team || "") + String(o.owner || ""))) { bad.push(String((r && r.owner) || "?") + ": unknown owner"); return; }
+    var x = { o: o };
+    if (r.phone != null) { var d = String(r.phone).replace(/\D/g, ""); if (d.length === 11 && d[0] === "1") d = d.slice(1);
+      if (d && d.length !== 10) { bad.push(o.owner + ": phone needs 10 digits"); return; } x.phone = d; }
+    if (r.email != null) { var list = String(r.email).trim().split(/[,;\s]+/).filter(String);
+      if (list.length > 2 || list.some(function (e) { return !/^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(e); })) { bad.push(o.owner + ": email doesn't look right"); return; }
+      x.email = list.join(", "); }
+    if (x.phone == null && x.email == null) { bad.push(o.owner + ": nothing to save"); return; }
+    plan.push(x); });
+  if (bad.length) return { ok: false, error: bad.slice(0, 5).join(" · "), bad: bad }; // all or nothing: fix the list, save again
+  ["email", "phone", "texts"].forEach(function (h) { ensureCol_("Owners", h); });
+  var np = 0, ne = 0;
+  plan.forEach(function (x) { var o = ownerRow_(x.o.owner);
+    if (x.phone != null) { setCell_("Owners", o._row, "phone", x.phone ? "'" + x.phone : ""); np++; if (!x.phone) setCell_("Owners", o._row, "texts", ""); } // keep it text in the Sheet; no number = texts off
+    if (x.email != null) { setCell_("Owners", o._row, "email", x.email); ne++; } });
+  MEMO_ = {}; log_(me.owner, "contacts", "desk", "saved", "", plan.length + " owners"); // counts only: no contact data in Events
+  deskPost_("note", "📇 Contacts saved for " + plan.length + " owner" + (plan.length === 1 ? "" : "s") + (np ? " · " + np + " phone" + (np === 1 ? "" : "s") : "") + (ne ? " · " + ne + " email" + (ne === 1 ? "" : "s") : "") + ". Texts stay off until each owner turns them on.", "", "CONTACTS");
+  return { ok: true, n: plan.length, phones: np, emails: ne, contacts: deskContacts_() };
+}
 function deskAct_(me, b) {
+  if (b.op === "contacts") return deskContactsSave_(me, b); // 📇 commish enters or imports owner phone numbers (12/12)
   if (b.op === "pulsepick") return pulsePickAct_(me, b);
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
     pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }

@@ -1159,7 +1159,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<div class="hfield"><span>@</span><input class="field" id="stHandle" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false" value="' + esc(SET.handle || "") + '"></div></div>' +
       '<div class="card"><div class="eb">Your contact info</div><p class="meta">Only signed-in owners see it (never the public site). Used for trade texts and emails.</p>' +
       '<label class="lbl" for="stEmail">Email <small>(two? separate with a comma)</small></label><input class="field" id="stEmail" type="email" multiple inputmode="email" autocomplete="email" maxlength="120" value="' + esc(SET.email) + '" placeholder="you@example.com">' +
-      '<label class="lbl" for="stPhone">Mobile</label><input class="field" id="stPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(fmtPhone(SET.phone)) + '" placeholder="(412) 555-0123"></div>' +
+      '<label class="lbl" for="stPhone">Mobile</label><input class="field" id="stPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(fmtPhone(SET.phone)) + '" placeholder="(412) 555-0123">' +
+      '<label class="tg" style="margin-top:8px"><div><b>Texts from MAFFL HQ</b><small>Off until you turn it on. Owners can still text you about a trade from their own phone.</small></div><input type="checkbox" id="stTexts"' + (SET.texts ? ' checked' : '') + '></label></div>' + // 📱 commish 12/12: texts are opt-in
       '<div class="card"><div class="eb">Email me when…</div><p class="meta">Email only, for now. Commish announcements start on; the rest are off until you turn them on.</p>' +
       '<div class="btns" style="margin:6px 0 2px"><button class="b" id="stAllOn">All on</button><button class="b" id="stAllOff">All off</button></div>' +
       NOTIFY.map(function (g) { return '<div class="lbl" style="margin-top:12px">' + g[0] + '</div>' +
@@ -1177,7 +1178,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("stAllOn").onclick = function () { all(true); }; $("stAllOff").onclick = function () { all(false); };
     b.onclick = function () {
       var n = {}; document.querySelectorAll("[data-nt]").forEach(function (x) { n[x.dataset.nt] = x.checked; });
-      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, notify: n, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
+      var tx = $("stTexts") ? $("stTexts").checked : null; if (tx && $("stPhone").value.replace(/\D/g, "").length < 10) { toast("Add your mobile number to turn texts on"); return; }
+      busy(1); api("savesettings", Object.assign(creds(), { email: $("stEmail").value, phone: $("stPhone").value, texts: tx, notify: n, handle: $("stHandle") ? $("stHandle").value : null })).then(function (r) {
         busy(0); if (!r.ok) { toast(r.error); return; } SET = r; if (SUM && SUM.handles && r.handle) SUM.handles[ME.owner] = r.handle; closeSheet(); afterChange("Settings saved ✓");
       }).catch(function () { busy(0); toast("Couldn't reach the league server"); });
     };
@@ -4509,6 +4511,71 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       fxSend({ act: "move", items: items }, "Change the Week " + FX.ros.sp + " lineup?", lines); return; }
   });
   // 👋 Welcome tour: replay the first-visit tour for you (right now), one owner, or everyone (on their next open).
+  // 📇 Phone numbers (commish 12/12): the commish loads owners' numbers here, one at a time or as a pasted list. They're stored only in
+  // the backend's Owners tab (never the repo or a public page); signed-in owners see them for trade texts. Each owner's "Texts from
+  // MAFFL HQ" switch stays off until they turn it on in Settings; nothing here changes it, and nothing here texts anyone.
+  function deskContactsHTML(d) {
+    var cs = d && d.contacts; if (!cs) return '';
+    var list = cs.slice().sort(function (a, b) { return String(a.team || a.owner).localeCompare(String(b.team || b.owner)); }), nP = list.filter(function (c) { return c.phone; }).length, nT = list.filter(function (c) { return c.texts; }).length;
+    return acc("contacts", "📇 Phone numbers · " + nP + " of " + list.length + " on file", nT ? nT + " texts on" : "",
+      '<div class="btns" style="margin:6px 0"><button class="b pri" data-ctpaste="1">📋 Paste a list</button></div>' +
+      list.map(function (c) { return '<div class="ditem"><b>' + esc(c.team || c.owner) + '</b> <span class="meta">' + esc(c.owner) + ' · ' + (c.phone ? '📱 ' + esc(fmtPhone(c.phone)) : '⚪ no number') + ' · ' + (c.email ? '✉️ ✓' : 'no email') + ' · texts ' + (c.texts ? 'on' : 'off') + '</span>' +
+        '<div class="btns"><button class="b sm" data-ctedit="' + esc(c.owner) + '">Edit</button></div></div>'; }).join("") +
+      '<p class="meta">Only you and signed-in owners see these (for trade texts), never the public site. Texts from the league stay off until each owner turns them on in Settings. Saving here texts no one.</p>');
+  }
+  // Paste: one owner per line, any order: a name (owner, team, first name or @handle), a 10-digit number, an email if you have one.
+  function ctKeys() {
+    var hd = (SUM && SUM.handles) || {}, own = (DESK && DESK.contacts) || [], keys = [], cnt = {};
+    var add = function (k, o) { k = String(k || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); if (k.length < 3) return; keys.push([k, o]); cnt[k] = (cnt[k] || {}); cnt[k][o] = 1; };
+    own.forEach(function (c) { var o = c.owner; add(o, o); add(c.team, o); add(shortOf(o), o); if (hd[o]) add(hd[o], o);
+      String(o).split("/").forEach(function (p) { add(p, o); var w = p.trim().split(/\s+/); if (w.length > 1) { add(w[0], o); add(w[w.length - 1], o); } }); });
+    return keys.map(function (k) { return Object.keys(cnt[k[0]]).length === 1 ? k : [k[0], null]; }); // a key two owners share (a last name) can't decide
+  }
+  function ctParse(text) {
+    var keys = ctKeys(), seen = {}, ok = [], bad = [];
+    String(text || "").split(/\n+/).forEach(function (line) { var raw = line.trim(); if (!raw) return;
+      var em = (raw.match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []), rest = raw.replace(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, " ");
+      var pm = rest.match(/(\+?1[\s.-]*)?\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/), ph = pm ? pm[0].replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "") : "";
+      var nm = (pm ? rest.replace(pm[0], " ") : rest).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+      if (!ph && !em.length) { bad.push([raw, "no number or email"]); return; }
+      if (!nm) { bad.push([raw, "no name"]); return; }
+      var hit = {}, shared = false; keys.forEach(function (k) { if (k[0] === nm) { if (k[1]) hit[k[1]] = 3; else shared = true; } }); // exact first, then a whole-word match inside the line
+      if (!Object.keys(hit).length) keys.forEach(function (k) { if ((" " + nm + " ").indexOf(" " + k[0] + " ") >= 0) { if (k[1]) hit[k[1]] = 1; else shared = true; } });
+      var who = Object.keys(hit); if (who.length !== 1) { bad.push([raw, who.length || shared ? "fits more than one owner: use the full name" : "no owner by that name"]); return; }
+      if (seen[who[0]]) { bad.push([raw, who[0] + " is on the list twice"]); return; } seen[who[0]] = 1;
+      var r = { owner: who[0] }; if (ph) r.phone = ph; if (em.length) r.email = em.slice(0, 2).join(", "); ok.push(r); });
+    return { ok: ok, bad: bad };
+  }
+  function ctSave(rows, done) {
+    busy(1); api("deskact", Object.assign(creds(), { op: "contacts", target: "", rows: rows })).then(function (r) { busy(0);
+      if (!r.ok) { toast(r.error || "Didn't save"); return; } if (DESK) DESK.contacts = r.contacts; if (done) done(); drawDesk();
+      afterChange("📇 Saved " + r.n + " owner" + (r.n === 1 ? "" : "s") + " ✓"); }).catch(function () { busy(0); toast("Couldn't reach the league server"); });
+  }
+  function ctClose() { $("cwrap").classList.remove("on"); }
+  function ctEditBox(owner) {
+    var c = ((DESK && DESK.contacts) || []).filter(function (x) { return norm(x.owner) === norm(owner); })[0]; if (!c) return;
+    $("cbox").innerHTML = '<h3>' + esc(c.team || c.owner) + '</h3><p class="meta">' + esc(c.owner) + ' · texts ' + (c.texts ? 'on (their choice)' : 'off until they turn them on') + '</p>' +
+      '<label class="lbl" for="ctPh">Mobile</label><input class="field" id="ctPh" type="tel" inputmode="tel" maxlength="20" value="' + esc(fmtPhone(c.phone)) + '" placeholder="(412) 555-0123">' +
+      '<label class="lbl" for="ctEm">Email <small>(two? separate with a comma)</small></label><input class="field" id="ctEm" type="email" inputmode="email" maxlength="120" value="' + esc(c.email) + '">' +
+      '<div class="btns"><button class="b" id="cno">Not yet</button><button class="b pri" id="cyes">Save</button></div>';
+    $("cwrap").classList.add("on"); $("cno").onclick = ctClose;
+    $("cyes").onclick = function () { ctSave([{ owner: c.owner, phone: $("ctPh").value, email: $("ctEm").value }], ctClose); };
+  }
+  function ctPasteBox(text, P) {
+    $("cbox").innerHTML = '<h3>📋 Paste phone numbers</h3><p class="meta">One owner per line: a name (owner, team, last name or @handle) and a 10-digit number. Add an email on the line if you have one. Nothing saves until you tap Save, and nobody gets a text.</p>' +
+      '<textarea class="field" id="ctTx" rows="7" style="resize:vertical" placeholder="Joe Reilly 412-555-0123">' + esc(text || "") + '</textarea>' +
+      (P ? '<div style="max-height:38vh;overflow:auto;margin-top:8px">' + P.ok.map(function (r) { return '<div class="ditem"><b>✅ ' + esc(teamOf(r.owner).team || r.owner) + '</b> <span class="meta">' + esc(r.owner) + (r.phone ? ' · 📱 ' + esc(fmtPhone(r.phone)) : '') + (r.email ? ' · ✉️ ' + esc(r.email) : '') + '</span></div>'; }).join("") +
+        P.bad.map(function (b) { return '<div class="ditem"><b>⚠️ ' + esc(b[0]) + '</b> <span class="meta">' + esc(b[1]) + '</span></div>'; }).join("") + '</div>' +
+        (P.bad.length ? '<p class="meta">Fix the ⚠️ lines and check again, or save the ✅ ones now.</p>' : '') : '') +
+      '<div class="btns"><button class="b" id="cno">Not yet</button><button class="b" id="ctChk">Check list</button>' + (P && P.ok.length ? '<button class="b pri" id="cyes">Save ' + P.ok.length + '</button>' : '') + '</div>';
+    $("cwrap").classList.add("on"); $("cno").onclick = ctClose;
+    $("ctChk").onclick = function () { var t = $("ctTx").value; ctPasteBox(t, ctParse(t)); };
+    if ($("cyes")) $("cyes").onclick = function () { ctSave(P.ok, ctClose); };
+  }
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-ctedit],[data-ctpaste]"); if (!el || !ME || !ME.commish) return;
+    if (el.dataset.ctpaste) ctPasteBox(""); else ctEditBox(el.dataset.ctedit);
+  });
   function deskTourHTML() {
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && norm(t.owner) !== norm(ME.owner); }).sort(function (a, b) { return a.team.localeCompare(b.team); });
     return '<div class="dsk"><details><summary>👋 Welcome tour</summary>' +
@@ -4569,7 +4636,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function dkOwnersGroup(d) { var a = dkAccess(d), fb = fbRecent(d);
     return dkGroup("owners", "👥 Owners", a.can + " of " + a.total + " can sign in" + ((d.locked || []).length ? " · " + d.locked.length + " locked" : "") + (fb ? " · " + fb + " new idea" + (fb === 1 ? "" : "s") : ""), (d.locked || []).length ? "hot" : "",
-      deskAccessHTML(d) + deskOldPinsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
+      deskAccessHTML(d) + deskContactsHTML(d) + deskOldPinsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
   function dkSystemGroup(d) {
     var R = robotRows(d), bad = R.filter(function (r) { return r[5] === "bad"; }).length, warn = R.filter(function (r) { return r[5] === "warn"; }).length, ls = d.sync && d.sync.last;
     var rows = '<div class="dsk"><div class="dkpoll"><span>🤖 Robots</span></div>' + R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
