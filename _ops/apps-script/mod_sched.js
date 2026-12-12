@@ -131,7 +131,8 @@ function schedSave_(me, b) {
 // ================================================================ 🏁 Postseason plan (commish 12/2: "you tell me exactly what needs to
 // change, I hit the button"). The app works out MAFFL's seeds from ESPN's regular-season results (rules.html: Upper = division winners
 // seeds 1–4, then two Wild Cards; General tiebreak = record, credit balance, points for; Division tiebreak = record, credit balance,
-// division record, points for; Relegation Insurance = a non-playoff insured team takes #7, others shift down) and builds Weeks 15–17:
+// division record, points for; Relegation Insurance = a non-playoff insured team takes #7, others shift down; several insured
+// teams below the line go in the order they bought it, Rulebook v2.3) and builds Weeks 15–17:
 //   Upper  Wk15: #3 v #6 and #4 v #5 (Wild Card; #1, #2 bye) · Wk16: #1 v W(4/5), #2 v W(3/6) (Semis) · Wk17: Championship + 3rd place
 //          3-game series Wks 15–17 (first to 2): #7 v #8 (Consolation), #9 v #10 (Relegation Showdown), #11 v #12 (Consolation)
 //   Lower  3-game series Wks 15–17: #1 v #2 (Promotion Consolation), #3 v #4 (Promotion Showdown)
@@ -140,7 +141,7 @@ function schedSave_(me, b) {
 var INSURED = []; // owners with 2026 Relegation Insurance, if the Credit_Log doesn't show it (canonical names). None recorded as of 12/2.
 var PO_WEEKS = [15, 16, 17];
 
-function poInsured_() {
+function poInsured_() { // in purchase order (Credit_Log rows are kept in the order spends come in), INSURED after
   var out = INSURED.slice();
   try { var c = CacheService.getScriptCache(), hit = c.get("po_ins"); if (hit) return JSON.parse(hit).concat(out);
     var res = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/data/Credit_Log.csv?t=" + Date.now(), { muteHttpExceptions: true }), list = [];
@@ -151,9 +152,9 @@ function poInsured_() {
 // Regular-season table from ESPN's own games (final weeks only).
 function poTable_(L) {
   var off = null; try { off = officialCredits_(); } catch (e) {}
-  var ins = {}; poInsured_().forEach(function (o) { ins[norm_(o)] = 1; });
+  var ins = {}; poInsured_().forEach(function (o, i) { if (!ins[norm_(o)]) ins[norm_(o)] = i + 1; }); // 1 = bought first
   var T = {}; L.teams.forEach(function (t) { if (!t.ghost) T[t.id] = { id: t.id, owner: t.owner, team: t.team, div: t.div, w: 0, l: 0, t: 0, pf: 0, dw: 0, dl: 0, dt: 0,
-    cr: off && t.owner ? (off.bal[norm_(t.owner)] || 0) : 0, ins: !!(t.owner && ins[norm_(t.owner)]) }; });
+    cr: off && t.owner ? (off.bal[norm_(t.owner)] || 0) : 0, ins: (t.owner && ins[norm_(t.owner)]) || false }; });
   var divOf = {}; L.teams.forEach(function (t) { divOf[t.id] = t.div; });
   var last = 0;
   L.games.forEach(function (g) {
@@ -167,13 +168,17 @@ function poTable_(L) {
 }
 function poGen_(a, b) { return (b.pct - a.pct) || (b.cr - a.cr) || (b.pf - a.pf); }
 function poDiv_(a, b) { return (b.pct - a.pct) || (b.cr - a.cr) || (b.dpct - a.dpct) || (b.pf - a.pf); }
+// Insured teams below the playoff line: earliest purchase first (ins = 1, 2, 3; true = order unknown, keeps standings order).
+function poByBuy_(list) { return list.map(function (r, i) { return [typeof r.ins === "number" ? r.ins : 1e9, i, r]; })
+  .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
 function poSeeds_(tier, rows, divNames) {
   var why = {}, seeds;
   if (tier === "U") {
     var divs = {}; rows.forEach(function (r) { (divs[r.div] = divs[r.div] || []).push(r); });
     var winners = Object.keys(divs).map(function (d) { var w = divs[d].slice().sort(poDiv_)[0]; why[w.id] = "Division " + (divNames[d] || d) + " winner"; return w; }).sort(poGen_);
     var rest = rows.filter(function (r) { return winners.indexOf(r) < 0; }).sort(poGen_), wc = rest.slice(0, 2); wc.forEach(function (r) { why[r.id] = "Wild Card"; });
-    var others = rest.slice(2), insd = others.filter(function (r) { return r.ins; }), non = others.filter(function (r) { return !r.ins; }); insd.forEach(function (r) { why[r.id] = "Relegation Insurance"; });
+    var others = rest.slice(2), insd = others.filter(function (r) { return r.ins; }), non = others.filter(function (r) { return !r.ins; });
+    insd = poByBuy_(insd); insd.forEach(function (r) { why[r.id] = "Relegation Insurance"; });
     seeds = winners.concat(wc, insd, non);
   } else seeds = rows.slice().sort(poGen_);
   return seeds.map(function (r, i) { return { seed: i + 1, id: r.id, owner: r.owner, team: r.team, w: r.w, l: r.l, t: r.t, pf: r.pf, cr: r.cr, why: why[r.id] || "" }; });

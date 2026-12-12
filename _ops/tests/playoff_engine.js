@@ -25,7 +25,7 @@ for (let wk = 9; wk <= 13; wk++) for (const T of ["U", "L"]) {
 {
   const src = fs.readFileSync(path.join(ROOT, "_ops/apps-script/mod_sched.js"), "utf8");
   const fn = (name) => { const i = src.indexOf("function " + name + "("); let d = 0, j = src.indexOf("{", i); for (; j < src.length; j++) { if (src[j] === "{") d++; if (src[j] === "}") { d--; if (!d) break; } } return src.slice(i, j + 1); };
-  const poSeeds_ = new Function(fn("poGen_") + fn("poDiv_") + fn("poSeeds_") + "; return poSeeds_;")();
+  const poSeeds_ = new Function(fn("poGen_") + fn("poDiv_") + fn("poByBuy_") + fn("poSeeds_") + "; return poSeeds_;")();
   let h = 7; const rnd = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; }, pick = (a) => a[Math.floor(rnd() * a.length)];
   for (let k = 0; k < 3000; k++) {
     const U = k % 2 === 0, n = U ? 12 : 9, gp = pick([10, 13, 14]), rows = [];
@@ -35,13 +35,11 @@ for (let wk = 9; wk <= 13; wk++) for (const T of ["U", "L"]) {
     const full = rows.some((a, i) => rows.some((b, j) => j > i && a.w === b.w && a.t === b.t && a.cr === b.cr && a.pf === b.pf));
     if (full) continue; // level on record, credits and points: the rulebook has nothing left, so either order is fair
     const seeded = PO.seedTable(U ? "U" : "L", rows), lifted = seeded.slice(6).filter((r) => rows.find((x) => x.id === r.id).ins);
-    let mine = seeded.map((r) => r.id).join(",");
-    if (lifted.length > 1) { // desk sorts lifted teams by standings; the rule (Dec 12) is earliest purchase first. Check that, then compare the rest
-      const at = lifted.map((r) => rows.find((x) => x.id === r.id).ins); ok(at.every((v, i) => !i || at[i - 1] < v), `random table ${k}: insured teams not in purchase order`); checks++;
-      const ids = new Set(lifted.map((r) => r.id)); mine = seeded.map((r) => r.id).filter((id) => !ids.has(id)).join(",") + "|" + lifted.length; }
+    if (lifted.length > 1) { const at = lifted.map((r) => rows.find((x) => x.id === r.id).ins); ok(at.every((v, i) => !i || at[i - 1] < v), `random table ${k}: insured teams not in purchase order`); checks++; }
+    const mine = seeded.map((r) => r.id).join(",");
     const desk = poSeeds_(U ? "U" : "L", rows.map((r) => ({ id: r.id, div: r.div, w: r.w, l: r.l, t: r.t, pf: r.pf, cr: r.cr, ins: r.ins,
       pct: (r.w + r.t / 2) / (r.w + r.l + r.t), dpct: (r.dw + r.dt / 2) / (r.dw + r.dl + r.dt || 1) })), {}).map((r) => r.id);
-    const deskS = lifted.length > 1 ? desk.filter((id) => !lifted.some((r) => r.id === id)).join(",") + "|" + lifted.length : desk.join(",");
+    const deskS = desk.join(","); // desk and engine both lift insured teams in purchase order (Rulebook v2.3)
     if (mine !== deskS) { ok(false, `random table ${k}: engine ${mine} vs desk ${deskS}`); break; } else checks++;
   }
 }
