@@ -2121,10 +2121,53 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var rest = [].concat(q.you || [], q.league || [], q.play || [], q.vault || []).sort(function (a, b) {
       var gr = function (x) { return x.group === "league" && (x.scope === "U" || x.scope === "L") ? 1 : GR[x.group] || 0; };
       return (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
+    rest = levelPick(rest); // 🎚️ how many cards this owner gets (engagement levels, below)
     INBOX = NEEDS.slice().concat(rest);
     var clr = boxGet("clr"), pin = boxGet("pin"); FEED_N = INBOX.length; FEED_ALL = INBOX.slice();
     INBOX = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || (!clr[x.id] && !pin[x.id]); }); // things that need you can't be swiped away
     homeBadge();
+  }
+  // 🎚️ Card volume by engagement (commish 12/11: owners who barely use the reel shouldn't get a pile of cards; the ones
+  // having fun get more). Three levels: 0 Starter (everyone at first) = the best 5 a week, 1 Regular = 10, 2 All in = the
+  // whole reel. Things that need you, commish alerts and key dates always come on top. Engaging = a Save, a Done, a quiz
+  // answer or a vote on a reel card (opening the app or scrolling doesn't count). Up a level after a week where you
+  // handled at least half your cards (3 at least), straight away in the current week; down a level after a week with none.
+  // Read from this phone's own Save/Done record (no new tracker). Cards handed out this week stay put (no flicker when a
+  // later drop lands); untouched ones leave with the week, as before. Testers can pin a level: localStorage maffl_lab_lvl.
+  var LV_CAP = [5, 10, 999], LV_TOP = ["math", "result", "next", "tier", "awards", "gotw"], REEL_LV = 2;
+  function serOf(x) { return x.id.split(":")[0]; }
+  function engWeek(wk) { var e = boxGet("eng", wk), h = Object.keys(boxGet("clr", wk)).length + Object.keys(boxGet("pin", wk)).length;
+    return { h: Math.max(h, e.h || 0), d: e.d || 0, l: e.l }; } // l = the level that week ended on (none if the reel wasn't opened)
+  function engUp(e) { return e.h >= Math.max(3, Math.ceil(e.d / 2)); }
+  function reelLevel(acts) {
+    var pin = store("maffl_lab_lvl"); if (pin !== null && pin !== "" && !isNaN(+pin)) return Math.max(0, Math.min(2, +pin));
+    var wk = W.weekNumber || 0, lv = 0;
+    for (var w = Math.max(1, wk - 6); w < wk; w++) { var e = engWeek(w), fin = e.l != null ? e.l : engUp(e) ? Math.min(2, lv + 1) : lv;
+      lv = e.h ? fin : Math.max(0, fin - 1); }
+    var cur = engWeek(wk); cur.l = cur.l || 0; cur.h = Math.max(cur.h, Object.keys(boxGet("clr")).length + Object.keys(boxGet("pin")).length + acts);
+    if (engUp(cur)) lv = Math.min(2, lv + 1);
+    return Math.max(lv, cur.l); // a level earned this week holds until the week ends
+  }
+  function levelPick(rest) {
+    var mine = SUM.mine || {}, acts = rest.filter(function (x) { var c = x.c || {}, m = c.quiz ? mine[c.quiz.ref] || {} : {};
+      return ((x.id === "gotw" || serOf(x) === "poll") && c.voted) || Object.keys(m).some(function (k) { return m[k]; }); }).length;
+    var lv = REEL_LV = reelLevel(acts), dl = boxGet("dlv"), out = [];
+    var free = function (x) { return /^(alert|deadline)$/.test(serOf(x)); }, isTop = function (x) { return LV_TOP.indexOf(serOf(x)) >= 0; };
+    var counted = function () { return out.filter(function (x) { return !free(x); }).length; };
+    if (lv >= 2) out = rest.slice();
+    else {
+      rest.forEach(function (x) { if (free(x) || dl[x.id]) out.push(x); });
+      LV_TOP.forEach(function (s) { rest.forEach(function (x) {
+        if (serOf(x) !== s || out.indexOf(x) >= 0 || counted() >= LV_CAP[lv]) return;
+        if (!lv && s === "result" && out.some(function (y) { return serOf(y) === "math"; })) return; // game night: Tonight's math takes the result's spot
+        out.push(x); }); });
+      if (lv === 1) rest.forEach(function (x) { // room for 5 more, beyond the best ones
+        if (out.indexOf(x) < 0 && out.filter(function (y) { return !free(y) && !isTop(y); }).length < LV_CAP[1] - LV_CAP[0]) out.push(x); });
+    }
+    out.forEach(function (x) { if (!free(x)) dl[x.id] = 1; }); boxSet("dlv", dl);
+    var e = boxGet("eng"), h = Object.keys(boxGet("clr")).length + Object.keys(boxGet("pin")).length + acts;
+    boxSet("eng", { h: Math.max(h, e.h || 0), d: Math.max(counted(), e.d || 0), l: Math.max(lv, e.l || 0) });
+    return rest.filter(function (x) { return out.indexOf(x) >= 0; });
   }
   function homeBadge() { var sn = seen(), n = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || !sn[x.id]; }).length, h = document.querySelector('[data-tab="home"] span'); if (h) { h.className = "hbadge"; h.setAttribute("data-n", n || ""); } }
   function renderHome() {
@@ -2182,7 +2225,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!x) return '<div class="dcard done-card">' + (cl ? '<div class="zero" style="background:var(--navy)">' + cl + '</div><h3 style="font:700 28px/1.1 var(--display);margin-top:10px">That\'s everything</h3>' +
         '<p class="p" style="margin-top:6px">' + (cl === 1 ? "1 card is" : cl + " cards are") + ' still in your reel. Swipe each one: ← done, → save.' + (nn ? ' The ' + (nn === 1 ? "one" : nn) + ' at the top that need' + (nn === 1 ? "s" : "") + ' you stay until handled.' : '') + '</p>'
       : '<div class="zero">✓</div><h3 style="font:700 30px/1.1 var(--display);margin-top:10px">All caught up</h3>' +
-        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your reel." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are up top." : "") + ' New cards land with the morning and evening updates.</p>') +
+        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your reel." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are up top." : "") + ' New cards land with the morning and evening updates.' + (REEL_LV < 2 ? ' Save or clear the cards you get, and more come your way.' : '') + '</p>') +
       '<div class="btns" style="width:100%;margin-top:16px"><button class="b pri" id="dchat">💬 Chat</button><button class="b" data-go="match">⚔️ Your game</button></div>' +
       '<div class="btns" style="width:100%;margin-top:8px"><button class="b" data-board="1">📣 League board</button></div>' +
       (INBOX.length > 1 ? '<button class="again" id="dagain">Back to the top</button>' : '') +
