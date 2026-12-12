@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.11";
+var VERSION = "1.12";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -113,7 +113,7 @@ function health_() {
   var stuck = false; try { need_("daily"); stuck = dailyStuck_(); } catch (e) {}
   var dailyOk = (daily === null || daily <= 810) && !stuck, healthy = tick !== null && tick <= 40 && dailyOk;
   if (!healthy) try { var hc = CacheService.getScriptCache(); if (!hc.get("healthwarn")) { hc.put("healthwarn", "1", 21600);
-    alertMail_("REEL health check failed: " + (tick === null || tick > 40 ? "the 15-minute robot last ran " + (tick === null ? "never" : tick + " min ago") + ". Check Apps Script → Triggers. " : "") + (dailyOk ? "" : stuck ? "today's daily run died and won't retry on its own. " : "the daily run last ran " + Math.round(daily / 60) + " hours ago.")); } } catch (e) {}
+    alertMail_("MAFFL HQ health check failed: " + (tick === null || tick > 40 ? "the 15-minute robot last ran " + (tick === null ? "never" : tick + " min ago") + ". Check Apps Script → Triggers. " : "") + (dailyOk ? "" : stuck ? "today's daily run died and won't retry on its own. " : "the daily run last ran " + Math.round(daily / 60) + " hours ago.")); } } catch (e) {}
   return { ok: true, healthy: healthy, version: VERSION, tickMin: tick, dailyMin: daily, dailyStuck: stuck, syncOk: sync.ok !== false, mailLeft: mail };
 }
 

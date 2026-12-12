@@ -6,6 +6,9 @@ Last updated: 2026-12-11 (chat) · 🟢 Back in live mode · 🧹 test data rese
 League, More), its passphrase login, trades, credit perks, the Apps Script backend and the robots behind it.
 When a chat message starts with **REEL**, it's about this. Read this page first, then `APP_DESIGN.md`.
 
+> **🏷️ Name (commish 12/12):** REEL is the working name only. Everything owners or the commish read says **MAFFL HQ**,
+> and the Home card list is "your feed". Code and doc names keep REEL.
+
 > **🟢 Back in live mode 2026-12-11 (commish):** `REEL_MODE = "live"`, robots running, owner emails and push alerts still commish-only; everyone moves over at season's end.
 >
 > **💤 Resting since 2026-11-24 (commish).** No mid-season launch: beta feedback was that a second app on top of ESPN is

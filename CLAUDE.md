@@ -138,6 +138,11 @@ backend, credit sync). A message starting with **REEL** is about it: read `_ops/
 built, roadmap, backlog) and `_ops/docs/APP_DESIGN.md` (governing doc) before anything else, and update REEL.md in
 the same commit when something is built, decided or dropped.
 
+**Owners never see the word REEL (commish 12/12).** REEL is only the working name while it was tested beside the
+classic site; from the Jan 6, 2027 switch the app is just **MAFFL HQ**. Any text an owner or the commish reads (app
+screens, toasts, alerts, emails, chat posts, desk posts) says MAFFL HQ, and the Home card list is "your feed", not
+"your reel". Code names (`REEL_MODE`, `reel_cutover.py`, `REEL*.md`) stay as they are.
+
 ## App backend (added 2026-11-02)
 
 - `_ops/apps-script/logic.js` is **live backend code**: the Apps Script loader (`Code.gs`, bound to the

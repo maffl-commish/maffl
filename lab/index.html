@@ -979,7 +979,7 @@
 <button class="upd" id="upd" type="button">✨ Update ready · <b>Tap to refresh</b></button>
 <div class="undo" id="undo"><span id="undot"></span><button id="undob">Undo</button></div>
 <div class="tour" id="tour" role="dialog" aria-live="polite"></div>
-<div class="rest" id="rest"><h2>REEL is resting</h2><p>MAFFL HQ is taking a short break for an update. Check back soon.</p></div>
+<div class="rest" id="rest"><h2>MAFFL HQ is resting</h2><p>It's taking a short break for an update. Check back soon.</p></div>
 <div class="fbnudge" id="fbnudge" role="dialog" aria-live="polite"></div>
 <div class="dk" id="desk"><div class="dkhead"><div><div class="ct">Commish desk</div><small id="dkupd"></small></div><button class="cb" id="dkref" aria-label="Refresh">↻</button><button class="cb dkx" id="dkclose" aria-label="Close">✕</button></div><div class="dkbody" id="dkbody"></div></div>
 
@@ -1241,7 +1241,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     getText("../rules.html").then(function (t) { RULES_HTML = t; SIDE.rules = "ok"; }).catch(function () { SIDE.rules = "fail"; }).then(function () { sideLanded("rules"); });
     loadRosters(); // ESPN rosters + the draft CSV (prices, history); each refreshes Team when it lands
     var main = getText("../weekly.html").then(function (t) {
-      bootMsg("Setting up your reel");
+      bootMsg("Setting up your feed");
       SHORT = extract(t, "const SHORT_NAMES = ") || {};
       WEEKS = extract(t, "const WEEKS = ").slice().sort(function (a, b) { return a.weekNumber - b.weekNumber; });
       W = LATEST = WEEKS[WEEKS.length - 1];
@@ -2503,9 +2503,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function cardHTML(x) {
     var cl = clearable().length, nn = INBOX.length - cl;
     if (!x) return '<div class="dcard done-card">' + (cl ? '<div class="zero" style="background:var(--navy)">' + cl + '</div><h3 style="font:700 28px/1.1 var(--display);margin-top:10px">That\'s everything</h3>' +
-        '<p class="p" style="margin-top:6px">' + (cl === 1 ? "1 card is" : cl + " cards are") + ' still in your reel. Swipe each one: ← done, → save.' + (nn ? ' The ' + (nn === 1 ? "one" : nn) + ' at the top that need' + (nn === 1 ? "s" : "") + ' you stay until handled.' : '') + '</p>'
+        '<p class="p" style="margin-top:6px">' + (cl === 1 ? "1 card is" : cl + " cards are") + ' still in your feed. Swipe each one: ← done, → save.' + (nn ? ' The ' + (nn === 1 ? "one" : nn) + ' at the top that need' + (nn === 1 ? "s" : "") + ' you stay until handled.' : '') + '</p>'
       : '<div class="zero">✓</div><h3 style="font:700 30px/1.1 var(--display);margin-top:10px">All caught up</h3>' +
-        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your reel." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are up top." : "") + ' New cards land with the morning and evening updates.' + (REEL_LV < 2 ? ' Save or clear the cards you get, and more come your way.' : '') + '</p>') +
+        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your feed." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are up top." : "") + ' New cards land with the morning and evening updates.' + (REEL_LV < 2 ? ' Save or clear the cards you get, and more come your way.' : '') + '</p>') +
       '<div class="btns" style="width:100%;margin-top:16px"><button class="b pri" id="dchat">💬 Chat</button><button class="b" data-go="match">⚔️ Your game</button></div>' +
       '<div class="btns" style="width:100%;margin-top:8px"><button class="b" data-chat-room="league">📣 League chat</button></div>' +
       (INBOX.length > 1 ? '<button class="again" id="dagain">Back to the top</button>' : '') +
@@ -2537,14 +2537,14 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       '<p class="meta" style="margin:-4px 0 12px">' + (saved ? "Stays here until you send it back or mark it done." : "Cleared cards stay here " + DONE_DAYS + " days, then drop off. The stories are still in League.") + '</p>' +
       a.map(function (it, i) { var old = it.w !== RWK();
         return '<div class="needc">' + (live(it) || it.html) +
-          '<div class="svbtns">' + (old ? '' : '<button class="b" data-bk="back" data-i="' + i + '">↩ Back to reel</button>') +
+          '<div class="svbtns">' + (old ? '' : '<button class="b" data-bk="back" data-i="' + i + '">↩ Back to feed</button>') +
           (saved ? '<button class="b" data-bk="done" data-i="' + i + '">✓ Done</button>' : '<button class="b" data-bk="save" data-i="' + i + '">⭐ Save</button>') + '</div></div>'; }).join(""));
     paint($("sb"));
     $("sb").querySelectorAll("[data-bk]").forEach(function (b) { b.onclick = function () {
       var it = a[+b.dataset.i], op = b.dataset.bk; mark(kind, it, false);
       if (op === "done") mark("clr", it, true); if (op === "save") mark("pin", it, true);
       tap("reel", kind + ":" + op + ":" + it.id); renderHome(); openBucket(kind);
-      toast(op === "done" ? "✓ Done" : op === "save" ? "⭐ Saved" : "Back in your reel"); }; });
+      toast(op === "done" ? "✓ Done" : op === "save" ? "⭐ Saved" : "Back in your feed"); }; });
   }
   function undoBar(msg, fn) {
     var u = $("undo"); $("undot").textContent = msg; u.classList.add("on");
@@ -4991,7 +4991,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (DK.view === "usage") { b.innerHTML = deskPills() + usageHTML(); b.scrollTop = st; return; }
     if (!d) { b.innerHTML = deskPills() + ld("Opening the desk…"); return; }
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
-    b.innerHTML = deskPills() + dkNeedsHTML(d) + (DESKMODE ? '<p class="dknm">REEL is resting until the off-season. This desk keeps your weekly commish jobs.</p>' : '') +
+    b.innerHTML = deskPills() + dkNeedsHTML(d) + (DESKMODE ? '<p class="dknm">The app is resting until the off-season. This desk keeps your weekly commish jobs.</p>' : '') +
       '<div class="dkh"><h3>Run the league</h3></div>' + dkSeasonGroup(d) + dkCreditsGroup(d) + dkTradesGroup(d) + dkEspnGroup() + dkOwnersGroup(d) + dkSystemGroup(d) +
       dkGroup("log", "🗒️ Log", today ? today + " today" : "Newest first", "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
@@ -5018,7 +5018,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var off = (d && d.season ? d.season : SUM.season) === "off", prev = offPreview(), at = d && d.seasonAt ? new Date(d.seasonAt) : null;
     return '<div class="dsk"><div class="dkpoll"><span>🗓️ Season</span><span class="stp' + (off ? ' gold' : '') + '">' + (off ? 'Off-season' : 'In season') + '</span></div>' +
       '<div class="seg" style="margin:8px 0 6px"><button data-season="in"' + (!off ? ' class="on"' : '') + '>In season</button><button data-season="off"' + (off ? ' class="on"' : '') + '>Off-season</button></div>' +
-      '<div class="meta">' + (off ? 'Owners see the Next season screen and the off-season reel. The daily run skips week results, roster moves and waiver posts.' : 'Changes only when you flip it. Nobody gets an alert either way.') +
+      '<div class="meta">' + (off ? 'Owners see the Next season screen and the off-season feed. The daily run skips week results, roster moves and waiver posts.' : 'Changes only when you flip it. Nobody gets an alert either way.') +
       (at ? ' Last switched ' + at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : '') + '</div>' +
       (off ? '' : '<label class="tg"><div><b>Preview on my phone only</b><small>See off-season mode here. Owners see no change.</small></div><input type="checkbox" id="dkoffprev"' + (prev ? ' checked' : '') + '></label>') + '</div>';
   }
@@ -5120,13 +5120,13 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var el = e.target.closest("[data-season]"); if (!el || !ME || !ME.commish) return;
     var v = el.dataset.season, cur = DESK && DESK.season ? DESK.season : SUM.season === "off" ? "off" : "in"; if (v === cur) return;
     var toOff = v === "off";
-    confirmBox(toOff ? "Switch REEL to Off-season?" : "Switch REEL back to In season?", '<p class="p">' + (toOff
-      ? 'Every owner sees the Next season screen on Match, the 2026 in review cards in the reel, and their 2026 final on Team. The daily run stops posting week results, roster moves and waiver news.'
+    confirmBox(toOff ? "Switch MAFFL HQ to Off-season?" : "Switch MAFFL HQ back to In season?", '<p class="p">' + (toOff
+      ? 'Every owner sees the Next season screen on Match, the 2026 in review cards in the feed, and their 2026 final on Team. The daily run stops posting week results, roster moves and waiver news.'
       : 'Owners see the weekly games, cards and standings again. The daily run starts posting week results, roster moves and waiver news on its next run.') + ' Nobody gets an alert or a text about the switch, and you can flip it back anytime.</p>', toOff ? "Switch to Off-season" : "Switch to In season", false).then(function (yes) { if (!yes) return; busy(1);
       api("deskact", Object.assign(creds(), { op: "season", target: "", season: v })).then(function (r) { busy(0);
         if (!r.ok) { toast(r.error || "Didn't switch"); return; }
         SUM.season = r.season; saveSum(SUM); if (DESK) { DESK.season = r.season; DESK.seasonAt = new Date().toISOString(); }
-        seasonRedraw(); toast(r.season === "off" ? "🗓️ REEL is in Off-season mode" : "🏈 REEL is back In season"); if (DK.open) loadDeskLog(); })
+        seasonRedraw(); toast(r.season === "off" ? "🗓️ MAFFL HQ is in Off-season mode" : "🏈 MAFFL HQ is back In season"); if (DK.open) loadDeskLog(); })
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
   document.addEventListener("click", function (e) { // 🔐 old passphrases on/off (audit 12/12)
     var el = e.target.closest("[data-oldpins]"); if (!el || !ME || !ME.commish) return;
@@ -5272,7 +5272,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!f.scr || f.scr === "home") {
       var cd = {}; views.forEach(function (r) { if (r[4] !== "home" || !r[3]) return; var c = cd[r[3]] = cd[r[3]] || { w: r[3], v: 0, sec: 0, who: {} }; c.v++; c.sec += r[5]; c.who[r[1]] = 1; });
       var cl = Object.keys(cd).map(function (k) { return cd[k]; }).sort(function (a, b) { return b.sec - a.sec || b.v - a.v; }).slice(0, 12), cmx = Math.max.apply(null, cl.map(function (c) { return c.sec; }).concat([1]));
-      if (cl.length) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">🏠 Reel cards they stop on</div>' + cl.map(function (c) {
+      if (cl.length) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">🏠 Feed cards they stop on</div>' + cl.map(function (c) {
           return '<div class="usgr" style="cursor:default"><div class="usgl"><b>' + esc(c.w) + '</b><span class="usgv">' + usgDur(c.sec) + '</span></div>' + meter(c.sec, cmx) +
             '<small class="meta">' + c.v + ' stop' + (c.v === 1 ? '' : 's') + ' · avg ' + usgDur(Math.round(c.sec / c.v)) + (f.who ? '' : ' · ' + Object.keys(c.who).length + ' owner' + (Object.keys(c.who).length === 1 ? '' : 's')) + '</small></div>'; }).join("") + '</div>';
     }
@@ -5949,7 +5949,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // (or "" to stay), target, title, text]. Tab buttons get a gold ring; anything else a cut-out. A target that
   // isn't on screen (no live game yet, rosters still loading) is skipped.
   var TOUR_STEPS = [
-    ["home", "[data-tab='home']", "🏠 Home", "Your reel: the latest stories, picked for you. Swipe ← when you're done with a card, → to save it."],
+    ["home", "[data-tab='home']", "🏠 Home", "Your feed: the latest stories, picked for you. Swipe ← when you're done with a card, → to save it."],
     ["team", "[data-tab='team']", "🏈 Team", "Your team: roster, trades and credits. Make offers with players and credits, and ask for credit perks."],
     ["team", "#tseg", "Roster · Trades · Credits", "Switch between your roster, your trade offers and your credits here."],
     ["team", ".rrow", "Every player, one screen", "Tap any player for his week by week, his status, or to put him on the trade block. Wherever a player shows up in the app, tapping him opens the same screen."],

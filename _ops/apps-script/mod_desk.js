@@ -190,7 +190,7 @@ function deskAct_(me, b) {
     var sv = String(b.season || ""); if (sv !== "in" && sv !== "off") return { ok: false, error: "Pick In season or Off-season" };
     if (season_() === sv) return { ok: true, season: sv, same: true };
     setProp_("SEASON", sv); setProp_("SEASON_AT", new Date().toISOString()); log_(me.owner, "season", sv, sv, "", "");
-    deskPost_("note", sv === "off" ? "🗓️ REEL is in Off-season mode. Owners see the Next season screen and the off-season reel; the daily run stops week wraps, roster moves and waiver posts." : "🗓️ REEL is back In season. Week results, roster moves and waiver posts start again with the next daily run.", "", "SEASON");
+    deskPost_("note", sv === "off" ? "🗓️ MAFFL HQ is in Off-season mode. Owners see the Next season screen and the off-season feed; the daily run stops week wraps, roster moves and waiver posts." : "🗓️ MAFFL HQ is back In season. Week results, roster moves and waiver posts start again with the next daily run.", "", "SEASON");
     return { ok: true, season: sv }; }
   if (b.op === "showdown") { // ⚔️ who won a Showdown series: U = the Upper team that stays up (9 v 10), L = the Lower team that goes up (3 v 4)
     var st = offState_(), tr = String(b.tier || ""), w = String(b.winner || "").trim(); if (tr !== "U" && tr !== "L") return { ok: false, error: "Pick Upper or Lower" };
