@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), 💡 floating feedback button off
+**Last updated:** 2026-12-12 by Claude (chat), 📊 roster bar charts easier to see
 
 ## Now
 
@@ -33,6 +33,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-12 · REEL · 📊 **Roster bar charts easier to see** (commish: some bar colors on the Team tab player rows were barely visible on phones). Started weeks are a solid blue (#4a6694, was pale #9fb0c9), benched weeks are hollow with a gray-blue outline (were a near-white fill), weeks with no lineup data are a mid gray (#8593a9, was the border color), and the latest week stays gold with a darker gold outline. Every bar edge is now at least 3:1 against the white row. Same benched look on the player page's Week by week chart and its legend. Lab app only, no backend change.
 - 2026-12-12 · REEL · 💡 **Floating feedback button off** (commish: "too much in bottom right… bright and distracting"). Feedback = 💡 Ideas & feedback in You + the occasional one-tap 👍/👎 question (max 1 a week, none in the first 3 days; 👎 opens the note box). Lab app only, no backend change.
 - 2026-12-12 · REEL · 🏆 **League tab rethought + division standings** (commish: "Build it"): League opens on one search (rules, teams, owners, seasons, players) with Standings and Rules under it and a short list; the Board page is gone (League chat has those posts). Standings follow the rulebook seeding (it was wins then points: Happy Valley showed 7th, really the #3 seed); Upper has Divisions / Seeds views, Playoffs (bracket + series) from Week 14 final; Lower keeps one table with the promotion lines. Reel cards (your division, promotion race, other tier, 2026 in review, key dates) link to the right page, ‹ Back returns to the card.
 - 2026-12-12 · REEL · 🐞 **App errors off owners' screens, onto the desk** (commish: the error list on You was clutter for older owners): You no longer shows "App errors on this phone" or its Clear button (the old on-phone list is wiped on next open); a crashed screen says "Tap Try again. The commish gets a note about it." Errors already reached the desk log as one 🐞 note per owner an hour (backend `tapLog_`); now ⚙️ System lists them by owner for 7 days, and new ones show a 🐞 line in Needs you until Mark seen. Also fixed the Home crash behind the commish's own errors (Dec 4, Dec 11: `SUM.mine` missing): every summary is filled in by `sumFix()`. App only, no backend change.

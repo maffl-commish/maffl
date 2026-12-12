@@ -410,9 +410,10 @@
   .rgrp{font:700 11px var(--display);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:14px 2px 6px}
   .rrow{gap:10px;align-items:center}.rslot{flex:0 0 40px;font:700 11px var(--display);color:var(--navy);background:var(--navy-soft);border-radius:6px;padding:5px 0;text-align:center}
   .rmain{flex:1;min-width:0;text-align:left}.rmain .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.injt{color:var(--loss);font-weight:600}
-  .spark{flex:0 0 auto}.spark rect{fill:var(--border)}.spark rect.s{fill:#9fb0c9}.spark rect.b{fill:var(--border);opacity:.55}.spark rect.l{fill:var(--gold)}.spark rect.l.b{opacity:.5}
-  .wkbars .bn i{background:#c9d3e3}.wkbars .bn small{color:var(--loss);font-weight:700}
-  .lgS,.lgB{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);vertical-align:-1px;margin:0 2px 0 4px}.lgB{background:#c9d3e3}
+  /* Roster sparkline (commish 12/12: some bars too faint on phones). Every bar edge >= 3:1 on white. Solid = started, hollow = benched, gold = latest week. */
+  .spark{flex:0 0 auto}.spark rect{fill:#8593a9}.spark rect.s{fill:#4a6694}.spark rect.b{fill:#eef1f6;stroke:#73819a;stroke-width:1}.spark rect.l{fill:var(--gold);stroke:#b87700;stroke-width:1}.spark rect.l.b{fill:#fff3dc}
+  .wkbars .bn i{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}.wkbars .bn small{color:var(--loss);font-weight:700}
+  .lgS,.lgB{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);vertical-align:-1px;margin:0 2px 0 4px}.lgB{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}
   .rnum{flex:0 0 52px;text-align:right}.rnum b{display:block;font:700 17px/1 var(--display);color:var(--navy)}.rnum small{font-size:10px;color:var(--muted)}
   .blk{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 10px;overscroll-behavior-x:contain}.blk::-webkit-scrollbar{display:none}
   .blkc{flex:0 0 156px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:12px;padding:10px;box-shadow:0 2px 6px var(--navy-shadow)}
@@ -3307,7 +3308,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var ws = wkList(p).slice(-8); if (!ws.length) return '';
     var mx = Math.max(25, Math.max.apply(null, ws.map(function (w) { return w.pts; }))), bw = 6, gap = 2, H = 22;
     return '<svg class="spark" width="' + (ws.length * (bw + gap)) + '" height="' + H + '" viewBox="0 0 ' + (ws.length * (bw + gap)) + ' ' + H + '" aria-hidden="true">' + ws.map(function (w, k) {
-      var hgt = Math.max(1.5, H * Math.max(0, w.pts) / mx); return '<rect x="' + (k * (bw + gap)) + '" y="' + (H - hgt) + '" width="' + bw + '" height="' + hgt + '" rx="1.5"' + (k === ws.length - 1 ? ' class="l' + (w.s === false ? ' b' : '') + '"' : w.s === false ? ' class="b"' : w.s ? ' class="s"' : '') + '/>'; }).join("") + '</svg>';
+      var hgt = Math.max(1.5, H * Math.max(0, w.pts) / mx), o = (w.s === false || k === ws.length - 1) ? 0.5 : 0; // stroked bars: keep the outline inside the bar
+      if (o) hgt = Math.max(2, hgt); return '<rect x="' + (k * (bw + gap) + o) + '" y="' + (H - hgt + o) + '" width="' + (bw - 2 * o) + '" height="' + (hgt - 2 * o) + '" rx="1.5"' + (k === ws.length - 1 ? ' class="l' + (w.s === false ? ' b' : '') + '"' : w.s === false ? ' class="b"' : w.s ? ' class="s"' : '') + '/>'; }).join("") + '</svg>';
   }
   function rosterRow(p, slotLbl) {
     var b = blockOf(p.tier, p.name, p.owner);
