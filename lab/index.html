@@ -753,6 +753,7 @@
   .hdr{position:relative}
   .netbar{position:absolute;left:0;right:0;bottom:-1px;height:3px;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none}
   .netbar.on{opacity:1}
+  .tmbar{background:var(--gold-soft);border-top:1px solid var(--gold);color:var(--navy);font:600 12px var(--body);text-align:center;padding:4px 8px}.tmbar a{color:inherit}
   .netbar::before{content:"";position:absolute;top:0;bottom:0;width:35%;background:var(--gold);border-radius:3px;animation:netb 1.1s ease-in-out infinite}
   @keyframes netb{from{left:-35%}to{left:100%}}
   @media (prefers-reduced-motion:reduce){.spin,.netbar::before,.boot img{animation-duration:2.4s}}
@@ -986,6 +987,7 @@
       <button class="dkbtn" id="dkbtn" data-desk-open="1" aria-label="Commish desk">📥<i id="dkn"></i></button>
       <button class="chip" id="chip" aria-label="You: settings, help, sign out">··</button>
     </div>
+    <div class="tmbar" id="tmbar" hidden>🧪 Test mode · only you see this · <a href="#" id="tmoff">Turn off</a></div>
   </header>
   <main id="views">
     <div id="boot" class="boot"><img alt="" src="../maffl-logo-192.png"><span class="spin lg"></span><b>Loading the league…</b><small id="bootmsg">Getting this week's Pulse</small></div>
@@ -2065,7 +2067,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // Monday Feb 1, 2027, 5 AM ET (issue 101, 102…). Per-issue keys (seen, Saved/Done, quiz refs, levels) use RWK().
   var OFF_FEB1 = Date.UTC(2027, 1, 1, 10), OFF_PREP = Date.UTC(2027, 7, 9, 9); // draft prep: 4 weeks before the Labor Day draft (Mon Sep 6)
   try { localStorage.removeItem("maffl_lab_offprev"); } catch (e) {} // old preview flag: never leave a phone stuck in it
-  function offSeason() { return !!(SUM && SUM.season === "off"); }
+  // 🧪 Test mode (commish 12/12): one switch at the bottom of desk → ⚙️ System, on this phone only, off by default. Off: no test
+  // tool shows anywhere and no test pin counts. On: a 🧪 strip at the top and a 🧪 Test tools group on the desk (off-season preview,
+  // test scores, pretend date, feed level, test alert + to-dos, tour replay, the ESPN test league). Owners never see any of it.
+  // Turning it off clears every pin below, so nothing lingers.
+  var TEST_KEYS = ["maffl_lab_t_off", "maffl_lab_sim", "maffl_lab_now", "maffl_lab_lvl", "maffl_lab_testtodo"];
+  function testMode() { return !!(ME && ME.commish && store("maffl_lab_testmode") === "1"); }
+  function testPin(k) { return testMode() ? store(k) : null; }
+  function offPreview() { return testMode() && store("maffl_lab_t_off") === "1"; }
+  function offSeason() { return !!(SUM && SUM.season === "off") || offPreview(); }
   function RWK() { if (!offSeason()) return W.weekNumber; var t = nowMs(); return t < OFF_FEB1 ? 100 : 101 + Math.floor((t - OFF_FEB1) / 6048e5); }
   function issueStart(n) { return n <= 100 ? Date.UTC(2027, 0, 4, 10) : OFF_FEB1 + (n - 101) * 6048e5; }
   var BUDGET_SEASONOFF = { you: 6, league: 6, play: 2, vault: 3 };
@@ -2102,7 +2112,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var DROP_OF = { result: "ed", surv: "ed", div: "ed", movers: "ed", need: "prev", big: "prev", tier: "ed", credits: "ed", awards: "ed", coach: "ed", high: "ed", elite5: "ed", other: "ed",
     gotw: "play", quiz: "play", throwback: "vault", pay: "vault", names: "vault", next: "prev", history: "prev", tidbit: "wknd", owner: "wknd", records: "wknd" };
   var DROP_H = { ed: 0, play: 12, vault: 24, prev: 60, wknd: 84 };
-  function nowMs() { var o = Number(store("maffl_lab_now")) || 0; return o || Date.now(); } // testers can pin "now" (localStorage maffl_lab_now)
+  function nowMs() { var o = Number(testPin("maffl_lab_now")) || 0; return o || Date.now(); } // 🧪 Test mode can pin "now" (maffl_lab_now)
   function weekTue(n) { return Date.UTC(2026, 8, 15, 10) + (n - 1) * 7 * 864e5; } // 5 AM EST / 6 AM EDT: the 5 AM run has landed either way
   function releaseOf(x) { var sr = x.series || x.id.split(":")[0], d = DROP_OF[sr];
     if (offSeason()) { var oh = OFF_DROP[sr], n = RWK(); if (oh != null && n > 100) return issueStart(n) + oh * 3600e3; var t0 = x.at ? new Date(x.at).getTime() : 0; return t0 || Infinity; }
@@ -2442,7 +2452,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // answer or a vote on a reel card (opening the app or scrolling doesn't count). Up a level after a week where you
   // handled at least half your cards (3 at least), straight away in the current week; down a level after a week with none.
   // Read from this phone's own Save/Done record (no new tracker). Cards handed out this week stay put (no flicker when a
-  // later drop lands); untouched ones leave with the week, as before. Testers can pin a level: localStorage maffl_lab_lvl.
+  // later drop lands); untouched ones leave with the week, as before. 🧪 Test mode can pin a level (maffl_lab_lvl).
   var LV_CAP = [5, 10, 999], LV_TOP = ["math", "result", "next", "tier", "awards", "gotw"], REEL_LV = 2;
   // 🎯 Playoff weeks (W 9–13 = Weeks 10–14): your race and the biggest game join the best five; What you need too in
   // Weeks 13–14, bumping the tier headline (commish 12/12: "Yes, bump it"). Awards and the Game of the Week vote go to Regular.
@@ -2453,7 +2463,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     return { h: Math.max(h, e.h || 0), d: e.d || 0, l: e.l }; } // l = the level that week ended on (none if the reel wasn't opened)
   function engUp(e) { return e.h >= Math.max(3, Math.ceil(e.d / 2)); }
   function reelLevel(acts) {
-    var pin = store("maffl_lab_lvl"); if (pin !== null && pin !== "" && !isNaN(+pin)) return Math.max(0, Math.min(2, +pin));
+    var pin = testPin("maffl_lab_lvl"); if (pin !== null && pin !== "" && !isNaN(+pin)) return Math.max(0, Math.min(2, +pin));
     var wk = RWK() || 0, lv = 0, off = offSeason();
     if (off) for (var lw2 = 17; lw2 >= 1; lw2--) { var le = engWeek(lw2); if (le.l != null) { lv = le.l; break; } } // 🗓️ keep the level the season ended on
     for (var w = Math.max(off ? 100 : 1, wk - 6); w < wk; w++) { var e = engWeek(w), fin = e.l != null ? e.l : engUp(e) ? Math.min(2, lv + 1) : lv;
@@ -2664,7 +2674,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var SIM_T0 = 0;
   function allZero(r) { return !!(r && r.ok) && r.games.every(function (g) { return ["home", "away"].every(function (s) { return !g[s] || !g[s].pts; }); }); }
   // The commish only, and only when they turn it on: owners never see made-up scores.
-  function simTester() { return !!(ME && ME.commish); }
+  function simTester() { return testMode(); }
   function simWanted(r) { return allZero(r) && simTester() && store("maffl_lab_sim") === "on"; }
   function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   var SIM_BASE = { QB: 18, RB: 11, WR: 11, TE: 8, K: 8, "D/ST": 7 };
@@ -4753,7 +4763,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       (d.awards || []).filter(function (a) { return a.status === "PENDING"; }).length + (pulseOpen(d) ? 1 : 0) + testTodos();
   }
   // 🧪 Test to-dos (commish 12/5, for trying the 🔔 icon badge): kept on this phone only, never sent to the server.
-  function testTodos() { try { return Math.max(0, parseInt(localStorage.getItem("maffl_lab_testtodo"), 10) || 0); } catch (e) { return 0; } }
+  function testTodos() { if (!testMode()) return 0; try { return Math.max(0, parseInt(localStorage.getItem("maffl_lab_testtodo"), 10) || 0); } catch (e) { return 0; } }
   function setTestTodos(n) { try { n > 0 ? localStorage.setItem("maffl_lab_testtodo", String(n)) : localStorage.removeItem("maffl_lab_testtodo"); } catch (e) {} deskBadge(); drawDesk(); }
   function deskLine(l) {
     if (l.kind === "offer") return "🤝 Trade waiting for your review";
@@ -4930,7 +4940,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   // 🗓️ Schedule (commish 12/2, ported from SPL HQ): any league's weeks from ESPN; tap a team, then the team to swap with (same game =
   // flip home/away), Save → one ESPN write, read back. Real leagues stay read-only until the test league proves playoff-week edits.
-  var SC = { lg: "test", data: {}, wk: {}, edit: null, pick: null, loading: false };
+  var SC = { lg: "U", data: {}, wk: {}, edit: null, pick: null, loading: false };
   var SCL = { test: "🧪 Test league", U: "Upper", L: "Lower" };
   function scName(D, t) { var x = (D.teams || []).filter(function (y) { return y.id === t; })[0]; return x ? (x.owner ? shortOf(x.owner) : x.team) : "Team " + t; }
   function scSub(D, t) { var x = (D.teams || []).filter(function (y) { return y.id === t; })[0]; return x ? (x.owner ? x.team : x.abbrev) : ""; }
@@ -4940,7 +4950,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       if (r && r.ok) { SC.data[lg] = r; SC.edit = null; SC.pick = null; } else toast((r && r.error) || "Couldn't read ESPN"); drawDesk(); })
     .catch(function () { SC.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
   function deskSchedHTML() {
-    var D = SC.data[SC.lg], h = '<div class="chips" style="margin:6px 0 8px">' + ["test", "U", "L"].map(function (k) { return '<button class="chip2' + (SC.lg === k ? ' on' : '') + '" data-sclg="' + k + '">' + SCL[k] + '</button>'; }).join("") + '</div>';
+    if (SC.lg === "test" && !testMode()) SC.lg = "U";
+    var D = SC.data[SC.lg], h = '<div class="chips" style="margin:6px 0 8px">' + (testMode() ? ["test", "U", "L"] : ["U", "L"]).map(function (k) { return '<button class="chip2' + (SC.lg === k ? ' on' : '') + '" data-sclg="' + k + '">' + SCL[k] + '</button>'; }).join("") + '</div>';
     if (!D) return h + (SC.loading ? ld("Reading ESPN…") : '<button class="b pri" data-scload="1">Load from ESPN</button>');
     var wk = scWeek(D), st = ((D.weeks || []).filter(function (x) { return x.wk === wk; })[0] || {}).state, gs = SC.edit || scGames(D, wk).map(function (g) { return { id: g.id, home: g.home, away: g.away, tier: g.tier, final: g.final }; });
     var orig = {}; scGames(D, wk).forEach(function (g) { orig[g.id] = g.home + ":" + g.away; });
@@ -5036,7 +5047,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function deskFaabHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
     var NM = { test: "🧪 Test league", U: "Upper", L: "Lower" };
-    return ["U", "L", "test"].map(function (k) { var F = (H.faab || {})[k], on = !!(H.faabWrite || {})[k]; if (!F) return '<p class="meta">' + NM[k] + ': ' + esc((H.err || {})[k] || "no data") + '</p>';
+    return (testMode() ? ["U", "L", "test"] : ["U", "L"]).map(function (k) { var F = (H.faab || {})[k], on = !!(H.faabWrite || {})[k]; if (!F) return '<p class="meta">' + NM[k] + ': ' + esc((H.err || {})[k] || "no data") + '</p>';
       return '<p class="meta" style="margin:10px 0 4px"><b>' + NM[k] + '</b> · $' + F.budget + ' budget' + (on ? '' : ' · read-only') + '</p>' + F.teams.map(function (t) {
         return '<div class="pog" style="flex-direction:row;align-items:center;justify-content:space-between"><span>' + esc(t.owner ? shortOf(t.owner) : t.team) + ' <small style="display:block">$' + (t.left == null ? "?" : t.left) + ' left · $' + t.spent + ' spent</small></span>' +
           (on ? '<button class="b sm" data-faadd="' + k + ':' + t.id + '">+ / − $</button>' : '') + '</div>'; }).join("") +
@@ -5082,7 +5093,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     .catch(function () { FX.loading = false; toast("Couldn't reach the league server"); drawDesk(); }); }
   function fxName(t) { return t.owner ? shortOf(t.owner) + " · " + t.team : t.team; }
   function deskFixHTML() {
-    var B = FX.base[FX.lg], h = '<div class="chips" style="margin:6px 0 8px">' + ["U", "L", "test"].map(function (k) { return '<button class="chip2' + (FX.lg === k ? ' on' : '') + '" data-fxlg="' + k + '">' + FXL[k] + '</button>'; }).join("") + '</div>';
+    if (FX.lg === "test" && !testMode()) FX.lg = "U";
+    var B = FX.base[FX.lg], h = '<div class="chips" style="margin:6px 0 8px">' + (testMode() ? ["U", "L", "test"] : ["U", "L"]).map(function (k) { return '<button class="chip2' + (FX.lg === k ? ' on' : '') + '" data-fxlg="' + k + '">' + FXL[k] + '</button>'; }).join("") + '</div>';
     if (!B) return h + (FX.loading ? ld("Reading ESPN…") : '<button class="b pri" data-fxload="1">Load teams</button>');
     var wk = FX.sp[FX.lg] || B.sp, wks = []; for (var i = B.cur; i >= 1; i--) wks.push(i);
     h += '<div style="display:flex;gap:8px"><select class="field" id="fxteam" style="flex:1"><option value="">Pick a team…</option>' + B.teams.map(function (t) { return '<option value="' + t.id + '"' + (FX.team[FX.lg] === t.id ? ' selected' : '') + '>' + esc(fxName(t)) + '</option>'; }).join("") + '</select>' +
@@ -5230,7 +5242,6 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function deskTourHTML() {
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && norm(t.owner) !== norm(ME.owner); }).sort(function (a, b) { return a.team.localeCompare(b.team); });
     return '<div class="dsk"><details><summary>👋 Welcome tour</summary>' +
-      '<div class="ditem"><b>Replay it for me</b> <span class="meta">Starts on Home right now.</span><div class="btns">' + deskBtn("tourme", "", "👋 Replay for me", 1) + '</div></div>' +
       '<div class="ditem"><select class="field" id="tourpick"><option value="">Pick an owner…</option>' + owners.map(function (t) { return '<option value="' + esc(t.owner) + '">' + esc(t.team) + ' (' + esc(t.owner) + ')</option>'; }).join("") + '</select>' +
       '<div class="btns">' + deskBtn("tour", "", "Replay for them") + deskBtn("tour", "*", "Everyone") + '</div></div>' +
       '<p class="meta">They see it the next time they open the app, on any phone they use. Each tab\'s part plays on their first visit to it.</p></details></div>';
@@ -5267,7 +5278,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var off = offSeason(), now = Date.now(), up = lDates().filter(function (x) { return x.dueMs > now; }).slice(0, 4);
     var dates = '<div class="dsk"><div class="dkpoll"><span>📆 Key dates</span><button class="b sm" data-dkdates="1">All key dates ›</button></div>' + (up.length ? up.map(function (x) { var dd = Math.ceil((x.dueMs - now) / 864e5);
       return '<div class="ditem"><b>' + esc(x.label) + '</b> <span class="meta">' + esc(x.when) + (x.tier && x.tier !== "All" ? ' · ' + esc(x.tier) : '') + ' · ' + (dd <= 1 ? 'within a day' : 'in ' + dd + ' days') + '</span></div>'; }).join("") : '<p class="meta">Nothing coming up.</p>') + '</div>';
-    return dkGroup("season", "🗓️ Season", (off ? "Off-season" : "In season") + (up[0] ? " · next: " + esc(up[0].when.split(" · ")[0]) : ""), "",
+    return dkGroup("season", "🗓️ Season", (off ? "Off-season" + (offPreview() ? " (🧪 preview)" : "") : "In season") + (up[0] ? " · next: " + esc(up[0].when.split(" · ")[0]) : ""), "",
       deskSeasonHTML(d) + dates + (off ? "" : acc("post", "🏁 Postseason · Weeks 15–17", "", deskPostHTML())) + deskOffHTML(d));
   }
   function dkCreditsGroup(d) {
@@ -5293,15 +5304,53 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var rows = '<div class="dsk"><div class="dkpoll"><span>🤖 Robots</span></div>' + R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
       '<p class="meta">Tap one for what it does and a Run it now button. League server v' + esc(d.version || "?") + (ls && ls.at ? ' · last ledger push ' + ago(ls.at) + (ls.ok ? ' ✓' : ' ⚠️') : '') + '.</p></div>';
     var ef = appErrs().filter(function (g) { return g.fresh; }).length;
-    return dkGroup("system", "⚙️ System", bad ? "⚠️ " + bad + " need" + (bad === 1 ? "s" : "") + " a look" : ef ? "🐞 " + ef + " owner" + (ef === 1 ? "" : "s") + " hit an app error" : warn ? warn + " to check" : "All running · v" + esc(d.version || "?"), bad ? "bad" : ef || warn ? "hot" : "", rows + appErrsHTML() + deskIconHTML());
+    return dkGroup("system", "⚙️ System", bad ? "⚠️ " + bad + " need" + (bad === 1 ? "s" : "") + " a look" : ef ? "🐞 " + ef + " owner" + (ef === 1 ? "" : "s") + " hit an app error" : warn ? warn + " to check" : "All running · v" + esc(d.version || "?"), bad ? "bad" : ef || warn ? "hot" : "", rows + appErrsHTML() + deskIconHTML() +
+      '<div class="dsk"><label class="tg"><div><b>🧪 Test mode</b><small>This phone only. Shows the test tools and previews for you; owners never see a change.</small></div><input type="checkbox" id="dktest"' + (testMode() ? ' checked' : '') + '></label></div>');
   }
+  // 🧪 Test tools group (only while Test mode is on). Everything here stays on this phone, except a test alert, which goes only to you.
+  function tmLocal(ms) { var d = new Date(ms), z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  function dkTestGroup() {
+    if (!testMode()) return "";
+    var realOff = SUM && SUM.season === "off", pinNow = Number(store("maffl_lab_now")) || 0, lv = store("maffl_lab_lvl"), lvOn = lv !== null && lv !== "" && !isNaN(+lv) ? String(+lv) : "auto";
+    var tg = function (id, t, sub, on) { return '<label class="tg"><div><b>' + t + '</b><small>' + sub + '</small></div><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>'; };
+    var push = iconCan() && Notification.permission === "granted" && pushIsOn(), tt = store("maffl_lab_testtodo") ? testTodos() : 0;
+    return dkGroup("test", "🧪 Test tools", "This phone only", "",
+      '<div class="dsk">' + (realOff ? '' : tg("dkt_off", "Preview off-season", "See the off-season app here.", offPreview())) +
+        tg("dkt_sim", "Test scores", "Fake points on Match until a week kicks off.", store("maffl_lab_sim") === "on") +
+        '<div class="ditem"><b>Pretend it\'s</b> <span class="meta">Feed drops and countdowns act as if it were this time.</span>' +
+          '<div style="display:flex;gap:8px;align-items:center"><input type="datetime-local" class="field" id="dkt_now" style="flex:1" value="' + (pinNow ? tmLocal(pinNow) : '') + '">' + (pinNow ? '<button class="b sm" id="dkt_nowx">Now</button>' : '') + '</div></div>' +
+        '<div class="ditem"><b>Feed level</b> <span class="meta">How many cards your feed gets.</span><div class="chips" style="margin:6px 0 0">' +
+          [["auto", "Auto"], ["0", "Starter 5"], ["1", "Regular 10"], ["2", "All in"]].map(function (o) { return '<button class="chip2' + (lvOn === o[0] ? ' on' : '') + '" data-tlvl="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div></div>' +
+        '<div class="ditem"><b>Alerts and the to-do count</b><div class="btns">' + (push ? '<button class="b sm" id="dkptest">🔔 Send me a test alert</button>' : '') +
+          '<button class="b sm" id="dktt">＋ Test to-do</button>' + (tt ? '<button class="b sm" id="dkttx">Clear ' + tt + '</button>' : '') + '</div></div>' +
+        '<div class="ditem"><b>Welcome tour</b> <span class="meta">Starts on Home right now.</span><div class="btns">' + deskBtn("tourme", "", "👋 Replay for me") + '</div></div>' +
+        '<p class="meta">ESPN fixes and the FAAB reset also show the 🧪 Test league while this is on. Turning Test mode off clears all of the above.</p></div>');
+  }
+  function tmBar() { var b = $("tmbar"); if (b) b.hidden = !testMode(); }
+  function tmSet(on) {
+    store("maffl_lab_testmode", on ? "1" : "0");
+    if (!on) { TEST_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); if (SC.lg === "test") SC.lg = "U"; if (FX.lg === "test") FX.lg = "U"; }
+    else { DK.secs = DK.secs || {}; DK.secs.g_test = true; }
+    tmBar(); seasonRedraw(); deskBadge(); toast(on ? "🧪 Test mode on, on this phone only" : "Test mode off");
+  }
+  document.addEventListener("change", function (e) { var id = e.target.id;
+    if (id === "dktest") return tmSet(e.target.checked);
+    if (!testMode()) return;
+    if (id === "dkt_off") { store("maffl_lab_t_off", e.target.checked ? "1" : "0"); seasonRedraw(); toast(e.target.checked ? "🗓️ Off-season preview on" : "Preview off"); }
+    if (id === "dkt_sim") { store("maffl_lab_sim", e.target.checked ? "on" : "off"); seasonRedraw(); toast(e.target.checked ? "🧪 Test scores on" : "Test scores off"); }
+    if (id === "dkt_now") { var t = e.target.value ? new Date(e.target.value).getTime() : 0; if (t) store("maffl_lab_now", String(t)); else localStorage.removeItem("maffl_lab_now"); seasonRedraw(); toast(t ? "🕰️ Pretending it's " + new Date(t).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Back to now"); } });
+  document.addEventListener("click", function (e) { var el;
+    if (e.target.closest("#tmoff")) { e.preventDefault(); return tmSet(false); }
+    if (!testMode()) return;
+    if (e.target.closest("#dkt_nowx")) { localStorage.removeItem("maffl_lab_now"); seasonRedraw(); toast("Back to now"); }
+    if ((el = e.target.closest("[data-tlvl]"))) { var v = el.dataset.tlvl; if (v === "auto") localStorage.removeItem("maffl_lab_lvl"); else store("maffl_lab_lvl", v); seasonRedraw(); toast(v === "auto" ? "Feed level: auto" : "Feed level pinned"); } });
   function drawDesk() {
     if (!DK.open) return; var d = DESK, b = $("dkbody"), st = b.scrollTop;
     if (DK.view === "usage") { b.innerHTML = deskPills() + usageHTML(); b.scrollTop = st; return; }
     if (!d) { b.innerHTML = deskPills() + ld("Opening the desk…"); return; }
     var day = new Date().toDateString(), today = (DK.log || []).filter(function (m) { return new Date(m.ts).toDateString() === day; }).length;
     b.innerHTML = deskPills() + dkNeedsHTML(d) + (DESKMODE ? '<p class="dknm">The app is resting until the off-season. This desk keeps your weekly commish jobs.</p>' : '') +
-      '<div class="dkh"><h3>Run the league</h3></div>' + dkSeasonGroup(d) + dkCreditsGroup(d) + dkTradesGroup(d) + dkEspnGroup() + dkOwnersGroup(d) + dkSystemGroup(d) +
+      '<div class="dkh"><h3>Run the league</h3></div>' + dkSeasonGroup(d) + dkCreditsGroup(d) + dkTradesGroup(d) + dkEspnGroup() + dkOwnersGroup(d) + dkSystemGroup(d) + dkTestGroup() +
       dkGroup("log", "🗒️ Log", today ? today + " today" : "Newest first", "", deskLogHTML());
     DK.secs = DK.secs || {}; Array.prototype.forEach.call(b.querySelectorAll("details"), function (x) { var k = x.dataset.sec || (x.querySelector("summary") || x).textContent.replace(/[\d·]+/g, "").trim().slice(0, 24); x.dataset.sec = k; x.open = !!DK.secs[k]; });
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
@@ -5625,7 +5674,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     $("dkupd").textContent = ""; drawDesk(); loadDesk().then(function () { drawDesk(); $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
   }
   function closeDesk() { DK.open = false; $("desk").classList.remove("on"); document.body.style.overflow = ""; deskBadge(); }
-  function deskBadge() { var b = $("dkbtn"); if (!b) return; var on = !!(ME && ME.commish); b.classList.toggle("on", on); document.body.classList.toggle("commish", on);
+  function deskBadge() { var b = $("dkbtn"); if (!b) return; var on = !!(ME && ME.commish); b.classList.toggle("on", on); document.body.classList.toggle("commish", on); tmBar();
     var n = on ? deskTodo() : 0; $("dkn").textContent = n || ""; $("dkn").style.display = n ? "" : "none"; iconSync(); }
   // 🔔 Number on the Home-Screen icon (commish 12/5): the desk to-do count, set whenever the desk count changes.
   // iOS shows it only in the Home-Screen app and only after notifications are allowed (desk → 🔔 Icon badge).
@@ -5643,11 +5692,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (st === "granted" && pushIsOn()) // all set (commish 12/5: the testing bits were too big) → one folded row
       return acc("bell", "🔔 Alerts + icon badge", "On", '<div class="meta" style="margin-top:6px">' + msg + '</div><div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' +
         '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a> · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a></div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' +
-        '<div class="meta" style="margin-top:6px">🧪 <a href="#" id="dkptest" style="color:inherit">Send a test alert</a> · <a href="#" id="dktt" style="color:inherit">Add a test to-do</a>' + (testTodos() ? ' · <a href="#" id="dkttx" style="color:inherit">clear tests</a>' : '') + '</div>');
+        '');
     return '<div class="dsk"><div class="dkpoll"><span>🔔 Icon badge</span>' + (st === "default" ? '<button class="b sm pri" id="dkicon">Turn on</button>' : st === "granted" && !pushIsOn() ? '<button class="b sm pri" id="dkpush">Turn on alerts</button>' : '') + '</div><div class="meta">' + msg + '</div>' +
       (st === "granted" && pushIsOn() ? '<div class="meta" id="dkplast">' + (PUSHLAST || "Checking for the last alert…") + '</div>' : '') +
-      (st === "granted" ? '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a>' + (pushIsOn() ? ' · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a>' : '') + '</div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' : '') +
-      '<div class="meta" style="margin-top:6px">🧪 ' + (st === "granted" && pushIsOn() ? '<a href="#" id="dkptest" style="color:inherit">Send a test alert</a> · ' : '') + '<a href="#" id="dktt" style="color:inherit">Add a test to-do</a>' + (testTodos() ? ' · <a href="#" id="dkttx" style="color:inherit">clear tests</a>' : '') + '</div></div>'; }
+      (st === "granted" ? '<div class="meta" style="margin-top:6px">🩺 <a href="#" id="dkpchk" style="color:inherit">Check this phone</a>' + (pushIsOn() ? ' · <a href="#" id="dkpreset" style="color:inherit">Reset alerts</a>' : '') + '</div><div class="meta" id="dkpdiag" style="white-space:pre-line">' + esc(PUSHDIAG) + '</div>' : '') + '</div>'; }
   // 🔔 Alerts (push, commish 12/5): subscribe this phone; the backend's 15-min robot pushes when the desk count goes up.
   // 🩺 Last alert this phone's service worker got (it records each push in Cache Storage).
   var PUSHLAST = "";

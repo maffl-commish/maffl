@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), off-season preview off the desk
+**Last updated:** 2026-12-12 by Claude (chat), 🧪 Test mode
 
 ## Now
 
@@ -34,6 +34,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-12 · REEL · 🧪 **Test mode** (commish: one switch for testing, no test clutter once owners are in): desk → ⚙️ System → 🧪 Test mode, this phone only, off by default. On: a 🧪 strip at the top and a 🧪 Test tools desk group (off-season preview, test scores, pretend date, feed level, test alert + to-dos, tour replay, ESPN test league). Off: all hidden and cleared; the test alert/to-do links, Replay for me and the Test league chips are gone from the rest of the desk. App only.
 - 2026-12-12 · REEL · 🧹 **Off-season preview off the desk** (commish: "You can go ahead and remove it"): Desk → 🗓️ Season keeps only the real In season / Off-season switch; the phone-only preview toggle is gone and any leftover preview flag is cleared on load. App only.
 - 2026-12-12 · REEL · 🏆 **Postseason Center** (commish: its own League page; name "Postseason Center"): the Playoff Center moves out of Standings to its own top-row League tile (greyed until Week 10). Both tiers, yours open, the other folded. Weeks 10–14 Scenarios | What If; from Week 14 final the tracker: Bracket with every series and live scores for the week being played | Final seeds; off-season the 2026 final. Standings drops the Seeds view (Upper is Divisions, Lower its table) and from Week 10 shows a banner pointing to the Center; the Match scoreboard (Week 10+) and your game in Weeks 15–17 link to it. Week 14 scenarios are now automatic: `MAFFL_PO.card()` (engine 0.3) writes the headline and every team's paths in words, shown on the page and on a new 🏁 Week 14 scenarios reel card (takes the Biggest game slot that week).
 - 2026-12-12 · REEL · 💰 **Dues & Prizes organized** (commish: "a big number at the top and then blobs of data"; wants the old page's filter pills and a search): League → Dues & Prizes opens on 💵 Dues (open season tracker with All / Unpaid / Paid pills, past seasons folded by year), plus 🏆 Career (sort pills, tap for the breakdown) and 📜 History (category and 1st/2nd/3rd pills, chips per year); one search for an owner or a year. Home dues card and dues key-date cards open the tracker. Key Dates: new **2027 dues open · amounts posted** (Tue Jun 1, 2027, commish to confirm the date). App only, no backend change.
