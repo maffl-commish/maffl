@@ -1,5 +1,5 @@
 /* =====================================================================
- * MAFFL PLAYOFF ENGINE (Cut Line math, commish 12/12: "the math engine" first)
+ * MAFFL PLAYOFF ENGINE (Playoff Center math, commish 12/12: "the math engine" first)
  * ---------------------------------------------------------------------
  * One copy of MAFFL's seeding rules plus the race math on top of it, for the app
  * (window.MAFFL_PO), the Pulse robot and GitHub Actions (require in Node), and
@@ -9,6 +9,9 @@
  *   Upper: the 4 division winners take #1-4 (ordered by the general tiebreak), then
  *          2 Wild Cards (#5, #6), then the rest. Relegation Insurance: an insured
  *          team that misses the playoffs is lifted to #7 and the others shift down.
+ *          When more than one insured team misses, the earliest purchase goes first
+ *          (#7, then #8...; Mike, Dec 12 2026). ins may be true or a purchase order
+ *          number (1 = bought first); with no order known, standings order breaks it.
  *          #1-2 bye · #3-6 Wild Card round · #7-8 Consolation · #9-10 Relegation
  *          Showdown · #11-12 relegated.
  *   Lower: one table. #1-2 promoted · #3-4 Promotion Showdown. The Ghost never takes
@@ -37,7 +40,7 @@
  * ===================================================================== */
 (function (root) {
   "use strict";
-  var VERSION = "0.1";
+  var VERSION = "0.2";
   var GOALS = {
     U: [{ k: "div", label: "Division title" }, { k: "bye", label: "Top 2 seed and a bye" }, { k: "playoff", label: "Playoff spot" },
         { k: "safe", label: "Safe from relegation (top 8)" }, { k: "showdown", label: "Out of automatic relegation (top 10)" }],
@@ -62,11 +65,11 @@
   // ------------------------------------------------------------ the table
   // Builds the base state from final games. Arrays indexed by team slot (real teams only).
   function build(input) {
-    var tier = input.tier === "L" ? "L" : "U", S = { tier: tier, ids: [], team: [], div: [], cr: [], ins: [], idx: {}, ghost: {} };
+    var tier = input.tier === "L" ? "L" : "U", S = { tier: tier, ids: [], team: [], div: [], cr: [], ins: [], insAt: [], idx: {}, ghost: {} };
     (input.teams || []).forEach(function (t) {
       if (t.ghost) { S.ghost[t.id] = 1; return; }
       S.idx[t.id] = S.ids.length; S.ids.push(t.id); S.team.push(t.team || t.id); S.div.push(tier === "U" ? String(t.div || "") : "");
-      S.cr.push(Number(t.cr) || 0); S.ins.push(!!t.ins);
+      S.cr.push(Number(t.cr) || 0); S.ins.push(!!t.ins); S.insAt.push(typeof t.ins === "number" ? t.ins : Infinity);
     });
     var n = S.ids.length; S.n = n;
     ["w", "l", "t", "dw", "dl", "dt", "pf"].forEach(function (f) { S[f] = new Float64Array(n); });
@@ -122,6 +125,7 @@
       var rest = []; for (i = 0; i < n; i++) if (why[i] !== "div") rest.push(i);
       rest.sort(gen); rest.slice(0, 2).forEach(function (x) { why[x] = "wc"; });
       var others = rest.slice(2), insd = others.filter(function (x) { return S.ins[x]; }), non = others.filter(function (x) { return !S.ins[x]; });
+      insd.sort(function (a, b) { return S.insAt[a] === S.insAt[b] ? 0 : S.insAt[a] < S.insAt[b] ? -1 : 1; }); // earliest purchase first; stable, so standings order otherwise
       insd.forEach(function (x) { why[x] = "ins"; });
       order = winners.concat(rest.slice(0, 2), insd, non);
     } else { order = []; for (i = 0; i < n; i++) order.push(i); order.sort(gen); }

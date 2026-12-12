@@ -43,8 +43,10 @@ function buildInput(year, tier, week, opts) {
   const teams = [];
   if (T === "U") Object.keys(W.upperTier).forEach((k) => W.upperTier[k].forEach((r) => teams.push({ id: ownerId(r.owner), owner: r.owner, team: r.team, div: k.replace(/^div/, ""), cr: r.credits, w: r.w, l: r.l })));
   else W.lowerTier.forEach((r) => teams.push(/ghost/i.test(r.team) ? { id: "ghost", team: r.team, ghost: true } : { id: ownerId(r.owner), owner: r.owner, team: r.team, cr: r.credits, w: r.w, l: r.l }));
-  const ins = {}; csv(read("data/Credit_Log.csv")).forEach((r) => { if (String(r.Season) === String(year) && String(r["Approved?"]).trim() === "Y" && /insurance/i.test((r["Credit Type"] || "") + " " + (r.Notes || ""))) ins[ownerId(r.Owner)] = 1; });
-  teams.forEach((t) => { if (!t.ghost) t.ins = !!ins[t.id] || (opts.insured || []).includes(t.id); });
+  // purchase order = row order in the credit log (it is kept in the order spends come in); opts.insured adds teams after those
+  const ins = {}; let nIns = 0; csv(read("data/Credit_Log.csv")).forEach((r) => { if (String(r.Season) === String(year) && String(r["Approved?"]).trim() === "Y" && /insurance/i.test((r["Credit Type"] || "") + " " + (r.Notes || ""))) { const id = ownerId(r.Owner); if (!ins[id]) ins[id] = ++nIns; } });
+  (opts.insured || []).forEach((id) => { if (!ins[id]) ins[id] = ++nIns; });
+  teams.forEach((t) => { if (!t.ghost) t.ins = ins[t.id] || false; });
   const played = csv(read("data/MAFFL_Matchups_NoConsolation.csv")).filter((r) => +r.Year === year && r.Tier === tierName && r.Is_Playoffs === "False" && +r.Week <= week && +r.Week <= 14)
     .map((r) => ({ wk: +r.Week, a: ownerId(r.Winner_Owner), b: ownerId(r.Loser_Owner), as: +r.Winner_Score, bs: +r.Loser_Score }));
   global.window = global; delete global.SCHEDULE_DATA; new Function(read("schedule-data.js"))();

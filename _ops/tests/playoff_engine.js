@@ -1,4 +1,4 @@
-// Checks lab/playoff-engine.js (Cut Line math) against what we already trust:
+// Checks lab/playoff-engine.js (Playoff Center math) against what we already trust:
 //  1. Records: the engine's W-L from the gold games file = the Pulse's standings, Weeks 9-13, both tiers.
 //  2. Seeds: same order as the desk's Postseason plan (mod_sched.js poSeeds_, with Relegation Insurance) on 3,000 random tables.
 //  3. The Week 14 Playoff Scenarios card (weekly.html, hand-checked Dec 10 over all 64 Upper / 32 Lower outcomes):
@@ -31,12 +31,18 @@ for (let wk = 9; wk <= 13; wk++) for (const T of ["U", "L"]) {
     const U = k % 2 === 0, n = U ? 12 : 9, gp = pick([10, 13, 14]), rows = [];
     for (let i = 0; i < n; i++) { const w = pick([4, 5, 6, 7, 7, 8, 8, 9, 10].filter((x) => x <= gp)), t = rnd() < 0.05 ? 1 : 0, dw = pick([0, 1, 2, 3, 4]), dl = 4 - dw;
       rows.push({ id: "t" + i, div: U ? "ABCD"[i % 4] : "", w, l: gp - w - t, t, dw, dl, dt: 0, pf: pick([1800, 1850, 1900, 1900.5, 2000]), cr: pick([3, 5, 5, 7, 12]), ins: U && rnd() < 0.12 }); }
+    let buy = 0; rows.map((r, i) => [rnd(), i]).sort((x, y) => x[0] - y[0]).forEach(([, i]) => { if (rows[i].ins) rows[i].ins = ++buy; }); // random purchase order
     const full = rows.some((a, i) => rows.some((b, j) => j > i && a.w === b.w && a.t === b.t && a.cr === b.cr && a.pf === b.pf));
     if (full) continue; // level on record, credits and points: the rulebook has nothing left, so either order is fair
-    const mine = PO.seedTable(U ? "U" : "L", rows).map((r) => r.id).join(",");
+    const seeded = PO.seedTable(U ? "U" : "L", rows), lifted = seeded.slice(6).filter((r) => rows.find((x) => x.id === r.id).ins);
+    let mine = seeded.map((r) => r.id).join(",");
+    if (lifted.length > 1) { // desk sorts lifted teams by standings; the rule (Dec 12) is earliest purchase first. Check that, then compare the rest
+      const at = lifted.map((r) => rows.find((x) => x.id === r.id).ins); ok(at.every((v, i) => !i || at[i - 1] < v), `random table ${k}: insured teams not in purchase order`); checks++;
+      const ids = new Set(lifted.map((r) => r.id)); mine = seeded.map((r) => r.id).filter((id) => !ids.has(id)).join(",") + "|" + lifted.length; }
     const desk = poSeeds_(U ? "U" : "L", rows.map((r) => ({ id: r.id, div: r.div, w: r.w, l: r.l, t: r.t, pf: r.pf, cr: r.cr, ins: r.ins,
-      pct: (r.w + r.t / 2) / (r.w + r.l + r.t), dpct: (r.dw + r.dt / 2) / (r.dw + r.dl + r.dt || 1) })), {}).map((r) => r.id).join(",");
-    if (mine !== desk) { ok(false, `random table ${k}: engine ${mine} vs desk ${desk}`); break; } else checks++;
+      pct: (r.w + r.t / 2) / (r.w + r.l + r.t), dpct: (r.dw + r.dt / 2) / (r.dw + r.dl + r.dt || 1) })), {}).map((r) => r.id);
+    const deskS = lifted.length > 1 ? desk.filter((id) => !lifted.some((r) => r.id === id)).join(",") + "|" + lifted.length : desk.join(",");
+    if (mine !== deskS) { ok(false, `random table ${k}: engine ${mine} vs desk ${deskS}`); break; } else checks++;
   }
 }
 
@@ -98,6 +104,12 @@ for (const T of ["U", "L"]) { let prev = null;
   ok(P.picked === 1 && me.status.div === "clinched" && me.best === 1 && me.worst === 1, "What-if: Mike beats BJ → Div A and the #1 seed");
   ok(E.games.length === 6 && E.games.every((x) => Object.keys(x.stakes).length), "Week 14: six games, each with stakes");
   const hs = E.games.find((x) => x.a === "brian-ron-murello"); ok(hs && hs.stakes["tony-trozzo"] && hs.stakes["tony-trozzo"].seed, "Hadley v Southside moves Happy Valley's seed"); }
+
+// ---- 7. two insured teams miss: earliest purchase takes #7 (Mike, Dec 12 2026)
+{ const rows = []; for (let i = 0; i < 12; i++) rows.push({ id: "t" + i, div: "ABCD"[i % 4], w: 12 - i, l: 2 + i, t: 0, dw: 2, dl: 2, dt: 0, pf: 2000 - i, cr: 5, ins: false });
+  rows[7].ins = 2; rows[10].ins = 1; // t7 is higher in the standings but bought second
+  const s = PO.seedTable("U", rows).map((r) => r.id); ok(s[6] === "t10" && s[7] === "t7", "earliest insurance purchase takes #7: " + s.join(",")); checks++;
+  rows[10].ins = true; rows[7].ins = true; const s2 = PO.seedTable("U", rows).map((r) => r.id); ok(s2[6] === "t7" && s2[7] === "t10", "no purchase order known: standings order"); checks++; }
 
 if (bad.length) { console.log(bad.slice(0, 40).join("\n")); console.log(`${bad.length} of ${checks} checks failed`); process.exit(1); }
 console.log(`playoff engine OK (${checks} checks)`);
