@@ -2496,7 +2496,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var lead = mine.pts - (opp ? opp.pts : 0), pm = fin ? mine.pts : (mine.proj || mine.pts), po = opp ? (fin ? opp.pts : (opp.proj || opp.pts)) : 0, share = opp ? winProb(mine, opp, leftOf(mine), leftOf(opp)) : 50, espnWp = mine.wp != null;
     var recLine = function (sd) { var o = ownOf(sd), rc = recThru(tier, sd.team, wk), st = wk === c ? streakTxt(sd.team) : ""; return '<div class="tow">' + esc(o ? shortOf(o) : "") + (rc ? ' · ' + rc : '') + (st ? ' <b class="' + (st[0] === "W" ? "sw" : "sl") + '">(' + st + ')</b>' : '') + '</div>'; };
     function bonusBits(sd) { var a = sd.dpb.reduce(function (n, d) { return n + d.add; }, 0); return sd.dpb.length ? '<div class="dchip">✖️2 ' + esc(sd.dpb.map(function (d) { return d.p.n.split(" ").slice(-1)[0]; }).join(" + ")) + ' · +' + f2(a) + '</div>' : ''; }
-    function scoreCell(sd, win) { return '<div class="lsc' + (win ? " w" : "") + (sd.dpb.length ? " dbl" : "") + '"><span class="sv">' + f2(sd.pts) + '</span></div>'; }
+    function scoreCell(sd, win) { return '<div class="lsc' + (win ? " w" : "") + '"><span class="sv">' + f2(sd.pts) + '</span></div>'; }
     function sub(sd) { return fin ? f2(sd.bench || 0) + ' left on bench' : 'proj ' + (sd.proj != null ? sd.proj : "–") + ' · ' + sd.left + ' to play'; }
     var mo = ownOf(mine), oo = ownOf(opp);
     var pill = isLive && r.sim ? '<button class="simpill" id="simoff">🧪 Test scores · turn off</button>' : isLive && allZero(LIVE) && simTester() ? '<button class="simpill" id="simon">🧪 Test scores · turn on</button>' :
