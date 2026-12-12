@@ -2054,7 +2054,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // slots in the weekly budget, the feed interleaves the groups, you scroll up for the next card (nothing is deleted),
   // and it ends with "You're caught up". Things that need you (trades, the desk, dues) lead the feed.
   var SERIES = { // id prefix → group, rank inside the group (lower = first)
-    math: ["you", 0], alert: ["league", 0], perk: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], need: ["you", 2], clinch: ["league", 0], big: ["league", 1], movers: ["league", 4], wire: ["you", 6],
+    math: ["you", 0], alert: ["league", 0], perk: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], need: ["you", 2], series: ["you", 2], bracket: ["league", 0], clinch: ["league", 0], big: ["league", 1], movers: ["league", 4], wire: ["you", 6],
     deadline: ["league", 1], tier: ["league", 2], awards: ["league", 3], coach: ["league", 3], high: ["league", 4], elite5: ["league", 5], credits: ["league", 7], other: ["league", 8],
     records: ["league", 6],
     review: ["you", 0], gotw: ["play", 1], pay: ["play", 2], names: ["play", 2], poll: ["play", 2], quiz: ["play", 3], throwback: ["vault", 1], history: ["vault", 2], owner: ["vault", 2], tidbit: ["vault", 3] };
@@ -2109,7 +2109,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // after the week's games (Week 1 → Tue Sep 15, 2026, 5 AM ET): The Edition Tue 5 AM, Play Tue 5 PM, Vault Wed 5 AM,
   // Preview Thu 5 PM, Weekend Fri 5 PM. A card waits until its drop; instant cards (offers, chats, polls, key dates,
   // alerts, perk news, waivers, Tonight's math) go out when they happen. Off-season: no waiting.
-  var DROP_OF = { result: "ed", surv: "ed", div: "ed", movers: "ed", need: "prev", big: "prev", tier: "ed", credits: "ed", awards: "ed", coach: "ed", high: "ed", elite5: "ed", other: "ed",
+  var DROP_OF = { result: "ed", series: "ed", bracket: "ed", surv: "ed", div: "ed", movers: "ed", need: "prev", big: "prev", tier: "ed", credits: "ed", awards: "ed", coach: "ed", high: "ed", elite5: "ed", other: "ed",
     gotw: "play", quiz: "play", throwback: "vault", pay: "vault", names: "vault", next: "prev", history: "prev", tidbit: "wknd", owner: "wknd", records: "wknd" };
   var DROP_H = { ed: 0, play: 12, vault: 24, prev: 60, wknd: 84 };
   function nowMs() { var o = Number(testPin("maffl_lab_now")) || 0; return o || Date.now(); } // 🧪 Test mode can pin "now" (maffl_lab_now)
@@ -2401,6 +2401,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     // Your division (Upper) / promotion race (Lower): how the people you're chasing did. Weeks 10–14: the playoff version
     // (🎯 below) takes its place once the math is ready.
     var pcRaced = pcPlay() && pcCards(all, me);
+    if (psPost()) { psCards(all, me); pcRaced = true; } // 🏁 Weeks 15–17: the series cards; the regular-season race card is over
     var mine = pcRaced ? [] : TEAMS.filter(function (t) { return t.tier === me.tier && !/ghost/i.test(t.team) && (me.tier === "U" ? t.div === me.div : Math.abs(t.rank - me.rank) <= 2); }).sort(function (a, b) { return me.tier === "U" ? a.divRank - b.divRank : a.rank - b.rank; });
     if (mine.length > 1) { var foes = mine.filter(function (t) { return !isMe(t.owner); }), fw = foes.filter(function (t) { var g = resultFor(t.owner); return g && ((norm(g.ownerA) === norm(t.owner)) === (g.scoreA > g.scoreB)); }).length;
       all.push({ id: "div", scope: "me", c: { eb: me.tier === "U" ? "🛡️ Division " + me.div : "📈 Promotion race", t: "", face: '<div class="fc">' +
@@ -2457,6 +2458,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // 🎯 Playoff weeks (W 9–13 = Weeks 10–14): your race and the biggest game join the best five; What you need too in
   // Weeks 13–14, bumping the tier headline (commish 12/12: "Yes, bump it"). Awards and the Game of the Week vote go to Regular.
   var LV_TOP_PO = ["math", "result", "next", "div", "big", "tier", "gotw", "awards"], LV_TOP_PO2 = ["math", "result", "next", "div", "need", "big", "gotw", "awards"];
+  var LV_TOP_PS = ["math", "result", "series", "bracket", "next", "tier", "awards", "gotw"]; // 🏁 postseason weeks: your series and the bracket join the best five
   var LV_TOP_OFF = ["review", "throwback", "pay", "names", "poll", "owner", "tidbit"]; // 🗓️ off-season best-of order
   function serOf(x) { return x.id.split(":")[0]; }
   function engWeek(wk) { var e = boxGet("eng", wk), h = Object.keys(boxGet("clr", wk)).length + Object.keys(boxGet("pin", wk)).length;
@@ -2476,7 +2478,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var mine = SUM.mine || {}, acts = rest.filter(function (x) { var c = x.c || {}, m = c.quiz ? mine[c.quiz.ref] || {} : {};
       return ((x.id === "gotw" || serOf(x) === "poll") && c.voted) || Object.keys(m).some(function (k) { return m[k]; }); }).length;
     var lv = REEL_LV = reelLevel(acts), dl = boxGet("dlv"), out = [];
-    var po = pcPlay() && W.weekNumber <= 13, TOP = offSeason() ? LV_TOP_OFF : po ? (W.weekNumber >= 12 ? LV_TOP_PO2 : LV_TOP_PO) : LV_TOP;
+    var po = pcPlay() && W.weekNumber <= 13, TOP = offSeason() ? LV_TOP_OFF : psPost() ? LV_TOP_PS : po ? (W.weekNumber >= 12 ? LV_TOP_PO2 : LV_TOP_PO) : LV_TOP;
     var free = function (x) { return /^(alert|deadline|clinch)$/.test(serOf(x)); }, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
     var counted = function () { return out.filter(function (x) { return !free(x); }).length; };
     if (lv >= 2) out = rest.slice();
@@ -3597,6 +3599,138 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (wk >= 12 && wk <= 13) add(pcNeedCard(R, me));
     add(pcLockCard(R, me));
     return raced;
+  }
+  // 🏁 Postseason reel cards (commish 12/12: "Series reel cards"). Weeks 15–17: your game or series this week and what
+  // it's worth, and one bracket card per tier; when Week 17 is final, your finish and the tier's final outcome. Built from
+  // the seeds and the final games (lGame), the same way the Postseason Center's bracket is (lBracket). Credits are the
+  // rulebook's Earning Credits table. Tuesday edition, like the other weekly cards.
+  var PS_CR = { U: { champ: 15, second: 12, semi: 7, wc: 6, c7: 5, c8: 4, rsw: 3, rsl: 1, c11w: 1, c11l: 0 }, L: { p1w: 15, p1l: 12, psw: 10, psl: 8 } };
+  function psState(tier) {
+    var by = {}; TEAMS.forEach(function (t) { if (t.tier === tier && t.rank && !/ghost/i.test(t.team)) by[t.rank] = t; });
+    var won = function (a, b, wk) { var g = a && b && lGame(wk, a.owner, b.owner); return g && !g.tie ? (sameO(g.w, a.owner) ? [a, b] : [b, a]) : null; };
+    var S = { tier: tier, by: by, games: [], series: [] }, cr = PS_CR[tier];
+    if (tier === "U") {
+      var q1 = won(by[4], by[5], 15), q2 = won(by[3], by[6], 15), s1 = q1 && won(by[1], q1[0], 16), s2 = q2 && won(by[2], q2[0], 16);
+      var ord = function (x, y) { return x.rank < y.rank ? [x, y] : [y, x]; }, f = s1 && s2 ? ord(s1[0], s2[0]) : null, t3 = s1 && s2 ? ord(s1[1], s2[1]) : null;
+      S.games = [{ wk: 15, k: "wc", a: by[4], b: by[5], r: q1, to: 1 }, { wk: 15, k: "wc", a: by[3], b: by[6], r: q2, to: 2 },
+        { wk: 16, k: "semi", a: by[1], b: q1 && q1[0], r: s1, from: "#4 v #5" }, { wk: 16, k: "semi", a: by[2], b: q2 && q2[0], r: s2, from: "#3 v #6" },
+        { wk: 17, k: "final", a: f && f[0], b: f && f[1], r: f && won(f[0], f[1], 17) }, { wk: 17, k: "third", a: t3 && t3[0], b: t3 && t3[1], r: t3 && won(t3[0], t3[1], 17) }];
+    }
+    var SER = tier === "U" ? [[9, 10, "Relegation Showdown", "⚔️", [cr.rsw, cr.rsl]], [7, 8, "Consolation series", "🤝", [cr.c7, cr.c8]], [11, 12, "Consolation series", "🤝", [cr.c11w, cr.c11l]]]
+      : [[3, 4, "Promotion Showdown", "⚔️", [cr.psw, cr.psl]], [1, 2, "Promotion Consolation", "⬆️", [cr.p1w, cr.p1l]]];
+    SER.forEach(function (x) { var a = by[x[0]], b = by[x[1]]; if (!a || !b) return; var s = { a: a, b: b, name: x[2], e: x[3], cr: x[4], wa: 0, wb: 0, n: 0, last: 0 };
+      [15, 16, 17].forEach(function (wk) { if (s.wa >= 2 || s.wb >= 2) return; var g = lGame(wk, a.owner, b.owner); if (!g || g.tie) return; s.n++; s.last = wk; if (sameO(g.w, a.owner)) s.wa++; else s.wb++; });
+      s.done = s.wa >= 2 || s.wb >= 2; if (s.done) { s.w = s.wa >= 2 ? a : b; s.l = s.wa >= 2 ? b : a; }
+      S.series.push(s); });
+    return S;
+  }
+  function psNm(t, you) { return you && isMe(t.owner) ? "You" : "#" + t.rank + " " + esc(shortOf(t.owner)); }
+  function psRow(e, txt, me) { return '<div class="frow' + (me ? ' me' : '') + '"><span>' + e + '</span><span style="flex:1">' + txt + '</span></div>'; }
+  function psCr(n) { return n ? "+" + n + (n === 1 ? " credit" : " credits") : "no credits"; }
+  function psYr() { return (window.SCHEDULE_DATA && SCHEDULE_DATA.year) || 2026; }
+  // A series line: "#9 Sam 1–0 #10 Jo"; ahead first.
+  function psSerLine(s, you) { var aFirst = s.wa >= s.wb, x = aFirst ? s.a : s.b, y = aFirst ? s.b : s.a, wx = aFirst ? s.wa : s.wb, wy = aFirst ? s.wb : s.wa;
+    return '<b>' + psNm(x, you) + '</b> ' + wx + '–' + wy + ' ' + psNm(y, you); }
+  function psSerStakes(s, mine) { // what each side gets: [winner's line, loser's line]
+    if (s.name === "Relegation Showdown") return ["stays in Upper", "goes down to Lower"];
+    if (s.name === "Promotion Showdown") return ["moves up to Upper", "stays in Lower"];
+    if (s.name === "Promotion Consolation") return ["the Lower title", "second in Lower"];
+    return s.a.rank === 11 ? ["11th", "12th"] : ["7th", "8th"]; }
+  // The week being played (15–17), or 18 once Week 17 is final.
+  function psWeek() { return W.weekNumber + 1; }
+  function psMyCard(S, me) {
+    var P = psWeek(), mine = function (t) { return t && isMe(t.owner); }, cr = PS_CR[S.tier], rows = [], eb, h3;
+    var gm = S.games.filter(function (g) { return g.wk === P && (mine(g.a) || mine(g.b)); })[0], ser = S.series.filter(function (s) { return mine(s.a) || mine(s.b); })[0];
+    if (P >= 18) { // the season is over: your finish
+      var fin = null;
+      if (S.tier === "U") { var f = S.games[4], t3 = S.games[5], wc = S.games.slice(0, 2).filter(function (g) { return mine(g.a) || mine(g.b); })[0];
+        if (f.r && (mine(f.a) || mine(f.b))) fin = mine(f.r[0]) ? ["🏆", "You won the " + psYr() + " championship", cr.champ, "Champion of the Upper Tier."] : ["🥈", "You finished second in the championship", cr.second, "Runner-up to " + psNm(f.r[0]) + "."];
+        else if (t3.r && (mine(t3.a) || mine(t3.b))) fin = mine(t3.r[0]) ? ["🥉", "You won the 3rd place game", cr.semi, "Third in the Upper Tier."] : ["🏅", "You finished 4th", cr.semi, psNm(t3.r[0]) + " took 3rd place."];
+        else if (wc && wc.r && mine(wc.r[1])) fin = ["🏅", "You made the playoffs and went out in the Wild Card round", cr.wc, "Your Upper spot is safe for " + (psYr() + 1) + "."]; }
+      if (!fin && ser && ser.done) { var w = mine(ser.w);
+        fin = [w ? "✅" : ser.name === "Relegation Showdown" || ser.a.rank === 11 ? "⬇️" : "🤝", "You " + (w ? "won" : "lost") + " the " + ser.name + " " + Math.max(ser.wa, ser.wb) + "–" + Math.min(ser.wa, ser.wb), ser.cr[w ? 0 : 1],
+          ser.name === "Relegation Showdown" ? (w ? "You stay in Upper for " + (psYr() + 1) + "." : "You move down to Lower for " + (psYr() + 1) + ".") : ser.name === "Promotion Showdown" ? (w ? "You move up to Upper for " + (psYr() + 1) + "." : "You stay in Lower for " + (psYr() + 1) + ".")
+            : ser.name === "Promotion Consolation" ? (w ? "The Lower title, and you move up to Upper for " + (psYr() + 1) + "." : "You move up to Upper for " + (psYr() + 1) + ".") : ser.a.rank === 11 ? "You move down to Lower for " + (psYr() + 1) + "." : "Your Upper spot is safe for " + (psYr() + 1) + "."]; }
+      if (!fin) return null;
+      return { id: "series", scope: "me", c: { eb: fin[0] + " Your " + psYr() + " finish", t: fin[1], face: '<div class="fc"><h3>' + fin[1] + '</h3><div class="frows">' +
+        psRow("💳", psCr(fin[2]).replace(/^n/, "N") + " for your finish") + psRow("📅", fin[3]) + '</div>' + pcBtn(S.tier) + '</div>' } };
+    }
+    if (S.tier === "U" && P === 15 && me.rank <= 2) { var q = S.games[me.rank - 1];
+      eb = "😴 Week 15 · bye"; h3 = "You have a bye this week";
+      rows.push(psRow("🏠", "In Week 16 you host the winner of <b>" + psNm(q.a) + "</b> v <b>" + psNm(q.b) + "</b> in the semifinal"));
+      rows.push(psRow("💳", "A semifinal win is worth " + psCr(cr.second) + " at least; a loss " + psCr(cr.semi)));
+    } else if (gm) {
+      var op = mine(gm.a) ? gm.b : gm.a; if (!op) return null;
+      var V = { wc: ["🎟️ Wild Card · Week 15", "Wild Card: you vs " + psNm(op), [["✅", "Win and you play " + (gm.to && S.by[gm.to] ? psNm(S.by[gm.to]) : "a top seed") + " in the Week 16 semifinal, " + psCr(cr.semi) + " at least"], ["❌", "Lose and your season ends, " + psCr(cr.wc)]]],
+        semi: ["🔥 Semifinal · Week 16", "Semifinal: you vs " + psNm(op), [["✅", "Win and you play for the title in Week 17, " + psCr(cr.second) + " at least"], ["❌", "Lose and you play for 3rd place, " + psCr(cr.semi)]]],
+        final: ["🏆 Championship · Week 17", "For the title: you vs " + psNm(op), [["🏆", "Win: " + psYr() + " champion, " + psCr(cr.champ)], ["🥈", "Lose: runner-up, " + psCr(cr.second)]]],
+        third: ["🥉 3rd place · Week 17", "3rd place game: you vs " + psNm(op), [["🥉", "Win and you finish 3rd"], ["💳", psCr(cr.semi) + " either way"]]] }[gm.k];
+      eb = V[0]; h3 = V[1]; V[2].forEach(function (r) { rows.push(psRow(r[0], r[1])); });
+      rows.push(psRow("📊", "One game. A tie goes to the higher single starter score"));
+    } else if (ser && !(ser.done && ser.last < W.weekNumber)) {
+      var amA = mine(ser.a), my = amA ? ser.wa : ser.wb, th = amA ? ser.wb : ser.wa, opp = amA ? ser.b : ser.a, st = psSerStakes(ser);
+      if (ser.done) { var iw = my >= 2; eb = ser.e + " " + ser.name + " · decided"; h3 = "You " + (iw ? "won" : "lost") + " the " + ser.name + " " + Math.max(my, th) + "–" + Math.min(my, th);
+        rows.push(psRow(iw ? "✅" : "❌", "You " + (iw ? st[0].replace(/^stays/, "stay").replace(/^moves/, "move").replace(/^goes/, "go").replace(/^the /, "take the ") : st[1].replace(/^stays/, "stay").replace(/^goes/, "go").replace(/^second/, "finish second")) + (ser.name === "Promotion Consolation" ? ", and you move up to Upper either way" : "")));
+        rows.push(psRow("💳", psCr(ser.cr[iw ? 0 : 1]).replace(/^n/, "N") + " for your finish"));
+        if (P <= 17) rows.push(psRow("📅", "No Game " + (ser.n + 1) + " needed"));
+      } else {
+        var gn = ser.n + 1; eb = ser.e + " " + ser.name + " · Game " + gn;
+        h3 = my === th ? (gn === 1 ? "Game 1 vs " + psNm(opp) + ", first to 2 wins" : "Tied " + my + "–" + th + " with " + psNm(opp) + ". This game decides it") : my > th ? "You lead " + psNm(opp) + " " + my + "–" + th : "You trail " + psNm(opp) + " " + my + "–" + th;
+        var you = function (s) { return s.replace(/^stays/, "you stay").replace(/^moves/, "you move").replace(/^goes/, "you go").replace(/^the /, "you take the ").replace(/^second/, "you finish second").replace(/^(\d+th)$/, "you finish $1"); };
+        var wTxt = my === 1 ? "Win and " + you(st[0]) : "Win the series and " + you(st[0]), lTxt = th === 1 ? "Lose and " + you(st[1]) : "Lose the series and " + you(st[1]);
+        rows.push(psRow("✅", wTxt + ", " + psCr(ser.cr[0])));
+        rows.push(psRow("❌", lTxt + ", " + psCr(ser.cr[1])));
+        if (ser.name === "Promotion Consolation") rows.push(psRow("⬆️", "You both move up to Upper either way"));
+        else if (ser.a.rank === 11) rows.push(psRow("⬇️", "You both move down to Lower either way"));
+      }
+    } else return null;
+    return { id: "series", scope: "me", c: { eb: eb, t: h3.replace(/<[^>]+>/g, ""), face: '<div class="fc"><h3>' + h3 + '</h3><div class="frows">' + rows.join("") + '</div>' + pcBtn(S.tier) + '</div>' } };
+  }
+  function psBracketCard(S) {
+    var P = psWeek(), U = S.tier === "U", rows = [], h3, eb, nm = function (t) { return t ? psNm(t, true) : "TBD"; }, nmL = function (t) { return nm(t).replace(/^You$/, "you"); }, meOf = function () { for (var i = 0; i < arguments.length; i++) if (arguments[i] && isMe(arguments[i].owner)) return true; return false; };
+    var serRow = function (s) { return psRow(s.e, s.done ? '<b>' + nm(s.w) + '</b> won the ' + s.name + ' ' + Math.max(s.wa, s.wb) + '–' + Math.min(s.wa, s.wb) : s.name + ': ' + (s.n ? psSerLine(s, true) : '<b>' + nm(s.a) + '</b> v <b>' + nm(s.b) + '</b>') + (s.n ? ', Game ' + (s.n + 1) : ''), meOf(s.a, s.b)); };
+    if (P >= 18) {
+      eb = "🏆 " + TN[S.tier] + " · " + psYr() + " final"; var moved = [];
+      if (U) { var f = S.games[4], t3 = S.games[5]; if (!f.r) return null;
+        h3 = (isMe(f.r[0].owner) ? "You won" : nm(f.r[0]) + " won") + " the " + psYr() + " championship";
+        rows.push(psRow("🏆", 'Champion: <b>' + nm(f.r[0]) + '</b>', meOf(f.r[0]))); rows.push(psRow("🥈", 'Runner-up: <b>' + nm(f.r[1]) + '</b>', meOf(f.r[1])));
+        if (t3.r) rows.push(psRow("🥉", '3rd place: <b>' + nm(t3.r[0]) + '</b>', meOf(t3.r[0])));
+        S.series.forEach(function (s) { if (s.name === "Relegation Showdown" && s.done) moved.push(s.l); if (s.a.rank === 11) moved.push(s.a, s.b); });
+        if (moved.length) rows.push(psRow("⬇️", 'Down to Lower: ' + moved.map(function (t, k) { return '<b>' + (k ? nmL(t) : nm(t)) + '</b>'; }).join(", "), meOf.apply(null, moved)));
+        var rs = S.series.filter(function (s) { return s.name === "Relegation Showdown" && s.done; })[0]; if (rs) rows.push(psRow("⚔️", '<b>' + nm(rs.w) + '</b> stays up after the Relegation Showdown', meOf(rs.w)));
+      } else { var pc = S.series.filter(function (s) { return s.name === "Promotion Consolation"; })[0], sd = S.series.filter(function (s) { return s.name === "Promotion Showdown"; })[0];
+        if (!pc || !sd || !sd.done) return null;
+        h3 = (isMe(sd.w.owner) ? "You win" : nm(sd.w) + " wins") + " the last spot in Upper";
+        moved = [S.by[1], S.by[2], sd.w].filter(Boolean);
+        rows.push(psRow("⬆️", 'Up to Upper: ' + moved.map(function (t, k) { return '<b>' + (k ? nmL(t) : nm(t)) + '</b>'; }).join(", "), meOf.apply(null, moved)));
+        if (pc.done) rows.push(psRow("🏆", 'Lower title: <b>' + nm(pc.w) + '</b>, ' + Math.max(pc.wa, pc.wb) + '–' + Math.min(pc.wa, pc.wb) + ' in the Promotion Consolation', meOf(pc.w)));
+        rows.push(psRow("⚔️", '<b>' + nm(sd.w) + '</b> beat ' + nmL(sd.l) + ' ' + Math.max(sd.wa, sd.wb) + '–' + Math.min(sd.wa, sd.wb) + ' in the Promotion Showdown', meOf(sd.w, sd.l))); }
+      return { id: "bracket", scope: S.tier, c: { eb: eb, t: h3, face: '<div class="fc"><h3>' + h3 + '</h3><div class="frows">' + rows.join("") + '</div>' + pcBtn(S.tier) + '</div>' } };
+    }
+    if (U) {
+      var g = S.games.filter(function (x) { return x.wk === P; });
+      if (P === 15) { eb = "🎟️ Upper · Week 15"; h3 = "Wild Card round: two games, #1 and #2 rest";
+        g.forEach(function (x) { if (x.a && x.b) rows.push(psRow("🎟️", '<b>' + nm(x.a) + '</b> v <b>' + nm(x.b) + '</b>, winner plays ' + (S.by[x.to] ? nm(S.by[x.to]).replace(/^You$/, 'you') : 'a top seed'), meOf(x.a, x.b, S.by[x.to]))); }); }
+      else if (P === 16) { var adv = S.games.slice(0, 2).filter(function (x) { return x.r; }).map(function (x) { return x.r[0]; });
+        eb = "🔥 Upper · Week 16"; h3 = adv.length === 2 ? "Semifinals: " + nm(adv[0]) + " and " + nm(adv[1]).replace(/^You$/, "you") + " won their Wild Card games" : "Semifinals this week";
+        g.forEach(function (x) { rows.push(psRow("🔥", '<b>' + nm(x.a) + '</b> v <b>' + nm(x.b) + '</b>, winner plays for the title', meOf(x.a, x.b))); }); }
+      else { eb = "🏆 Upper · Week 17"; h3 = g[0].a ? nm(g[0].a) + " and " + nm(g[0].b).replace(/^You$/, "you") + " play for the title" : "Championship week";
+        if (g[1].a) rows.push(psRow("🥉", '3rd place: <b>' + nm(g[1].a) + '</b> v <b>' + nm(g[1].b) + '</b>', meOf(g[1].a, g[1].b))); }
+      if (!rows.length) return null;
+    } else {
+      eb = "⬆️ Lower · Week " + P; var sd2 = S.series.filter(function (s) { return s.name === "Promotion Showdown"; })[0];
+      h3 = !sd2 ? "Promotion series this week" : sd2.done ? nm(sd2.w) + " won the Promotion Showdown and moves up" : sd2.n === 0 ? "The Promotion Showdown starts, with the last spot in Upper on the line" : sd2.wa === sd2.wb ? "Promotion Showdown tied " + sd2.wa + "–" + sd2.wb + ": Game 3 decides the last spot in Upper" : (sd2.wa > sd2.wb ? nm(sd2.a) : nm(sd2.b)) + " leads the Promotion Showdown " + Math.max(sd2.wa, sd2.wb) + "–" + Math.min(sd2.wa, sd2.wb);
+    }
+    S.series.forEach(function (s) { if (!(s.done && s.last < W.weekNumber)) rows.push(serRow(s)); });
+    if (!rows.length) return null;
+    return { id: "bracket", scope: S.tier, c: { eb: eb, t: h3, face: '<div class="fc"><h3>' + h3 + '</h3><div class="frows">' + rows.slice(0, 6).join("") + '</div>' + pcBtn(S.tier) + '</div>' } };
+  }
+  // Weeks 15–17 and the week after: your game or series, and your tier's bracket. Returns true when it drew any.
+  function psCards(all, me) {
+    if (!psPost() || W.weekNumber > 17 || !me || !me.tier) return false;
+    var S; try { S = psState(me.tier); } catch (e) { return false; }
+    var a = psMyCard(S, me), b = psBracketCard(S); if (a) all.push(a); if (b) all.push(b);
+    return !!(a || b);
   }
   function lStandings() {
     var off = offSeason(), up = leagueTier === "U", h = '';
