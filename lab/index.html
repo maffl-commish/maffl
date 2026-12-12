@@ -411,10 +411,10 @@
   .rgrp{font:700 11px var(--display);text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:14px 2px 6px}
   .rrow{gap:10px;align-items:center}.rslot{flex:0 0 40px;font:700 11px var(--display);color:var(--navy);background:var(--navy-soft);border-radius:6px;padding:5px 0;text-align:center}
   .rmain{flex:1;min-width:0;text-align:left}.rmain .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.injt{color:var(--loss);font-weight:600}
-  /* Roster sparkline (commish 12/12: some bars too faint on phones). Every bar edge >= 3:1 on white. Solid = started, hollow = benched, gold = latest week. */
-  .spark{flex:0 0 auto}.spark rect{fill:#8593a9}.spark rect.s{fill:#4a6694}.spark rect.b{fill:#eef1f6;stroke:#73819a;stroke-width:1}.spark rect.l{fill:var(--gold);stroke:#b87700;stroke-width:1}.spark rect.l.b{fill:#fff3dc}
-  .wkbars .bn i{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}.wkbars .bn small{color:var(--loss);font-weight:700}
-  .lgS,.lgB{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);vertical-align:-1px;margin:0 2px 0 4px}.lgB{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}
+  /* Roster sparkline (commish 12/12: some bars too faint on phones). Every bar edge >= 3:1 on white. Solid = started, hollow = benched, gold = big week (bigWk; commish 12/12: gold no longer marks the latest week). */
+  .spark{flex:0 0 auto}.spark rect{fill:#8593a9}.spark rect.s{fill:#4a6694}.spark rect.b{fill:#eef1f6;stroke:#73819a;stroke-width:1}.spark rect.g{fill:var(--gold);stroke:#b87700;stroke-width:1}.spark rect.g.b{fill:#fff3dc}
+  .wkbars .bn i{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}.wkbars .bg i{background:var(--gold);box-shadow:inset 0 0 0 1.5px #b87700}.wkbars .bn.bg i{background:#fff3dc}.wkbars .bn small{color:var(--loss);font-weight:700}
+  .lgS,.lgB{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);vertical-align:-1px;margin:0 2px 0 4px}.lgB{background:#eef1f6;box-shadow:inset 0 0 0 1.5px #73819a}.lgG{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 2px 0 4px;background:var(--gold);box-shadow:inset 0 0 0 1.5px #b87700}
   .rnum{flex:0 0 52px;text-align:right}.rnum b{display:block;font:700 17px/1 var(--display);color:var(--navy)}.rnum small{font-size:10px;color:var(--muted)}
   .blk{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -14px;padding:2px 14px 10px;overscroll-behavior-x:contain}.blk::-webkit-scrollbar{display:none}
   .blkc{flex:0 0 156px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:12px;padding:10px;box-shadow:0 2px 6px var(--navy-shadow)}
@@ -3304,12 +3304,15 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // Roster as a lineup (commish 11/7): Starters by slot, then Bench, then IR. Each row: per game + season points and a tiny
   // week-by-week bar chart. Staged rosters (no ESPN slots) fall back to position order.
   var SLOT_ORDER = ["QB", "RB", "RB/WR", "WR", "WR/TE", "TE", "FLEX", "OP", "D/ST", "K", "P", "HC"];
+  // A "big week" (gold bar): at or over a set score for his position (commish 12/12). Solid gold = big game started, hollow gold = left on the bench.
+  var BIG_WK = { QB: 25, RB: 20, WR: 20, TE: 15, K: 12, "D/ST": 12, DST: 12, DEF: 12 };
+  function bigWk(pos, pts) { return pts >= (BIG_WK[String(pos || "").toUpperCase()] || 20); }
   function spark(p) {
     var ws = wkList(p).slice(-8); if (!ws.length) return '';
     var mx = Math.max(25, Math.max.apply(null, ws.map(function (w) { return w.pts; }))), bw = 6, gap = 2, H = 22;
     return '<svg class="spark" width="' + (ws.length * (bw + gap)) + '" height="' + H + '" viewBox="0 0 ' + (ws.length * (bw + gap)) + ' ' + H + '" aria-hidden="true">' + ws.map(function (w, k) {
-      var hgt = Math.max(1.5, H * Math.max(0, w.pts) / mx), o = (w.s === false || k === ws.length - 1) ? 0.5 : 0; // stroked bars: keep the outline inside the bar
-      if (o) hgt = Math.max(2, hgt); return '<rect x="' + (k * (bw + gap) + o) + '" y="' + (H - hgt + o) + '" width="' + (bw - 2 * o) + '" height="' + (hgt - 2 * o) + '" rx="1.5"' + (k === ws.length - 1 ? ' class="l' + (w.s === false ? ' b' : '') + '"' : w.s === false ? ' class="b"' : w.s ? ' class="s"' : '') + '/>'; }).join("") + '</svg>';
+      var hgt = Math.max(1.5, H * Math.max(0, w.pts) / mx), g = bigWk(p.pos, w.pts), o = (w.s === false || g) ? 0.5 : 0; // stroked bars: keep the outline inside the bar
+      if (o) hgt = Math.max(2, hgt); return '<rect x="' + (k * (bw + gap) + o) + '" y="' + (H - hgt + o) + '" width="' + (bw - 2 * o) + '" height="' + (hgt - 2 * o) + '" rx="1.5"' + (g ? ' class="g' + (w.s === false ? ' b' : '') + '"' : w.s === false ? ' class="b"' : w.s ? ' class="s"' : '') + '/>'; }).join("") + '</svg>';
   }
   function rosterRow(p, slotLbl) {
     var b = blockOf(p.tier, p.name, p.owner);
@@ -3404,8 +3407,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var max = Math.max.apply(null, ws.map(function (x) { return x.pts; }).concat([1])), recent = ws.slice(-4), ravg = recent.reduce(function (a, x) { return a + x.pts; }, 0) / recent.length;
     var known = ws.some(function (x) { return x.s !== null; }), sat = ws.filter(function (x) { return x.s === false; }), satPts = sat.reduce(function (a, x) { return a + x.pts; }, 0);
     return '<div class="card"><div class="eb">Week by week' + (known ? ' · started or benched' : '') + '</div><div class="wkbars">' + ws.map(function (x) {
-      return '<div class="' + (x.s === false ? 'bn' : '') + '"><i style="height:' + Math.max(3, Math.round(70 * x.pts / max)) + 'px"></i><b>' + (x.pts ? Math.round(x.pts) : 0) + '</b><small>' + (x.s === false ? 'BE' : 'W' + x.w) + '</small></div>'; }).join("") + '</div>' +
-      (known ? '<p class="meta" style="margin-top:6px"><span class="lgS"></span> started <span class="lgB"></span> benched' + (sat.length ? ' · ' + f1(satPts) + ' pts left on the bench in ' + sat.length + ' week' + (sat.length === 1 ? '' : 's') : ' · started every week') + '</p>' : '') +
+      return '<div class="' + (x.s === false ? 'bn' : '') + (bigWk(p.pos, x.pts) ? ' bg' : '') + '"><i style="height:' + Math.max(3, Math.round(70 * x.pts / max)) + 'px"></i><b>' + (x.pts ? Math.round(x.pts) : 0) + '</b><small>' + (x.s === false ? 'BE' : 'W' + x.w) + '</small></div>'; }).join("") + '</div>' +
+      (known ? '<p class="meta" style="margin-top:6px"><span class="lgS"></span> started <span class="lgB"></span> benched' + (ws.some(function (x) { return bigWk(p.pos, x.pts); }) ? ' <span class="lgG"></span> big week' : '') + (sat.length ? ' · ' + f1(satPts) + ' pts left on the bench in ' + sat.length + ' week' + (sat.length === 1 ? '' : 's') : ' · started every week') + '</p>' : '') +
       '<p class="meta" style="margin-top:6px">Last ' + recent.length + ' weeks: ' + f1(ravg) + ' a week' + (p.avg ? (ravg > p.avg * 1.15 ? ' · 📈 trending up' : ravg < p.avg * 0.85 ? ' · 📉 trending down' : '') : '') + '</p></div>';
   }
 
