@@ -4964,8 +4964,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); };
   }
   $("dkclose").onclick = closeDesk; $("dkref").onclick = function () { if (DK.view === "usage") { USG.at = 0; usgLoad(); drawDesk(); toast("Refreshing usage…"); return; } deskRefresh(); toast("Refreshing the desk…"); };
-  // ---------- 👋 Welcome tour (commish 11/8 overhaul). First open: a welcome card over the app ("the new and improved
-  // MAFFL HQ": it's yours now, ESPN is virtually live, everything but lineups happens here), then one stop per tab: the app
+  // ---------- 👋 Welcome tour (commish 11/8 overhaul; card reworded 12/12 to claim only what REEL owns at launch). First open:
+  // a "Your new MAFFL HQ" card (it's yours now · trades live here · ESPN for now: lineups, FA, waivers · it keeps getting
+  // better), then the 🔔 alerts card, then one stop per tab: the app
   // switches to that tab and rings its button, with the Team / Match tips and You (settings) folded in (11/11: one tour, not
   // a welcome tour plus first-visit tips). The tab bar stays visible (the scrim stops above it). ✕ / Skip end it; You → Show the tour again.
   // One tour (commish 11/11): every tab, the tips inside Team and Match, then You (settings). Each step: [tab to show
@@ -4983,7 +4984,8 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     ["league", "[data-tab='league']", "🏆 League", "Standings, the board, rules, dues, the auction, key dates and every season since 2002. Tap League again to come back to the buttons."],
     ["", "#chip", "👤 You", "Tap your initials for Settings: pick your @handle (it's how owners tag you everywhere), choose which emails you get, and add your email and mobile so owners can reach you about trades. Only signed-in owners ever see them. Show this tour again from there too."]];
   var TOUR = {}; // the per-tab first-visit tips now live inside the one tour above
-  // 🔔 Alerts step (rollout guide 12/11): after the welcome tour (Got it, Skip or ✕), a last card offers alerts. Owners get it once
+  // 🔔 Alerts step (rollout guide 12/11; moved up 12/12, commish): right after the welcome card, before the tour stops
+  // (TR.back holds the tour, which resumes after Done / Not now). Skip on the welcome card still gets it once at the end. Owners get it once
   // OWNER_ALERTS is true (flip it with PUSH_PLAN phase 3: the backend's pushkey/pushsub are still commish-only); the commish now.
   // Home-Screen app: Turn on alerts (iPhone asks once, from a tap), then a local test alert + the Focus note.
   // Phone browser: a card saying alerts need the Home Screen icon.
@@ -4993,7 +4995,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return "";
     return Notification.permission === "default" || (Notification.permission === "granted" && !pushIsOn()) ? "ask" : ""; }
   function alertsCard() { var ios = phoneOS() === "ios", st = TR.stage, li = function (i, b, t) { return '<li><span>' + i + '</span><p><b>' + b + '</b>' + t + '</p></li>'; }, h, go, no = "";
-    if (st === "ask") { h = '<div class="tkick">One last thing</div><h2>🔔 Turn on alerts</h2><ul>' +
+    if (st === "ask") { h = '<div class="tkick">' + (TR.back ? 'Before the tour' : 'One last thing') + '</div><h2>🔔 Turn on alerts</h2><ul>' +
         li("📣", "Know when it matters.", "Trade offers, DMs, @mentions and commish alerts, with a number on the icon.") +
         li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
       go = "Turn on alerts"; no = "Not now"; }
@@ -5001,11 +5003,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         (ios ? li("🌙", "Using a Focus?", "Personal, Work or Sleep can hide alerts. Add MAFFL HQ to its allowed apps in Settings → Focus, or alerts arrive quietly in Notification Center.") : '') + '</ul>'; go = "Done"; }
     else if (st === "icon") { h = '<h2>🔔 Want alerts?</h2><ul>' + li("📲", "Alerts only work from the Home Screen icon.", ios ? "In Safari, tap Share, then Add to Home Screen, and open MAFFL HQ from there." : "In Chrome, tap ⋮, then Add to Home screen, and open MAFFL HQ from there.") + '</ul>'; go = "Got it"; }
     else { h = '<h2>Alerts are off</h2><ul>' + li("🔕", TR.err ? "That didn't work." : "No problem.", TR.err ? " " + esc(TR.err) + ". Tell the commish if it keeps happening." : ios ? "You can turn them on any time in Settings → Notifications → MAFFL HQ." : "You can turn them on any time in Chrome's site settings for MAFFL HQ.") + '</ul>'; go = "Got it"; }
+    if (TR.back && st !== "ask") go = "Show me around ›";
     tourPaint("", '<div class="twel">' + h + '<div class="tbtn"><button id="tskip">' + no + '</button><small></small><button class="go" id="tnext">' + go + '</button></div></div>');
   }
   function alertsNext() {
     if (TR.stage !== "ask") return tourEnd();
-    var set = function (st, err) { TR = { t: "alerts", stage: st, err: err || "" }; tourDraw(); };
+    var back = TR.back, set = function (st, err) { TR = { t: "alerts", stage: st, err: err || "", back: back }; tourDraw(); };
     var go = function () { pushOn(function (ok, err) { if (ok) alertsLocalTest(); set(ok ? "on" : "off", ok ? "" : err); }); };
     if (Notification.permission === "granted") return go();
     Notification.requestPermission().then(function (p) { if (p === "granted") go(); else set("off"); }).catch(function () { set("off"); });
@@ -5028,11 +5031,12 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function tourWelcome() { store(tourKey("welcome"), "1"); if (CUR_TAB !== "home") tab("home"); TR = { t: "welcome", i: null, steps: TOUR_STEPS }; tourDraw(); }
   function tourCard() { var first = (ME.owner || "").split(" ")[0];
     tourPaint("", '<div class="twel"><img src="../maffl-logo-192.png" alt=""><div class="tkick">' + (first ? 'Welcome, ' + esc(first) : 'Welcome') + '</div>' +
-      '<h2>The new and improved MAFFL HQ</h2>' +
-      '<ul><li><span>👤</span><p><b>It\'s yours now.</b> You\'re signed in: your feed, your team, your chats and messages, your alerts.</p></li>' +
-      '<li><span>📡</span><p><b>Virtually live from ESPN.</b> Scores, lineups and rosters keep updating through game day.</p></li>' +
-      '<li><span>🤝</span><p><b>Everything happens here but your lineup.</b> Trades, credit perks, chat, votes and commish alerts. Lineups still get set in ESPN.</p></li></ul>' +
-      '<div class="tbtn"><button id="tskip">Skip</button><small></small><button class="go" id="tnext">Show me around ›</button></div></div>');
+      '<h2>Your new MAFFL HQ</h2>' +
+      '<ul><li><span>👤</span><p><b>It\'s yours now.</b> You have your own login: your team, your chats and your alerts, all in one place.</p></li>' +
+      '<li><span>🤝</span><p><b>Trades live here.</b> Make offers with players and credits, talk them through, and the commish pushes the deal to ESPN for you.</p></li>' +
+      '<li><span>🏈</span><p><b>ESPN, for now:</b> lineups, free agents and waivers. That list gets shorter as we go.</p></li>' +
+      '<li><span>🚀</span><p><b>It keeps getting better.</b> More of the league moves in here by next season.</p></li></ul>' +
+      '<div class="tbtn"><button id="tskip">Skip</button><small></small><button class="go" id="tnext">Let\'s go ›</button></div></div>');
   }
   function tourStart(t) { var vh = tourNavTop(), steps = (TOUR[t] || []).filter(function (s) { var el = document.querySelector(s[0]); if (!el) return false;
       var r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top + Math.min(r.height, 60) <= vh; });
@@ -5068,9 +5072,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   function tourNext() { if (!TR) return;
     if (TR.t === "alerts") return alertsNext();
-    if (TR.t === "welcome" && TR.i == null) { TR.i = 0; return tourDraw(); }
+    if (TR.t === "welcome" && TR.i == null) { var a = TR.al ? "" : alertsOffer(); TR.al = true; TR.i = 0; if (a) TR = { t: "alerts", stage: a, back: TR }; return tourDraw(); }
     TR.i++; if (TR.i >= TR.steps.length) tourEnd(); else tourDraw(); }
-  function tourEnd() { var w = TR && TR.t === "welcome", a = w ? alertsOffer() : ""; TR = null; tourDraw(); if (w && CUR_TAB !== "home") tab("home");
+  function tourEnd() { if (TR && TR.t === "alerts" && TR.back) { TR = TR.back; return tourDraw(); } // alerts done → on with the tour
+    var w = TR && TR.t === "welcome", a = w && !TR.al ? alertsOffer() : ""; TR = null; tourDraw(); if (w && CUR_TAB !== "home") tab("home");
     if (a) { TR = { t: "alerts", stage: a }; tourDraw(); } }
   window.addEventListener("resize", function () { if (TR) tourDraw(); });
   // 🏅 Credit awards from the daily run: EARNED during the season (just shown), PENDING once Week 17 is final (approve → ledger).
