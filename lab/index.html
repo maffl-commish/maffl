@@ -826,6 +826,19 @@
   .cmsg.me .cmh{color:var(--gold-dark)}
   .cmsg.gone .ctx{color:var(--muted);font-style:italic}
   .cmsg.pend .ctx{opacity:.55}
+  /* ⚔️ Talk trash (commish 12/13): a matchup rides along in a chat message as a small live score card; tap it to open the game */
+  .cmatch{display:block;width:100%;max-width:340px;text-align:left;margin-top:6px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:10px;padding:8px 10px;color:var(--navy);font:inherit}
+  .cmatch .cme{display:flex;justify-content:space-between;align-items:center;font:700 11px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .cmatch .cmh2{font:700 14px var(--body);margin:3px 0 4px}
+  .cmatch .cmr{display:flex;align-items:baseline;gap:8px;padding:2px 0}
+  .cmatch .cmr span{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmatch .cmr small{color:var(--muted);font-size:11px}
+  .cmatch .cmr b{font:700 15px var(--display);font-variant-numeric:tabular-nums}
+  .cmatch .cmr.w span,.cmatch .cmr.w b{font-weight:800}
+  .cmatch .cmr:not(.w) b{color:var(--muted)}
+  .catt{display:flex;align-items:flex-start;gap:6px;padding:8px 10px 0}
+  .catt .cmatch{margin-top:0;flex:1}
+  .catt .catx{border:1px solid var(--border);background:var(--surface);border-radius:50%;width:28px;height:28px;color:var(--muted);flex:0 0 auto}
   .cmsg .cmh small .spin.xs{width:11px;height:11px;border-width:2px;vertical-align:-1px;margin-right:4px}
   .cmsg.fail .ctx{color:#b42318}
   .cfail{display:flex;align-items:center;gap:8px;margin-top:4px;font:600 12px var(--body);color:#b42318}
@@ -2794,7 +2807,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       LIVE = r; drawMatch(); };
     apiGet({ action: "live", tier: ME.tier }, quiet).then(function (r) {
       if (!r || !r.ok) return miss(r || { ok: false, error: "Scores aren't available right now" });
-      LIVE = r; LIVE_AT = Date.now(); drawMatch();
+      LIVE = r; LIVE_AT = Date.now(); drawMatch(); cmRedraw();
       try { localStorage.setItem("maffl_lab_live_" + ME.tier, JSON.stringify(r)); } catch (e) {} })
       .catch(function () { miss({ ok: false, error: "Couldn't reach the league server" }); });
   }
@@ -2922,7 +2935,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function mFetch(tier, wk) {
     var live = wk === curWk(), put = function (x) { x.got = Date.now(); if (live) MOTHER[tier] = x; else BOX[tier + wk] = x; };
     var old = live ? MOTHER[tier] : BOX[tier + wk]; if (old) old.wait = 1; else put({ ok: false, wait: 1 });
-    var done = function (x) { if (!x.ok && old && old.ok) { old.wait = 0; old.got = Date.now() - 45000; } else put(x); if ($("v-match").classList.contains("on")) drawMatch(); else if (CUR_TAB === "league" && LEAGUE_SUB === "post" && PS.view === "bk" && !CH.open) renderLeague(); };
+    var done = function (x) { if (!x.ok && old && old.ok) { old.wait = 0; old.got = Date.now() - 45000; } else put(x); if ($("v-match").classList.contains("on")) drawMatch(); else if (CUR_TAB === "league" && LEAGUE_SUB === "post" && PS.view === "bk" && !CH.open) renderLeague(); cmRedraw(); };
     apiGet({ action: "live", tier: tier, week: wk }, true).then(function (x) { done(x && x.ok ? x : { ok: false, error: (x && x.error) || "ESPN didn't answer" }); })
       .catch(function () { done({ ok: false, error: "Couldn't reach the league server" }); });
   }
@@ -2968,6 +2981,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       (opp ? '<div><div class="tn">' + esc(opp.team) + '</div>' + recLine(opp) + scoreCell(opp, lead < 0) + '<div class="rec">' + sub(opp) + '</div>' + bonusBits(opp) + '</div>' : '<div><div class="tn">Bye</div></div>') + '</div>' +
       (fin ? '<div class="wpl" style="justify-content:center;margin-top:10px"><span>' + (opp ? esc(lead >= 0 ? mine.team : opp.team) + ' by ' + f2(Math.abs(lead)) : 'Bye week') + '</span></div>' :
         '<div class="wp"><i style="width:' + share + '%"></i></div><div class="wpl"><span>' + share + '% win probability' + (wsrc ? ' · ' + wsrc : '') + '</span><span>' + (100 - share) + '%</span></div>') + '</div>';
+    if (opp && wk === c && sameTeam(mine.team, myName) && chatOn()) h += '<div class="btns" style="margin-top:10px"><button class="b" id="mtrash">💬 Talk trash</button></div>';
     if (wk >= 15) h += psMatchLink(tier, wk);
     h += '<div class="sh"><h2>Lineups</h2><small>Tap a player or his points</small></div>' + lineupHTML(r, mine, opp, live) + '</div>';
     $("v-match").innerHTML = h;
@@ -3039,6 +3053,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     else if (e.target.closest("#mboard")) { MBOARD = true; MGAME = null; MBT = MBT || ME.tier; drawMatch(); }
     else if ((t = e.target.closest("#mtier [data-t]"))) { MBT = t.dataset.t; drawMatch(); }
     else if ((t = e.target.closest("[data-mgame]"))) { MGAME = { i: Number(t.dataset.mgame) }; drawMatch(); $("v-match").scrollTop = 0; }
+    else if (e.target.closest("#mtrash")) { trashTalk(); return; }
     else if (e.target.closest("#mretry")) { var wk = mWeek(), tr = mTier(); if (wk === curWk()) delete MOTHER[tr]; else delete BOX[tr + wk]; drawMatch(); }
     else return;
     try { $("v-match").scrollTo(0, 0); } catch (x) {}
@@ -6279,7 +6294,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     else if (m.owner === BOTN && DESK_KINDS[m.kind]) h += deskMsg(m);
     else if (m.kind === "announce" && !m.deleted) h += '<div class="cann"><b>📣 Commish alert</b>' + fmtText(m.text) + '</div>';
     else if ((cp = chatPoll(m))) h += cp.closed ? '<div class="ctx">' + fmtText(m.text.split("\n")[0]) + ' <span class="meta">· closed</span></div>' : '<div class="cpollm"><b>📊 ' + esc(cp.q) + '</b>' + (cp.tier ? '<small class="meta"> · ' + (cp.tier === "U" ? "Upper" : "Lower") + ' only</small>' : '') + pollOpts(cp) + '</div>';
-    else h += '<div class="ctx">' + (m.deleted ? "Message removed" : fmtText(m.text, m.mentions)) + '</div>';
+    else h += '<div class="ctx">' + (m.deleted ? "Message removed" : fmtText(m.text, m.mentions)) + '</div>' + (!m.deleted && /^mt\|/.test(m.ref || "") ? matchCard(m.ref, m.owner) : '');
     if (m.failed) h += '<div class="cfail"><span>⚠️ ' + esc(m.err || "Didn't send") + '</span><button data-cretry="' + m.id + '">↻ Retry</button><button data-cdrop="' + m.id + '" aria-label="Remove">✕</button></div>';
     if (CH.menu === m.id) h += '<div class="cmenu">' + (canPin ? '<button data-cmod="' + (m.pinned ? "unpin" : "pin") + '" data-mid="' + m.id + '">' + (m.pinned ? "Unpin" : "📌 Pin") + '</button>' : '') +
       (canDel ? '<button class="bad" data-cmod="delete" data-mid="' + m.id + '">Delete</button>' : '') + '</div>';
@@ -6322,15 +6337,17 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var room = CH.room, ta = $("cinput"); if (ta) CH.draft[room] = ta.value;
     var other = room.indexOf("dm:") === 0 ? otherOf(room) : null, ot = other ? teamOf(other) : null;
     var canTrade = ot && ot.tier === ME.tier && !/ghost/i.test(ot.team || "") && W === LATEST;
-    $("cfoot").innerHTML = (CH.at ? '<div class="catlist">' + mentionable(room).map(function (o) { return '<button data-cat="' + esc(o) + '">@' + esc(handleOf(o)) + (handleOf(o).toLowerCase() !== shortOf(o).replace(/[^A-Za-z0-9_]/g, "").toLowerCase() ? ' <small>' + esc(shortOf(o)) + '</small>' : '') + '</button>'; }).join("") + '</div>' : '') +
+    var att = (CH.att || {})[room];
+    $("cfoot").innerHTML = (att ? '<div class="catt"><div id="cattv" style="flex:1;min-width:0">' + matchCard(att, ME.owner, true) + '</div><button class="catx" id="cattx" aria-label="Remove the matchup">✕</button></div>' : '') + (CH.at ? '<div class="catlist">' + mentionable(room).map(function (o) { return '<button data-cat="' + esc(o) + '">@' + esc(handleOf(o)) + (handleOf(o).toLowerCase() !== shortOf(o).replace(/[^A-Za-z0-9_]/g, "").toLowerCase() ? ' <small>' + esc(shortOf(o)) + '</small>' : '') + '</button>'; }).join("") + '</div>' : '') +
       '<div class="ccomp"><button class="ci" id="cat" aria-label="Mention someone">@</button>' + (canTrade ? '<button class="ci" data-trade-with="' + esc(other) + '" aria-label="Propose a trade">⇄</button>' : '') +
-      '<textarea id="cinput" rows="1" maxlength="500" enterkeyhint="send" placeholder="' + (room === "desk" ? "Note to self (only you see this)" : room === "league" ? "Message the league" : room.indexOf("tier:") === 0 ? "Message your tier" : "Message " + esc(shortOf(other))) + '"></textarea>' +
+      '<textarea id="cinput" rows="1" maxlength="500" enterkeyhint="send" placeholder="' + (att ? "Talk your trash" : room === "desk" ? "Note to self (only you see this)" : room === "league" ? "Message the league" : room.indexOf("tier:") === 0 ? "Message your tier" : "Message " + esc(shortOf(other))) + '"></textarea>' +
       '<button class="ci send" id="csend" aria-label="Send">➤</button></div>';
     ta = $("cinput"); ta.value = CH.draft[room] || ""; grow(ta);
     ta.oninput = function () { CH.draft[room] = ta.value; grow(ta); };
     ta.onkeydown = function (ev) { if (ev.key === "Enter" && !ev.shiftKey && !("ontouchstart" in window)) { ev.preventDefault(); sendMsg(); } };
     $("csend").onclick = sendMsg;
     $("cat").onclick = function () { CH.at = !CH.at; drawComposer(); $("cinput").focus(); };
+    if (att) $("cattx").onclick = function () { delete CH.att[room]; drawComposer(); };
   }
   function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight + 2) + "px"; }
   // Send feedback (commish 11/6): the message shows right away, dimmed with a spinner and "Sending…", until the Sheet
@@ -6338,7 +6355,9 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   function sendMsg() {
     var ta = $("cinput"), text = (ta.value || "").trim(), room = CH.room; if (!text || CH.sending) return;
     var mentions = Object.keys(CH.ment).filter(function (o) { return text.toLowerCase().indexOf("@" + handleOf(o).toLowerCase()) >= 0; }); // the server also reads @handles in the text
-    var tmp = { id: "tmp" + Date.now(), ts: new Date().toISOString(), room: room, owner: ME.owner, kind: "text", text: text, mentions: mentions };
+    var att = (CH.att || {})[room] || "";
+    var tmp = { id: "tmp" + Date.now(), ts: new Date().toISOString(), room: room, owner: ME.owner, kind: "text", text: text, mentions: mentions, ref: att };
+    if (att) { delete CH.att[room]; drawComposer(); tap("chat", "trash-sent"); }
     if (!CH.data) CH.data = { room: room, messages: [], pinned: [], counts: {}, mine: {}, who: {}, more: false, local: true }; // thread still loading: show the message anyway
     CH.data.messages.push(tmp);
     ta.value = ""; CH.draft[room] = ""; grow(ta); CH.ment = {};
@@ -6349,7 +6368,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (CH.room === room) { CH.forceBottom = true; drawThread(); }
     var slowT = setTimeout(function () { if (tmp.pending) { tmp.slow = true; if (CH.room === room) drawThread(); } }, 6000);
     function fail(msg) { clearTimeout(slowT); CH.sending = false; sendBtn(false); tmp.pending = false; tmp.failed = true; tmp.err = msg; if (CH.room === room) drawThread(); }
-    api("chatsend", Object.assign(creds(), { room: room, text: tmp.text, mentions: tmp.mentions || [] }), true).then(function (r) {
+    api("chatsend", Object.assign(creds(), { room: room, text: tmp.text, mentions: tmp.mentions || [], match: tmp.ref || "" }), true).then(function (r) {
       if (!r.ok) { fail(r.error || "Didn't send"); return; }
       clearTimeout(slowT); CH.sending = false; sendBtn(false);
       tmp.pending = false; tmp.id = r.id || tmp.id; tmp.sent = true; CH.sig = null;
@@ -6358,6 +6377,66 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   }
   // Send button shows a spinner while the league server saves the message (commish backlog 11/6).
   function sendBtn(on) { var b = $("csend"); if (!b) return; b.disabled = on; b.classList.toggle("busy", on); b.innerHTML = on ? '<span class="spin sm"></span>' : '➤'; }
+  // ---------- ⚔️ Talk trash (commish 12/13): your matchup in League chat ----------
+  // Match → 💬 Talk trash opens League chat with your game attached under the message box; you write the message and
+  // tap send (nothing posts on its own). The message carries the game as ref "mt|<tier>|<week>|<your team>" (backend
+  // matchRef_, v1.13) and every phone draws it from the same live scores as Match: both teams, the score, who's left,
+  // from the sender's side ("Down 10.00 · Josh Allen left"). Tap it to open that game. One chat, no second place to talk.
+  var CM_ASK = 0, CM_TIMER = null;
+  function cmParse(ref) { var p = String(ref || "").split("|"); return p.length >= 4 && p[0] === "mt" ? { tier: p[1], wk: Number(p[2]), team: p.slice(3).join("|") } : null; }
+  function cmFind(r, team) { var out = null; if (r && r.ok) r.games.forEach(function (g, i) { ["home", "away"].forEach(function (s) { if (!out && g[s] && sameTeam(g[s].team, team)) out = { i: i, a: g[s], b: g[s === "home" ? "away" : "home"] }; }); }); return out; }
+  function cmData(x) { // the same feed Match uses; your tier's live week asks ESPN if this phone hasn't yet (at most every 20 s)
+    if (x.tier === ME.tier && x.wk === curWk() && !(LIVE && LIVE.ok) && Date.now() - CM_ASK > 20000) { CM_ASK = Date.now(); loadLive(true); }
+    return mData(x.tier, x.wk);
+  }
+  function cmLeft(sd) { var l = leftOf(sd).sort(function (p, q) { return (q.proj || 0) - (p.proj || 0); }),
+      last = function (p) { if (p.pos === "D/ST") return p.n; var w = p.n.split(" ").filter(function (t) { return !/^(jr|sr|ii|iii|iv|v)\.?$/i.test(t); }); return w[w.length - 1] || p.n; };
+    return !l.length ? "" : l.length === 1 ? l[0].n : l.length === 2 ? last(l[0]) + " + " + last(l[1]) : last(l[0]) + " + " + (l.length - 1) + " more"; }
+  function matchCard(ref, owner, compose) {
+    var x = cmParse(ref); if (!x) return "";
+    var r = cmData(x), g = cmFind(r, x.team), tg = compose ? 'div' : 'button', at = compose ? '' : ' data-cmatch="' + esc(ref) + '"';
+    var tl = (x.tier === "U" ? "Upper" : "Lower");
+    if (!g) return '<' + tg + ' class="cmatch"' + at + '><div class="cme"><span>⚔️ Week ' + x.wk + ' · ' + tl + '</span></div><div class="cmh2">' + esc(x.team) + '</div>' +
+      (!r || r.wait ? '<small class="meta"><span class="spin xs"></span> Getting the score…</small>' : '<small class="meta">Tap to open the game</small>') + '</' + tg + '>';
+    var a = g.a, b = g.b, fin = x.wk < curWk() || r.final, zero = allZero(r), lead = Math.round((a.pts - (b ? b.pts : 0)) * 100) / 100;
+    var who = isMe(owner) ? "You" : shortOf(owner || ownOf(a)), be = isMe(owner) ? "You're" : who, line;
+    if (fin) line = lead > 0 ? who + " won by " + f2(lead) : lead < 0 ? who + " lost by " + f2(-lead) : "Tied";
+    else if (zero) line = "Not kicked off · proj " + (a.proj != null ? a.proj : "–") + "–" + (b && b.proj != null ? b.proj : "–");
+    else { var lf = cmLeft(a); line = (lead > 0 ? be + " up " + f2(lead) : lead < 0 ? be + " down " + f2(-lead) : "All square") + (lf ? " · " + lf + " left" : ""); }
+    var row = function (sd, w) { if (!sd) return ''; var o = ownOf(sd);
+      return '<div class="cmr' + (w ? ' w' : '') + '"><span>' + esc(sd.team) + ' <small>' + esc(o ? shortOf(o) : "") + (fin || zero ? '' : ' · ' + (sd.left ? sd.left + ' to play' : 'done')) + '</small></span><b>' + f2(sd.pts) + '</b></div>'; };
+    return '<' + tg + ' class="cmatch' + (!fin && !zero ? ' live' : '') + '"' + at + '><div class="cme"><span>⚔️ Week ' + x.wk + ' · ' + tl + '</span><span>' + (fin ? 'Final' : zero ? 'This week' : '<span class="ldot"></span>Live') + '</span></div>' +
+      '<div class="cmh2">' + esc(line) + '</div>' + row(a, lead >= 0) + row(b, lead <= 0) + '</' + tg + '>';
+  }
+  function trashTalk() {
+    var wk = mWeek(), tier = mTier(), g = cmFind(mData(tier, wk), teamOf(ME.owner).team);
+    if (!g) { toast("Couldn't find your game"); return; }
+    (CH.att = CH.att || {}).league = "mt|" + tier + "|" + wk + "|" + String(g.a.team).replace(/[|\n]/g, " ").slice(0, 60);
+    tap("chat", "trash"); openChat("league"); toast("Say something, then tap send");
+  }
+  function cmOpen(ref) {
+    var x = cmParse(ref); if (!x) return; tap("chat", "matchcard");
+    var g = cmFind(mData(x.tier, x.wk), x.team), myName = teamOf(ME.owner).team;
+    if (offSeason()) MPAST = true;
+    MW = x.wk < curWk() ? x.wk : 0; MBT = x.tier;
+    var mineGame = g && x.tier === ME.tier && (sameTeam(g.a.team, myName) || (g.b && sameTeam(g.b.team, myName)));
+    if (mineGame) { MBOARD = false; MGAME = null; } else { MBOARD = true; MGAME = g ? { i: g.i } : null; }
+    closeChat(); var had = $("v-match").innerHTML.trim(); tab("match"); if (had) renderMatch();
+    try { $("v-match").scrollTo(0, 0); } catch (e) {}
+  }
+  // New scores in: redraw the cards in the open chat (the message box and its text stay as they are).
+  function cmRedraw() {
+    if (!CH.open || CH.view !== "thread") return;
+    var v = $("cattv"), att = (CH.att || {})[CH.room]; if (v && att) v.innerHTML = matchCard(att, ME.owner, true);
+    var b = $("cbody"); if (b && b.querySelector(".cmatch")) drawThread();
+  }
+  // A live card in the open chat refreshes every minute, like Match.
+  CM_TIMER = setInterval(function () {
+    if (document.hidden || !CH.open || CH.view !== "thread") return;
+    var b = $("cbody"), v = $("cattv"); if (!(b && b.querySelector(".cmatch.live")) && !(v && v.querySelector(".cmatch.live"))) return;
+    if (LIVE && LIVE.ok) loadLive(true); cmRedraw();
+  }, 60000);
+  document.addEventListener("click", function (e) { var c = e.target.closest && e.target.closest("[data-cmatch]"); if (c) { e.preventDefault(); cmOpen(c.dataset.cmatch); } });
   function tmpMsg(id) { return CH.data ? CH.data.messages.filter(function (m) { return m.id === id && (m.failed || m.pending); })[0] : null; }
   // ⭐ Elite 5 card face (Home card and the @ Mentions sheet share it).
   function e5Face(w) {
@@ -6501,7 +6580,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       CH.at = false; drawComposer(); var t2 = $("cinput"); t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); return;
     }
     if ((el = e.target.closest("[data-cretry]"))) { var tm = tmpMsg(el.dataset.cretry); if (tm && !CH.sending) postMsg(tm); return; }
-    if ((el = e.target.closest("[data-cdrop]"))) { var td = tmpMsg(el.dataset.cdrop); if (td) { CH.data.messages = CH.data.messages.filter(function (m) { return m !== td; }); var ci = $("cinput"); if (ci && !ci.value) { ci.value = td.text; CH.draft[CH.room] = td.text; grow(ci); } drawThread(); } return; }
+    if ((el = e.target.closest("[data-cdrop]"))) { var td = tmpMsg(el.dataset.cdrop); if (td) { CH.data.messages = CH.data.messages.filter(function (m) { return m !== td; }); var ci = $("cinput"); if (ci && !ci.value) { ci.value = td.text; CH.draft[CH.room] = td.text; grow(ci); } if (td.ref && !(CH.att || {})[CH.room]) { (CH.att = CH.att || {})[CH.room] = td.ref; drawComposer(); } drawThread(); } return; }
     if ((el = e.target.closest("[data-cmenu]"))) { CH.menu = CH.menu === el.dataset.cmenu ? null : el.dataset.cmenu; CH.picker = null; drawThread(); return; }
     if ((el = e.target.closest("[data-cadd]"))) { CH.picker = CH.picker === el.dataset.cadd ? null : el.dataset.cadd; CH.menu = null; drawThread(); return; }
     if ((el = e.target.closest("[data-creact]"))) {

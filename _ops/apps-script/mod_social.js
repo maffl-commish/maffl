@@ -209,11 +209,14 @@ function chatSend_(meRaw, b) {
   var mentions = (b.mentions || []).concat(ownersFromText_(text)).slice(0, 12).map(function (n) { return ownerRow_(n); }).filter(function (o) { return o && canRoom_(meOf_(o), room) && norm_(o.owner) !== norm_(me.owner); })
     .map(function (o) { return o.owner; }).filter(function (o, i, a) { return a.indexOf(o) === i; }).slice(0, 8);
   var replyTo = String(b.reply_to || "").slice(0, 20); if (!/^M[A-Z0-9]+$/.test(replyTo)) replyTo = ""; // a message id or nothing (it comes back to every reader of the room)
-  var m = post_(room, me.owner, "text", text, "", "", mentions, replyTo);
+  var m = post_(room, me.owner, "text", text, matchRef_(b.match), "", mentions, replyTo);
   markRead_(me.owner, room, m.ts);
   chatNotify_(me.owner, room, text, mentions);
   return { ok: true, id: m.id, room: room };
 }
+// ⚔️ Talk trash (commish 12/13): a message can carry a matchup ("mt|U|14|<team>") in its ref; the app draws it as a
+// live score card that opens that game. Anything else is dropped, never an error.
+function matchRef_(s) { s = String(s || ""); return /^mt\|[UL]\|\d{1,2}\|[^\n|]{1,60}$/.test(s) ? s : ""; }
 // A DM to you, or an @mention of you: a 🔔 phone alert (on by default, at most one per person per chat every 5 minutes)
 // and the opt-in "chat" email (Settings; at most one per person per chat every 30 minutes), so a busy thread can't
 // flood a phone or an inbox. Best-effort; never blocks the send.

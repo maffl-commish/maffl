@@ -108,6 +108,10 @@ setTimeout(() => {
   out("handle set", P(Object.assign({ action: "savesettings", email: "m@x.test", handle: "@Commish_Mike" }, me)).handle);
   out("handles", P(Object.assign({ action: "summary" }, me)).handles);
   out("chat @handle", (() => { P(Object.assign({ action: "chatsend", room: "league", text: "@Joe you up? cc @braiden" }, me)); const c = P(Object.assign({ action: "chat", room: "league" }, me)); return c.messages[c.messages.length - 1].mentions; })());
+  out("chat match card", (() => { // ⚔️ Talk trash: a good matchup ref is kept, anything else is dropped
+    P({ action: "chatsend", room: "league", text: "Down 10, Allen left", match: "mt|U|9|Turkey Hat Conglomerate", owner: "Ed Peters", pin: pins["Ed Peters"] }); // other owners: one second between messages
+    P({ action: "chatsend", room: "league", text: "bad ref", match: "=HYPERLINK(1)", owner: "Dan Reilly", pin: pins["Dan Reilly"] });
+    const c = P(Object.assign({ action: "chat", room: "league" }, me)); return c.messages.slice(-2).map(m => [m.text, m.ref]); })());
   // 🗓️ Schedule (mod_sched): read, save a swap on the test league (mock maps it to Lower), guards, the log
   const sr = P(Object.assign({ action: "deskact", op: "sched", league: "test" }, me));
   out("sched read", { ok: sr.ok, write: sr.write, cur: sr.cur, weeks: sr.weeks.map((w) => w.wk + ":" + w.state).join(" "), teams: sr.teams.length, games: sr.games.length });
