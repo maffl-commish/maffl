@@ -345,6 +345,11 @@
   .lp small{font-size:10px;line-height:1.25;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lp>i{font:500 10px var(--body);color:var(--muted);font-style:normal;text-align:right}
   .lp .gn{grid-column:1/3;color:var(--ink2)}.lp .gn .lv{font-style:normal;color:var(--loss);font-weight:600}
+  /* his game's state on the points: not kicked off = grey, live = navy, final = navy on a soft chip */
+  .lp .lpts.pre{color:var(--muted);font-weight:600}
+  .lp .lpts.fin{background:#e3e9f4;border-radius:5px;padding:1px 5px;margin-left:2px;text-decoration:none}
+  .lp.dbl .lpts.fin{background:rgba(255,255,255,.75)}
+  .lp .gn .fn{font-weight:700;color:var(--navy)}
   .lhd{font:700 10px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 0 4px}
   .lhd>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vs .mid{display:flex;flex-direction:column;align-items:center;gap:8px;flex-basis:46px}
@@ -3043,19 +3048,29 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var LN_ORDER = ["QB", "TQB", "RB", "RB/WR", "WR", "WR/TE", "TE", "FLEX", "OP", "DT", "DE", "DL", "LB", "CB", "S", "DB", "DP", "D/ST", "K", "P", "HC"];
   function lineupHTML(r, mine, opp, live) {
     var mo = liveOwner(mine.team) || ownerOfTeam(mine.team) || "", oo = opp ? (liveOwner(opp.team) || ownerOfTeam(opp.team) || "") : "";
-    function gameNote(p) {
-      if (p.played && p.st) return esc(p.st);
-      if (!live) return p.opp === "BYE" ? "Bye week" : p.played ? "" : "Didn't play";
-      if (!p.kick) return p.opp === "BYE" ? "Bye week" : "";
-      var k = new Date(p.kick), now = Date.now();
-      if (now >= p.kick + 4 * 3600e3 || (p.played && r.sim)) return "Final";
-      if (now >= p.kick) return '<em class="lv">● In progress</em>';
+    // Where his NFL game stands: "pre" (not kicked off), "live", or "fin" (final, or a bye: his points are locked).
+    // Final = kickoff + 4 h, the app-wide rule (the backend's adjustment cache uses the same).
+    function gState(p) {
+      if (!live) return "fin";
+      if (!p.kick) return p.opp === "BYE" ? "fin" : p.played ? "live" : "pre";
+      var now = Date.now();
+      if (now >= p.kick + 4 * 3600e3 || (p.played && r.sim)) return "fin";
+      return now >= p.kick ? "live" : "pre";
+    }
+    // Third line: the game state always shows; the stat line rides after it ("Final · 24/38, 266 yd …").
+    function gameNote(p, gs) {
+      var st = p.played && p.st ? esc(p.st) : "";
+      if (!live) return p.opp === "BYE" ? "Bye week" : st || (p.played ? "" : "Didn't play");
+      if (!p.kick) return p.opp === "BYE" ? "Bye week" : st;
+      if (gs === "fin") return '<b class="fn">Final</b>' + (st ? ' · ' + st : '');
+      if (gs === "live") return '<em class="lv">●' + (st ? '</em> ' + st : ' In progress</em>');
+      var k = new Date(p.kick);
       return k.toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" }) + " " + k.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
     }
-    function ln(p, own) { if (!p) return '<div class="lp"></div>'; var d = p.dbl && isStarter(p), sub = esc(p.pos) + (p.tm ? " · " + esc(p.tm) + (p.opp && p.opp !== "BYE" ? " " + esc(p.opp) : "") : "");
+    function ln(p, own) { if (!p) return '<div class="lp"></div>'; var d = p.dbl && isStarter(p), gs = gState(p), sub = esc(p.pos) + (p.tm ? " · " + esc(p.tm) + (p.opp && p.opp !== "BYE" ? " " + esc(p.opp) : "") : "");
       var stat = JSON.stringify({ n: p.n, pts: d ? 2 * p.pts : p.pts, st: p.st || "", proj: p.proj, pos: p.pos, tm: p.tm, opp: p.opp, played: p.played, dbl: !!d });
-      return '<div class="lp' + (p.played ? '' : ' wait') + (d ? ' dbl' : '') + '"><button class="lpn" data-player="' + esc(own) + '|' + esc(p.n) + '">' + esc(p.n) + (d ? '<em class="x2t">×2</em>' : '') + '</button><button class="lpts" data-stat="' + esc(stat) + '">' + f2(d ? 2 * p.pts : p.pts) + '</button>' +
-        '<small>' + sub + '</small><i>' + (d ? (p.played || p.proj == null ? f2(p.pts) + '×2' : f1(2 * p.proj)) : p.proj != null ? p.proj : '') + '</i><small class="gn">' + gameNote(p) + '</small></div>'; }
+      return '<div class="lp' + (p.played ? '' : ' wait') + (d ? ' dbl' : '') + '"><button class="lpn" data-player="' + esc(own) + '|' + esc(p.n) + '">' + esc(p.n) + (d ? '<em class="x2t">×2</em>' : '') + '</button><button class="lpts ' + gs + '" data-stat="' + esc(stat) + '">' + f2(d ? 2 * p.pts : p.pts) + '</button>' +
+        '<small>' + sub + '</small><i>' + (d ? (p.played || p.proj == null ? f2(p.pts) + '×2' : f1(2 * p.proj)) : p.proj != null ? p.proj : '') + '</i><small class="gn">' + gameNote(p, gs) + '</small></div>'; }
     var bySlot = function (a, b) { var i = LN_ORDER.indexOf(a.slot), j = LN_ORDER.indexOf(b.slot); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); };
     var ms = mine.players.filter(isStarter).sort(bySlot), os = opp ? opp.players.filter(isStarter).sort(bySlot) : [];
     return '<div class="card lineup" style="margin-top:0">' +
