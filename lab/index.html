@@ -1287,7 +1287,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // A background file arrived: redraw whatever is showing it (Team tab, an open rulebook / builder / player sheet).
   function sideLanded(kind) {
     if (!ME || !W) return;
-    if (kind === "rosters") { refreshTeam(); var vd = $("vdraft"); if (vd) vd.innerHTML = vaultDraftRows(); }
+    if (kind === "rosters") { refreshTeam(); if (LEAGUE_SUB === "draft" && DRAFT.length) { if (!document.querySelector("#adseg")) renderLeague(); else adRes(); } }
     var top = stackS[stackS.length - 1];
     if (top && $("psheet").classList.contains("on") && (kind === "rules" ? /^rule/.test(top[0]) : ["builder", "player"].indexOf(top[0]) >= 0)) {
       stackS.pop(); openSheet(top[0], top[1], top[2], true);
@@ -1795,21 +1795,146 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
       var byTitles = function (a, b) { return O[b].titles.length - O[a].titles.length || O[a].first - O[b].first || (a < b ? -1 : 1); };
       h += sec("Active", names.filter(function (o) { return O[o].last === last; }).sort(byTitles)) + sec("Former", names.filter(function (o) { return O[o].last !== last; }).sort(byTitles));
     } else {
-      var yrs = Object.keys(V.seasons).filter(function (y) { return +y >= 2005; }).sort(function (a, b) { return b - a; });
-      h += '<div class="vsearch"><input class="field" id="vq" placeholder="Player or owner" value="' + esc(VQ) + '"><select class="field" id="vy"><option value="">All years</option>' + yrs.map(function (y) { return '<option' + (VY === y ? ' selected' : '') + '>' + y + '</option>'; }).join("") + '</select></div>' +
-        '<div class="card glist" style="margin-top:8px" id="vdraft">' + vaultDraftRows() + '</div>' +
-        '<div class="btns"><a class="b" href="../draft.html">Classic draft portal (Insights, tendencies) ›</a></div>';
+      h += adPageHTML();
     }
     return h;
   }
 
+  // 💸 Auction Draft page (commish 12/12, then "we don't need to carry through the colors and templates" and no Insights tab, since
+  // those facts are reel cards now): the classic portal's Search and Owners, drawn in REEL's own cards, rows, chips and meters.
+  var AD = { tab: "search", fo: false, pos: "", era: "", own: "", tier: "", sort: "pr", n: 60, who: "" }, ADP = null, ADPN = -1;
+  var AD_POS = [["QB", ["QB"]], ["RB", ["RB"]], ["WR", ["WR"]], ["TE", ["TE"]], ["K", ["K"]], ["DL", ["DL", "DE", "DT"]], ["LB", ["LB"]], ["DB", ["DB", "CB", "S"]]];
+  var AD_SORT = [["pr", "Top price"], ["y", "Newest"], ["p", "A–Z"]];
+  function adEras() { return ((window.MAFFL_VAULT && MAFFL_VAULT.draftEras) || []).filter(function (e) { return e.to >= 2005; }); }
+  function adTier(o, y) {
+    if (y < 2025) return ""; var s = VS(y), t = "";
+    if (s && s.divs) s.divs.forEach(function (d) { d.t.forEach(function (x) { if (norm(x[0]) === norm(o)) t = d.tier; }); });
+    if (!t && !s) { var tm = BY_OWNER[norm(o)]; t = tm && (tm.tier === "U" || tm.tier === "L") ? tm.tier : ""; }
+    return t;
+  }
+  function adChamp(o, y) { var s = VS(y) || {}, f = function (l) { return (l || []).some(function (c) { return norm(c) === norm(o); }); };
+    return f(s.champ) ? (y >= 2025 ? "Upper Tier champion" : "Champion") : f(s.lowerChamp) ? "Lower Tier champion" : ""; }
+  function adPicks() {
+    if (ADP && ADPN === DRAFT.length) return ADP; ADPN = DRAFT.length;
+    // Every pick since 2005, the classic portal's count; 2007's prices were never recorded, so those (and a handful of $0 rows) show "–".
+    ADP = DRAFT.filter(function (d) { return +d.Year >= 2005 && (d.Player || d.Player_Raw); }).map(function (d) { var y = +d.Year;
+      return { y: y, o: d.Owner, p: d.Player || d.Player_Raw, pos: d.Position_Actual || d.Draft_Slot || "", tm: d.NFL_Team || "", pr: (+d.Price || 0) > 0 ? Math.round(+d.Price) : null, t: adTier(d.Owner, y), c: adChamp(d.Owner, y) }; });
+    return ADP;
+  }
+  function adCmp(a, b) { return String(a).localeCompare(String(b)); }
+  function adPr(d) { return d.pr == null ? -1 : d.pr; }
+  function adMoney(d) { return d.pr == null ? '–' : '$' + d.pr; }
+  function adList() {
+    var q = norm(VQ), pg = AD.pos ? (AD_POS.filter(function (x) { return x[0] === AD.pos; })[0] || [0, null])[1] : null, era = AD.era ? adEras().filter(function (e) { return e.name === AD.era; })[0] : null;
+    return adPicks().filter(function (d) { return (!VY || d.y === +VY) && (!era || (d.y >= era.from && d.y <= era.to)) && (!pg || pg.indexOf(d.pos) >= 0) && (!AD.own || norm(d.o) === norm(AD.own)) &&
+      (!AD.tier || d.t === AD.tier) && (!q || norm(d.p).indexOf(q) >= 0 || norm(d.o).indexOf(q) >= 0 || norm(shortOf(d.o)).indexOf(q) >= 0); })
+      .sort(function (a, b) { return (AD.sort === "y" ? b.y - a.y : AD.sort === "p" ? adCmp(a.p, b.p) : 0) || adPr(b) - adPr(a) || b.y - a.y; });
+  }
+  function adRow(d) {
+    return '<button class="row prow" data-player="' + esc(pkeyHist(d.p, d.pos)) + '"><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + esc(d.p) + ' <small class="meta">' + esc(d.pos) + '</small>' + (d.c ? ' <span title="' + esc("Drafted by the " + d.y + " " + d.c) + '">🏆</span>' : '') + '</div>' +
+      '<div class="meta">' + esc(shortOf(d.o)) + ' · ' + d.y + (d.t ? ' · ' + (d.t === "U" ? "Upper" : "Lower") : '') + '</div></div><div class="rt">' + adMoney(d) + '</div></button>';
+  }
+  // The results card (re-drawn on its own while typing, so the search box keeps focus). Name kept for the search box wiring.
   function vaultDraftRows() {
     if (!DRAFT.length) return ld("Loading every auction since 2005…");
-    var q = norm(VQ), list = DRAFT.filter(function (d) { return +d.Year >= 2005 && (+d.Price || 0) > 0 && (!VY || d.Year === VY) && (!q || norm(d.Player || d.Player_Raw).indexOf(q) >= 0 || norm(d.Owner).indexOf(q) >= 0); })
-      .sort(function (a, b) { return (+b.Price) - (+a.Price) || b.Year - a.Year; });
-    if (!list.length) return '<p class="meta" style="padding:10px 0">No picks match.</p>';
-    return '<div class="eb">' + list.length.toLocaleString() + ' pick' + (list.length === 1 ? '' : 's') + (list.length > 60 ? ' · top 60 by price' : '') + '</div>' + list.slice(0, 60).map(function (d) {
-      return '<button class="row prow" style="width:100%" data-player="' + esc(pkeyHist(d.Player || d.Player_Raw, d.Position_Actual)) + '"><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + esc(d.Player || d.Player_Raw) + ' <small class="meta">' + esc(d.Position_Actual || d.Draft_Slot) + '</small></div><div class="meta">' + esc(d.Owner) + ' · ' + d.Year + '</div></div><div class="rt">$' + Math.round(+d.Price) + '</div></button>'; }).join("");
+    var L = adList(), n = Math.min(L.length, AD.n);
+    if (!L.length) return '<p class="meta" style="padding:10px 0">No picks match.</p>';
+    return '<div class="eb">' + L.length.toLocaleString() + ' pick' + (L.length === 1 ? '' : 's') + (L.length > n ? ' · showing ' + n : '') + '</div>' + L.slice(0, n).map(adRow).join("") +
+      (L.length > n ? '<div class="btns"><button class="b" data-admore="1">Show ' + Math.min(60, L.length - n) + ' more</button></div>' : '');
+  }
+  function adChips() {
+    var c = [];
+    if (AD.pos) c.push(["pos", AD.pos]); if (AD.era) c.push(["era", AD.era]); if (VY) c.push(["vy", VY]);
+    if (AD.own) c.push(["own", shortOf(AD.own)]); if (AD.tier) c.push(["tier", AD.tier === "U" ? "Upper" : "Lower"]);
+    return c;
+  }
+  function adOwners() {
+    var seen = {}, act = [], old = [];
+    adPicks().forEach(function (d) { var k = norm(d.o); if (!seen[k]) seen[k] = { o: d.o, last: d.y }; else seen[k].last = Math.max(seen[k].last, d.y); });
+    var last = adPicks().reduce(function (m, d) { return Math.max(m, d.y); }, 0);
+    Object.keys(seen).forEach(function (k) { (seen[k].last === last ? act : old).push(seen[k].o); });
+    return { act: act.sort(adCmp), old: old.sort(adCmp) };
+  }
+  function adSearchHTML() {
+    var chips = adChips(), O = adOwners(), opt = function (v, l, on) { return '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>'; };
+    var yrs = []; adPicks().forEach(function (d) { if (yrs.indexOf(d.y) < 0) yrs.push(d.y); }); yrs.sort(function (a, b) { return b - a; });
+    var chip = function (attr, v, lbl, on) { return '<button class="chip2' + (on ? ' on' : '') + '" ' + attr + '="' + esc(v) + '">' + esc(lbl) + '</button>'; };
+    var h = '<div class="vsearch"><input class="field" id="vq" placeholder="Player or owner" value="' + esc(VQ) + '"><select class="field" id="vy">' + opt("", "All years", !VY) + yrs.map(function (y) { return opt(String(y), String(y), VY === String(y)); }).join("") + '</select></div>' +
+      '<div class="chips" style="margin-top:8px"><button class="chip2' + (AD.fo ? ' on' : '') + '" data-adf="1">Filters' + (chips.length ? ' (' + chips.length + ')' : '') + ' ' + (AD.fo ? '▴' : '▾') + '</button>' +
+      chips.filter(function (c) { return c[0] !== "vy"; }).map(function (c) { return '<button class="chip2 on" data-adx="' + c[0] + '">' + esc(c[1]) + ' ×</button>'; }).join("") + '</div>';
+    if (AD.fo) h += '<div class="card" style="margin-top:8px"><div class="grp" style="margin-top:0">Position</div><div class="chips">' + AD_POS.map(function (x) { return chip("data-adpos", x[0], x[0], AD.pos === x[0]); }).join("") + '</div>' +
+      '<div class="grp">Era</div><div class="chips">' + adEras().map(function (e) { return chip("data-adera", e.name, e.name + " · " + e.from + "–" + (e.to > 2090 ? "now" : String(e.to).slice(2)), AD.era === e.name); }).join("") + '</div>' +
+      '<div class="grp">Tier (2025 on)</div><div class="chips">' + chip("data-adtier", "", "Both", !AD.tier) + chip("data-adtier", "U", "Upper", AD.tier === "U") + chip("data-adtier", "L", "Lower", AD.tier === "L") + '</div>' +
+      '<div class="grp">Owner</div><select class="field" id="adown" style="margin:4px 0 0">' + opt("", "Every owner", !AD.own) + '<optgroup label="Active">' + O.act.map(function (o) { return opt(o, o, norm(AD.own) === norm(o)); }).join("") + '</optgroup><optgroup label="Former">' + O.old.map(function (o) { return opt(o, o, norm(AD.own) === norm(o)); }).join("") + '</optgroup></select>' +
+      '<div class="grp">Sort</div><div class="chips">' + AD_SORT.map(function (s) { return chip("data-adsort", s[0], s[1], AD.sort === s[0]); }).join("") + '</div>' +
+      (chips.length ? '<div class="btns"><button class="b" data-adx="all">Clear filters</button></div>' : '') + '</div>';
+    return h + '<div class="card glist" style="margin-top:8px" id="vdraft">' + vaultDraftRows() + '</div>';
+  }
+  function adOwnerHTML() {
+    var O = adOwners(), who = AD.who || (ME && ME.owner) || O.act[0] || "", P = adPicks().filter(function (d) { return norm(d.o) === norm(who); }), V = window.MAFFL_VAULT || {}, vo = (V.owners || {})[who] || {};
+    var opt = function (o) { return '<option' + (norm(o) === norm(who) ? ' selected' : '') + '>' + esc(o) + '</option>'; };
+    var h = '<select class="field" id="adwho" style="margin-top:10px"><optgroup label="Active">' + O.act.map(opt).join("") + '</optgroup><optgroup label="Former">' + O.old.map(opt).join("") + '</optgroup></select>';
+    if (!P.length) return h + '<p class="meta" style="padding:10px 2px">No auction picks for ' + esc(who) + '.</p>';
+    var yrs = {}, spend = 0, priced = 0, byPos = {}, byP = {}, byTm = {}, top = P[0];
+    P.forEach(function (d) { (yrs[d.y] = yrs[d.y] || []).push(d); spend += d.pr || 0; if (d.pr) priced++; var g = POS_GRP[d.pos] || d.pos; byPos[g] = (byPos[g] || 0) + (d.pr || 0); var pk = d.p + "@" + d.pos; byP[pk] = (byP[pk] || 0) + 1;
+      if (d.tm && !/^(UNK|FA)$/i.test(d.tm)) byTm[d.tm] = (byTm[d.tm] || 0) + 1; if (adPr(d) > adPr(top)) top = d; });
+    var best = function (m) { return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; })[0]; }, fp = best(byPos), fpl = best(byP), ft = best(byTm), ny = Object.keys(yrs).length;
+    var nt = (vo.titles || []).length, nl = (vo.lowerTitles || []).length, ttl = [];
+    if (nt) ttl.push("🏆 " + (nt > 1 ? nt + "× champion" : "Champion")); if (nl) ttl.push("🏆 " + (nl > 1 ? nl + "× " : "") + "Lower Tier champ");
+    h += '<div class="card"><div class="eb">' + esc(who) + '</div>' + (ttl.length ? '<p class="meta" style="margin:4px 0 0">' + ttl.join(" · ") + '</p>' : '') +
+      '<div class="kpis"><div class="kpi"><b>' + P.length + '</b><small>Picks</small></div><div class="kpi"><b>' + ny + '</b><small>Auctions</small></div><div class="kpi"><b>$' + spend.toLocaleString() + '</b><small>Spent</small></div></div></div>';
+    var line = function (k, v, rt, pl) { return '<' + (pl ? 'button class="row prow" data-player="' + esc(pl) + '"' : 'div class="row"') + '><div style="flex:1;min-width:0;text-align:left"><div class="meta">' + k + '</div><div class="nm">' + v + '</div></div><div class="rt">' + rt + '</div></' + (pl ? 'button' : 'div') + '>'; };
+    h += '<div class="card glist"><div class="eb">How they draft</div>' +
+      line("Most expensive pick", esc(top.p) + ' <small class="meta">' + top.y + '</small>', adMoney(top), pkeyHist(top.p, top.pos)) +
+      line("Average per pick", priced + ' priced picks', '$' + Math.round(spend / Math.max(1, priced))) +
+      line("Most frequent player", esc(fpl.split("@")[0]), byP[fpl] + '×', pkeyHist(fpl.split("@")[0], fpl.split("@")[1])) +
+      (ft ? line("Favorite NFL team", esc(ft), byTm[ft] + ' picks') : '') + '</div>';
+    // Where the money goes: share of spend by position group
+    var pk = Object.keys(byPos).filter(function (k) { return 100 * byPos[k] / spend >= 0.5; }).sort(function (a, b) { return byPos[b] - byPos[a]; }), pm = byPos[pk[0]];
+    if (pk.length) h += '<div class="card glist"><div class="eb">Where the money goes</div>' + pk.map(function (k) {
+      return '<div class="row"><div style="flex:1;min-width:0"><div class="nm">' + esc(k) + '</div><div class="meter"><i style="width:' + Math.max(2, Math.round(100 * byPos[k] / pm)) + '%"></i></div></div><div class="rt">' + Math.round(100 * byPos[k] / spend) + '%</div></div>'; }).join("") + '</div>';
+    // Ahead of the game: $1–5 buys that another owner paid $25+ for the next year (classic portal's rule), top 5 by jump
+    var nx = {}; adPicks().forEach(function (d) { var k = norm(d.p) + "|" + d.y; (nx[k] = nx[k] || []).push(d); });
+    var miss = []; P.forEach(function (d) { if (d.pr == null || d.pr > 5) return; var c = (nx[norm(d.p) + "|" + (d.y + 1)] || []).filter(function (q) { return norm(q.o) !== norm(who) && q.pr >= 25; }).sort(function (a, b) { return b.pr - a.pr; })[0];
+      if (c) miss.push({ lo: d, hi: c, j: c.pr - d.pr }); });
+    miss.sort(function (a, b) { return b.j - a.j; });
+    if (miss.length) h += '<div class="card glist"><div class="eb">Ahead of the game</div>' + miss.slice(0, 5).map(function (m) {
+      return '<button class="row prow" data-player="' + esc(pkeyHist(m.lo.p, m.lo.pos)) + '"><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + esc(m.lo.p) + '</div><div class="meta">$' + m.lo.pr + ' in ' + m.lo.y + ', then ' + esc(shortOf(m.hi.o)) + ' paid $' + m.hi.pr + ' in ' + m.hi.y + '</div></div><div class="rt">+$' + m.j + '</div></button>'; }).join("") + '</div>';
+    // Every auction, newest first; a tap shows that auction's picks in Search
+    h += '<div class="card glist"><div class="eb">Every auction</div>' + Object.keys(yrs).sort(function (a, b) { return b - a; }).map(function (y) {
+      var L = yrs[y], s = VS(y), rec = "", c = adChamp(who, +y), sp = L.reduce(function (a, d) { return a + (d.pr || 0); }, 0);
+      if (s && s.divs) s.divs.forEach(function (d) { d.t.forEach(function (x) { if (norm(x[0]) === norm(who)) rec = x[2] + '–' + x[3]; }); });
+      var fin = c ? '🏆 ' + c : (vo.ru || []).indexOf(+y) >= 0 ? 'Runner-up' : (vo.playoffs || []).indexOf(+y) >= 0 ? 'Playoffs' : !s ? 'This season' : '';
+      return '<button class="row prow" data-adyr="' + y + '"><div class="rt" style="margin:0;min-width:44px;text-align:left">' + y + '</div><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + [rec, fin].filter(Boolean).join(' · ') + '</div>' +
+        '<div class="meta">' + L.length + ' picks' + (sp ? ' · $' + sp : '') + '</div></div><span class="rv">›</span></button>'; }).join("") + '</div>';
+    return h;
+  }
+  function adPageHTML() {
+    if (!DRAFT.length) return '<div class="card">' + ld("Loading every auction since 2005…") + '</div>';
+    var h = '<div class="seg seg2" id="adseg" style="margin:12px 0 0">' + [["search", "Search"], ["owners", "Owners"]].map(function (x) { return '<button data-adtab="' + x[0] + '"' + (AD.tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join("") + '</div>';
+    h += AD.tab === "owners" ? adOwnerHTML() : adSearchHTML();
+    return h + '<div class="btns"><a class="b" href="../draft.html">Classic draft portal ›</a></div>';
+  }
+  function adBind() {
+    var V = $("v-league"), re = function () { renderLeague(); }, clr = function () { VY = ""; AD.pos = AD.era = AD.own = AD.tier = ""; };
+    V.querySelectorAll("[data-adtab]").forEach(function (b) { b.onclick = function () { AD.tab = b.dataset.adtab; re(); }; });
+    V.querySelectorAll("[data-adf]").forEach(function (b) { b.onclick = function () { AD.fo = !AD.fo; re(); }; });
+    V.querySelectorAll("[data-adpos]").forEach(function (b) { b.onclick = function () { AD.pos = AD.pos === b.dataset.adpos ? "" : b.dataset.adpos; AD.n = 60; re(); }; });
+    V.querySelectorAll("[data-adera]").forEach(function (b) { b.onclick = function () { AD.era = AD.era === b.dataset.adera ? "" : b.dataset.adera; VY = ""; AD.n = 60; re(); }; });
+    V.querySelectorAll("[data-adtier]").forEach(function (b) { b.onclick = function () { AD.tier = b.dataset.adtier; AD.n = 60; re(); }; });
+    V.querySelectorAll("[data-adsort]").forEach(function (b) { b.onclick = function () { AD.sort = b.dataset.adsort; AD.n = 60; re(); }; });
+    V.querySelectorAll("[data-adx]").forEach(function (b) { b.onclick = function () { var k = b.dataset.adx; if (k === "all") { clr(); VQ = ""; } else if (k === "vy") VY = ""; else AD[k] = ""; AD.n = 60; re(); }; });
+    V.querySelectorAll("[data-adyr]").forEach(function (b) { b.onclick = function () { var o = AD.who || (ME && ME.owner) || ""; clr(); VQ = ""; AD.own = o; VY = b.dataset.adyr; AD.tab = "search"; AD.n = 60; re(); }; });
+    var sel = function (id, f) { var e = $(id); if (e) e.onchange = function () { f(e.value); AD.n = 60; re(); }; };
+    sel("adown", function (v) { AD.own = v; }); sel("adwho", function (v) { AD.who = v; });
+    var vy = $("vy"); if (vy) vy.onchange = function () { VY = vy.value; if (VY) AD.era = ""; AD.n = 60; re(); };
+    adRes(1);
+    var vq = $("vq"); if (vq) vq.oninput = function () { VQ = vq.value; AD.n = 60; adRes(); };
+  }
+  // Re-draw (or just wire) the results card: "Show more" stays inside it.
+  function adRes(wireOnly) {
+    var R = $("vdraft"); if (!R) return; if (!wireOnly) R.innerHTML = vaultDraftRows();
+    R.querySelectorAll("[data-admore]").forEach(function (b) { b.onclick = function () { AD.n += 60; adRes(); }; });
   }
   // The season in full (the Vault's year page; the League tab's Vault will list every year).
   function vaultSheet(y) {
@@ -4006,10 +4131,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
         else if (LEAGUE_SUB === "prizes") h += lPrizes();
         else if (LEAGUE_SUB === "dates") h += lDatesHTML();
         else if (LEAGUE_SUB === "rivals") h += lRivals();
-        else if (LEAGUE_SUB === "draft") { var yrs = window.MAFFL_VAULT ? Object.keys(MAFFL_VAULT.seasons).filter(function (y) { return +y >= 2005; }).sort(function (a, b) { return b - a; }) : [];
-          h += '<div class="vsearch" style="margin-top:10px"><input class="field" id="vq" placeholder="Player or owner" value="' + esc(VQ) + '"><select class="field" id="vy"><option value="">All years</option>' + yrs.map(function (y) { return '<option' + (VY === y ? ' selected' : '') + '>' + y + '</option>'; }).join("") + '</select></div>' +
-            '<div class="card glist" style="margin-top:8px" id="vdraft">' + vaultDraftRows() + '</div>' +
-            '<div class="btns"><a class="b" href="../draft.html">Classic draft portal (Insights, tendencies) ›</a></div>'; }
+        else if (LEAGUE_SUB === "draft") h += adPageHTML();
         else h += histHTML(LEAGUE_SUB);
         h += '</div>';
       }
@@ -4024,8 +4146,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
     var pzq = $("pzq"); if (pzq) { pzq.oninput = function () { PZ.q = pzq.value; $("pzbody").innerHTML = pzBody(); }; }
     var rq = $("lrq"); if (rq) { rq.oninput = function () { $("lrlist").innerHTML = ruleList(rq.value); }; }
-    var vq = $("vq"); if (vq) { vq.oninput = function () { VQ = vq.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
-    var vy = $("vy"); if (vy) { vy.onchange = function () { VY = vy.value; $("vdraft").innerHTML = vaultDraftRows(); }; }
+    if (LEAGUE_SUB === "draft" && DRAFT.length) adBind();
   }
 
   // ---------- MORE ----------
@@ -4598,7 +4719,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if ((el = e.target.closest("[data-board]"))) { closeSheet(); leagueGo("board"); return; } // the Board lives in League chat now
     if ((el = e.target.closest("[data-lgo]"))) { closeSheet(); leagueGo(el.dataset.lgo); return; }
     if ((el = e.target.closest("[data-vaultrec]"))) { closeSheet(); leagueGo("records"); return; }
-    if ((el = e.target.closest("[data-vaultq]"))) { closeSheet(); VQ = el.dataset.vaultq; VY = ""; leagueGo("draft"); return; }
+    if ((el = e.target.closest("[data-vaultq]"))) { closeSheet(); VQ = el.dataset.vaultq; VY = ""; AD.tab = "search"; AD.pos = AD.era = AD.own = AD.tier = ""; AD.n = 60; leagueGo("draft"); return; }
     if ((el = e.target.closest("[data-vault]"))) { openSheet("vault", el.dataset.vault); return; }
     if ((el = e.target.closest("[data-coach]"))) { openSheet("coach"); return; }
     if ((el = e.target.closest("[data-box]"))) { var bx = el.dataset.box.split("|"); openSheet("box", +bx[0], bx[1]); return; }
