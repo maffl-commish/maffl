@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.13";
+var VERSION = "1.14";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -451,8 +451,12 @@ function menuUnlock() {
 // logic.js is the CORE (routing, data helpers, sign-in, settings, the summary read, the commish menu). The other parts live
 // next to it as mod_*.js and are evaluated HERE, inside this same function scope, so every function stays callable by plain
 // name across files (no namespaces, no rewrites). Why: Apps Script caches one file only while it's under 95 KB, and
-// logic.js had grown to 91 KB. Each part is cached 5 min under this VERSION (bump VERSION when you change any part, so the
+// logic.js had grown to 91 KB. Each part is cached under this VERSION (bump VERSION when you change any part, so the
 // change and the core load together) and a last good copy is kept 6 h, so a GitHub hiccup doesn't take sign-in down.
+// ⚡ (commish 12/13, slow app open) The VERSION-keyed copy is kept 6 h, not 5 min: a part can only change with a VERSION
+// bump, and a new VERSION is a new key, so nothing goes stale. Before, every call after 5 quiet minutes fetched all six
+// parts from GitHub one after another before it could answer (the summary behind the desk button included).
+// A part pushed WITHOUT a VERSION bump now waits up to 6 h to go live: always bump.
 // daily.js stays lazy (need_("daily")). Keep every file under ~90 KB.
 var PARTS = ["mod_trades", "mod_espn", "mod_social", "mod_desk", "mod_sched", "mod_offseason"];
 // Pre-launch review B4: a part with a syntax error used to be cached as the "last good" copy and then take sign-in down.
@@ -468,7 +472,7 @@ function parts_() {
     var k = "part_" + p + "@" + VERSION, src = c.get(k);
     if (!src) {
       var r = null; try { r = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/_ops/apps-script/" + p + ".js?t=" + Date.now(), { muteHttpExceptions: true }); } catch (e) {}
-      if (r && r.getResponseCode() === 200 && compiles_(r.getContentText())) { src = r.getContentText(); if (src.length < 95000) { c.put(k, src, 300); c.put("part_last_" + p, src, 21600); } }
+      if (r && r.getResponseCode() === 200 && compiles_(r.getContentText())) { src = r.getContentText(); if (src.length < 95000) { c.put(k, src, 21600); c.put("part_last_" + p, src, 21600); } }
       else { src = c.get("part_last_" + p); if (!src) throw new Error("Couldn't load " + p + ".js (" + (r ? r.getResponseCode() : "network") + ")"); badPush_(p, r); }
     }
     out.push(src);

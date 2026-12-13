@@ -1043,13 +1043,18 @@
 if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
 </script>
 <script>/* 📥 Desk fast start (commish 11/24: the desk took a while behind the reel). In desk-only mode this runs before the
-   league data scripts: it asks the server for the summary + desk at once and paints this phone's last desk right away. */
+   league data scripts: it asks the server for the summary + desk at once and paints this phone's last desk right away.
+   ⚡ Fast open (commish 12/13: "a min to see my desk icon"): in full mode too, the league-server calls leave right here,
+   before the ~1 MB of league data scripts below, and a commish phone asks for the desk in the same breath (it used to
+   wait for the summary to come back first). The main script picks them up (soon()). */
 (function () { try {
   var L = localStorage, o = L.getItem("maffl_lab_owner"), p = L.getItem("maffl_lab_pin");
-  if (!o || !p || L.getItem("maffl_lab_mode") !== "desk") return;
+  if (!o || !p) return;
   var u = L.getItem("maffl_lab_api") || "https://script.google.com/macros/s/AKfycbx4FPhfh6Gyn8Uh06idINdn-r_0tgXcd7ypwH7NpTA29zCAK-sWhjV8V7qGBJri-6fnvQ/exec";
   var call = function (a, x) { var c = window.AbortController ? new AbortController() : null; if (c) setTimeout(function () { c.abort(); }, 20000); // audit 12/12: never wait forever
     return fetch(u, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: a, owner: o, pin: p }, x || {})), signal: c ? c.signal : undefined }).then(function (r) { return r.json(); }); };
+  if (L.getItem("maffl_lab_mode") !== "desk") { var s = window.__SOON = { url: u, owner: o, sum: call("summary"), desk: L.getItem("maffl_lab_commish") === o ? call("desk") : null };
+    ["sum", "desk"].forEach(function (k) { if (s[k]) s[k].catch(function () {}); }); return; } // a call nobody picks up never shows as an error
   window.__EARLY = { desk: call("desk"), sum: call("summary"), log: call("chat", { room: "desk" }) };
   document.body.classList.add("deskmode", "fastdesk");
   var d = document.getElementById("desk"), h = L.getItem("maffl_lab_deskhtml");
@@ -1150,7 +1155,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   // private copy, and ask for the passphrase again. Once, however many calls come back that way.
   function staleSignOut(msg) {
     if (!store("maffl_lab_pin")) return;
-    store("maffl_lab_pin", ""); try { localStorage.removeItem("maffl_lab_sum"); } catch (e) {}
+    store("maffl_lab_pin", ""); try { localStorage.removeItem("maffl_lab_sum"); localStorage.removeItem("maffl_lab_commish"); } catch (e) {}
     showWelcome("pin", msg || "You've been signed out. Sign in again.");
   }
   function apiGet(q, quiet) { return tracked(timed(API_URL + "?" + new URLSearchParams(q).toString(), {}, 20000), quiet); }
@@ -1160,12 +1165,21 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
   var SUM_OK = false, SUM_FAIL = false, SUM_KEY = "maffl_lab_sum", EARLY_SUM = null;
   // While the signed-in summary is on its way: a spinner. If it couldn't be fetched: say so, with Try again.
   function sumWait(msg) { return SUM_FAIL ? '<div class="pad" style="text-align:center"><p class="p"><b>Couldn\'t reach the league server.</b></p><p class="meta" style="margin:4px 0 12px">It may be busy, or your signal is weak. Try again in a moment.</p><button class="b pri sumRetry" style="display:block;margin:0 auto">Try again</button></div>' : ld(msg); }
+  // ⚡ A call the page's first script already sent (window.__SOON, commish 12/13), if it went to this server for this owner.
+  // Handed out once; it gets the same handling as api(): the gold bar, and a dead sign-in signs this phone out.
+  function soon(k) { var s = window.__SOON, pr = s && s[k]; if (!pr || s.url !== API_URL || s.owner !== store("maffl_lab_owner")) return null; s[k] = null;
+    return tracked(pr.then(function (r) { if (r && r.auth === false) staleSignOut(r.error); return r; })); }
   (function () {
     var o = store("maffl_lab_owner"), pin = store("maffl_lab_pin"); if (!API_URL || !o || !pin) return;
-    EARLY_SUM = window.__EARLY ? window.__EARLY.sum : api("summary", { owner: o, pin: pin });
+    EARLY_SUM = window.__EARLY ? window.__EARLY.sum : soon("sum") || api("summary", { owner: o, pin: pin });
     try { var c = JSON.parse(localStorage.getItem(SUM_KEY) || "null");
       if (c && c.owner === o && Date.now() - c.at < 3 * 864e5 && c.sum && c.sum.ok) { SUM = sumFix(c.sum); SUM_OK = true; } } catch (e) {}
   })();
+  // ⚡ (commish 12/13) This phone remembers that its owner is the commish, so the 📥 desk button shows the moment the app
+  // opens, from the last desk this phone saw, instead of after the summary (the slowest call). The summary still decides:
+  // if it ever says otherwise, the button goes. Signing out clears it with every other maffl_lab_ key.
+  function commishSave(on) { store("maffl_lab_commish", on ? store("maffl_lab_owner") : ""); }
+  function commishKnown() { return !!API_URL && !!store("maffl_lab_owner") && (store("maffl_lab_commish") === store("maffl_lab_owner") || (SUM_OK && !!SUM.commish && store("maffl_lab_commish") === null)); } // older phones: their saved summary
   function saveSum(r) { try { localStorage.setItem(SUM_KEY, JSON.stringify({ owner: ME && ME.owner, at: Date.now(), sum: r })); } catch (e) {} }
   function creds() { return { owner: ME && ME.owner, pin: store("maffl_lab_pin") || "" }; }
   // ---------- contacts + nudges (APP_DESIGN §4b): owner email/phone come from the backend, signed-in only ----------
@@ -1499,7 +1513,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     (early || api("summary", creds())).then(function (r) {
       if (!r.ok) { if (!SUM_OK) { SUM_FAIL = true; refreshTeam(); if (CH.open && CH.view === "inbox") drawInbox(); } return; } // busy or an error: say so, with Try again (audit 12/12)
       if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } // older phones swap their passphrase for a device token
-      SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
+      SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; commishSave(ME.commish); fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish && Date.now() - DESK_AT > 6e4) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
       if (CH.open && CH.view === "inbox") drawInbox();
       if (DEEP_OFFER) { var el = document.querySelector('[data-oid="' + DEEP_OFFER + '"]'); DEEP_OFFER = null;
         if (el) { el.scrollIntoView({ block: "center" }); el.style.outline = "3px solid var(--gold)"; setTimeout(function () { el.style.outline = ""; }, 2500); } else toast("That offer isn't open to you anymore"); }
@@ -4254,7 +4268,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
           if (!r.ok && r.paused && !$("pinOwner")) { // review F6: league-wide guesses paused → sign in with your name (3 tries an hour per owner)
             $("pin").insertAdjacentHTML("beforebegin", '<select class="field" id="pinOwner" style="margin-bottom:8px"><option value="">Which owner are you?</option>' + TEAMS.slice().sort(function (a, b) { return a.owner.localeCompare(b.owner); }).map(function (t) { return '<option>' + esc(t.owner) + '</option>'; }).join("") + '</select>');
             $("pinErr").textContent = r.error; $("pGo").disabled = false; $("pinOwner").focus(); return; }
-          if (r.ok) { store("maffl_lab_owner", r.owner); store("maffl_lab_pin", r.token || pin); el.classList.remove("on"); start(); toast("Welcome, " + teamOf(r.owner).team + " ✓"); }
+          if (r.ok) { store("maffl_lab_owner", r.owner); store("maffl_lab_pin", r.token || pin); commishSave(!!r.commish); el.classList.remove("on"); start(); toast("Welcome, " + teamOf(r.owner).team + " ✓"); }
           else { $("pinErr").textContent = r.error || "That passphrase didn't work"; $("pGo").disabled = false; $("pin").select(); }
         }).catch(function () { $("pinErr").textContent = "Couldn't reach the league server. Try again."; $("pGo").disabled = false; });
       };
@@ -6171,10 +6185,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     else if (m.kind === "feedback") { var fl = String(m.text || "").split("\n"); var rt = m.event === "rate" ? (fl[0].match(/★/g) || []).length : 0; hd = (m.event === "rate" ? "" : "🧪 ") + fl[0]; body = fl.length > 1 ? '<div class="cbot' + (m.event === "down" || (rt && rt <= 2) ? " fail" : m.event === "up" || rt >= 4 ? " ok" : "") + '">“' + esc(fl.slice(1).join("\n")) + '”</div>' : ''; }
     return '<div class="cevt">' + esc(hd) + '</div>' + body;
   }
+  var DESK_AT = 0; // when the desk last came back from the server (the summary skips asking again within a minute)
   function loadDesk() {
     if (!ME || !ME.commish || CH.deskBusy) return Promise.resolve(); CH.deskBusy = true;
     var early = window.__EARLY && window.__EARLY.desk; if (early) window.__EARLY.desk = null;
-    return (early || api("desk", creds())).then(function (r) { CH.deskBusy = false; if (r && r.ok) store("maffl_lab_deskjson", JSON.stringify(r)); if (!r.ok) return; var sig = JSON.stringify(r) !== JSON.stringify(DESK); DESK = r; deskBadge(); if (sig && DK.open) drawDesk();
+    return (early || soon("desk") || api("desk", creds())).then(function (r) { CH.deskBusy = false; if (r && r.ok) { store("maffl_lab_deskjson", JSON.stringify(r)); DESK_AT = Date.now(); } if (!r.ok) return; var sig = JSON.stringify(r) !== JSON.stringify(DESK); DESK = r; deskBadge(); if (sig && DK.open) drawDesk();
       if (sig && CH.open && CH.room === "desk") drawThread(); if (CH.open && CH.view === "inbox") drawInbox(); }).catch(function () { CH.deskBusy = false; });
   }
   function issueBox(r) {
@@ -7063,6 +7078,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     if (!ME) { showWelcome(); return; }
     $("chip").textContent = initials(ME.owner);
     $("chip").onclick = function () { if (API_URL) tab("more"); else showWelcome(); };
+    if (commishKnown()) guard("deskfast", function () { ME.commish = true; if (!DESK) try { DESK = JSON.parse(store("maffl_lab_deskjson") || "null"); } catch (e) {} deskBadge(); loadDesk(); });
     RENDER = { home: renderHome, match: renderMatch, team: renderTeam, league: renderLeague, more: renderMore };
     var h = location.hash.slice(1), first = TITLES[h] ? h : "home", bad = [];
     tab(first); // pick the screen first, so a slow or broken render can't leave you on nothing
@@ -7078,7 +7094,7 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     FASTDESK = true; ME = BY_OWNER[norm(o)] || { owner: o, team: o }; ME.commish = true; DESKMODE = true;
     try { DESK = JSON.parse(store("maffl_lab_deskjson") || "null"); } catch (e) {}
     DK.open = true; DK.secs = { pulse: true, espn: true }; DK.days = 2; drawDesk(); loadDesk().then(function () { $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
-    EARLY_SUM.then(function (r) { if (!r || !r.ok) return; if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } SUM = sumFix(r); saveSum(r); ME.commish = !!r.commish; deskMode(r.mode); deskBadge(); })
+    EARLY_SUM.then(function (r) { if (!r || !r.ok) return; if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } SUM = sumFix(r); saveSum(r); ME.commish = !!r.commish; commishSave(ME.commish); deskMode(r.mode); deskBadge(); })
       .catch(function () { $("dkupd").textContent = "Couldn't reach the league server"; });
     return true;
   }
