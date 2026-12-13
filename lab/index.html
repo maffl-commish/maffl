@@ -2991,11 +2991,11 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     h += '<div class="mhero live"><div class="eb" style="color:var(--gold);display:flex;justify-content:space-between;align-items:center"><span>' +
       (fin ? 'Final' : allZero(r) ? 'Not kicked off yet' : '<span class="ldot"></span>Live') + (MGAME ? ' · ' + (tier === "U" ? "Upper" : "Lower") : '') + '</span>' + pill + '</div>' +
       '<div class="vs"><div><div class="tn">' + esc(mine.team) + '</div>' + recLine(mine) + scoreCell(mine, lead >= 0) + '<div class="rec">' + sub(mine) + '</div>' + bonusBits(mine) + '</div>' +
-      '<div class="mid">VS' + (mo && oo ? '<button class="rivb" data-riv-push="' + esc(mo) + '|' + esc(oo) + '" aria-label="Rivalry history">⚔️<small>Rivalry</small></button>' : '') + '</div>' +
+      '<div class="mid">VS' + (mo && oo ? '<button class="rivb" data-riv-push="' + esc(mo) + '|' + esc(oo) + '" aria-label="Rivalry history">⚔️<small>Rivalry</small></button>' : '') +
+        (opp && wk === c && sameTeam(mine.team, myName) && chatOn() ? '<button class="rivb" id="mtrash" aria-label="Talk trash in League chat">💬<small>Trash</small></button>' : '') + '</div>' +
       (opp ? '<div><div class="tn">' + esc(opp.team) + '</div>' + recLine(opp) + scoreCell(opp, lead < 0) + '<div class="rec">' + sub(opp) + '</div>' + bonusBits(opp) + '</div>' : '<div><div class="tn">Bye</div></div>') + '</div>' +
       (fin ? '<div class="wpl" style="justify-content:center;margin-top:10px"><span>' + (opp ? esc(lead >= 0 ? mine.team : opp.team) + ' by ' + f2(Math.abs(lead)) : 'Bye week') + '</span></div>' :
         '<div class="wp"><i style="width:' + share + '%"></i></div><div class="wpl"><span>' + share + '% win probability' + (wsrc ? ' · ' + wsrc : '') + '</span><span>' + (100 - share) + '%</span></div>') + '</div>';
-    if (opp && wk === c && sameTeam(mine.team, myName) && chatOn()) h += '<div class="btns" style="margin-top:10px"><button class="b" id="mtrash">💬 Talk trash</button></div>';
     if (wk >= 15) h += psMatchLink(tier, wk);
     h += '<div class="sh"><h2>Lineups</h2><small>Tap a player or his points</small></div>' + lineupHTML(r, mine, opp, live) + '</div>';
     $("v-match").innerHTML = h;
@@ -6372,10 +6372,10 @@ if ("serviceWorker" in navigator) try { navigator.serviceWorker.register("sw.js"
     var mentions = Object.keys(CH.ment).filter(function (o) { return text.toLowerCase().indexOf("@" + handleOf(o).toLowerCase()) >= 0; }); // the server also reads @handles in the text
     var att = (CH.att || {})[room] || "";
     var tmp = { id: "tmp" + Date.now(), ts: new Date().toISOString(), room: room, owner: ME.owner, kind: "text", text: text, mentions: mentions, ref: att };
-    if (att) { delete CH.att[room]; drawComposer(); tap("chat", "trash-sent"); }
     if (!CH.data) CH.data = { room: room, messages: [], pinned: [], counts: {}, mine: {}, who: {}, more: false, local: true }; // thread still loading: show the message anyway
     CH.data.messages.push(tmp);
     ta.value = ""; CH.draft[room] = ""; grow(ta); CH.ment = {};
+    if (att) { delete CH.att[room]; drawComposer(); tap("chat", "trash-sent"); } // after the box is cleared: drawComposer keeps whatever is typed (12/13 fix)
     postMsg(tmp);
   }
   function postMsg(tmp) {
