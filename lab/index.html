@@ -632,14 +632,12 @@
   .swu{position:absolute;left:14px;right:40px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;font:800 15px var(--display)}
   .swu span{opacity:0;transition:opacity .1s;padding:10px 14px;border-radius:999px}
   #rnow{flex:0 0 auto;padding:10px 14px 0}#rnow:empty{display:none}
-  .rnow{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:12px 14px;color:var(--ink);font:400 15px var(--body)}
-  .rnow.live{background:linear-gradient(160deg,#243a62,#1a2e50 60%,#0f1d34);border:0;color:#fff}
-  .rnow .rtop{display:flex;justify-content:space-between;align-items:center;font:600 14px var(--body);color:var(--muted)}.rnow.live .rtop{color:#c8d2e4}
-  .rnow .rgo{font:700 14px var(--body);color:var(--navy)}.rnow.live .rgo{background:var(--gold);color:var(--navy);padding:5px 10px;border-radius:9px}
-  .rnow .rsc{display:flex;align-items:flex-end;gap:8px;margin-top:6px}.rnow .rsc>div{flex:1;min-width:0}.rnow .rsc .r{text-align:right}
-  .rnow .rsc small{display:block;font:600 14px var(--body);color:#dbe3f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rnow .rsc b{font:700 34px/1.05 var(--display)}.rnow .rsc b.w{color:#5fe0b0}.rnow .rsc i{font:600 14px var(--body);color:#8fa0bf;font-style:normal;padding-bottom:6px}
-  .rnow h4{font:700 19px/1.2 var(--body);margin-top:6px}.rnow p{font-size:15px;line-height:1.35;color:var(--ink2);margin-top:4px}.rnow.live p{color:#c8d2e4}
+  .rnow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:10px 14px;color:var(--ink);font:600 15px var(--body);min-height:46px}
+  .rnow.live{background:var(--navy);border:0;color:#fff}.rnow .ldot{flex:0 0 auto}
+  .rnow b{font:700 20px/1 var(--display)}.rnow b.w{color:#5fe0b0}.rnow i{font-style:normal;color:#8fa0bf}
+  .rnow .rop{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnow.live .rop{color:#dbe3f1;font-weight:500;margin-left:4px}
+  .rnow:not(.live) .rop{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+  .rnow .rgo{flex:0 0 auto;font:700 20px/1 var(--body);color:var(--muted)}.rnow.live .rgo{color:var(--gold)}
   .rlose{margin-top:8px}.rlose small{display:block;font:600 14px var(--body);color:var(--muted);margin:0 2px 6px}
   .rlose>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rlose>div::-webkit-scrollbar{display:none}.rlose .b{flex:0 0 auto;font-size:14px;padding:9px 12px;border-radius:999px;white-space:nowrap}
   .wkrhy{list-style:none;margin:10px 0 0;padding:0}.wkrhy li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}.wkrhy li:last-child{border-bottom:0}
@@ -2709,10 +2707,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var going = !!(mine && !r.final && !allZero(r)), wk = r && r.week || curWk(), h = '';
     if (going) {
       var lead = mine.pts - (opp ? opp.pts : 0);
-      h = '<button class="rnow live" data-go="match"><div class="rtop"><span><span class="ldot"></span>Live · your Week ' + wk + ' game</span><span class="rgo">Open game ›</span></div>' +
-        '<div class="rsc"><div><small>' + esc(mine.team) + '</small><b' + (lead >= 0 ? ' class="w"' : '') + '>' + f2(mine.pts) + '</b></div><i>vs</i>' +
-        (opp ? '<div class="r"><small>' + esc(opp.team) + '</small><b' + (lead < 0 ? ' class="w"' : '') + '>' + f2(opp.pts) + '</b></div>' : '<div class="r"><small>Bye</small></div>') + '</div>' +
-        '<p>' + (mine.left ? 'You have ' + mine.left + (mine.left === 1 ? ' player' : ' players') + ' left' : 'All your players are done') + (opp ? ' · ' + (opp.left ? 'they have ' + opp.left : 'they\'re done') : '') + '</p></button>';
+      // 12/14 (commish: "made it very busy"): one short strip, score and opponent only; the full game is a tap away on Match.
+      h = '<button class="rnow live" data-go="match"><span class="ldot"></span><b' + (lead >= 0 ? ' class="w"' : '') + '>' + f2(mine.pts) + '</b><i>–</i><b' + (opp && lead < 0 ? ' class="w"' : '') + '>' + (opp ? f2(opp.pts) : '') + '</b>' +
+        '<span class="rop">' + (opp ? 'vs ' + esc(opp.team) : 'Bye week') + '</span><span class="rgo">›</span></button>';
     } else {
       var S = DLY && DLY.snapshot && DLY.snapshot.tiers && DLY.snapshot.tiers[t.tier], id = null, last = null;
       if (S && S.teams) Object.keys(S.teams).forEach(function (k) { if (id == null && sameTeam(S.teams[k].team || "", myName)) id = k; });
@@ -2723,10 +2720,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         line = (last[5] === 0 ? 'You tied ' : String(last[5]) === id ? 'You beat ' : 'You lost to ') + esc(on) + ', ' + f2(me) + ' to ' + f2(op); }
       var sd = seedTile(t), nxt = mine && opp && wk >= (last ? last[0] + 1 : 0) ? 'Next: ' + esc(opp.team) + ' in Week ' + wk : '';
       if (!line && !nxt) return '';
-      h = '<button class="rnow" data-go="match"><div class="rtop"><span>' + (last ? 'Week ' + last[0] + ' final' : 'Your season') + '</span><span class="rgo">Match ›</span></div>' +
-        (line ? '<h4>' + line + '</h4>' : '') + '<p>' + rec(t) + ' · #' + t.rank + ' · ' + esc(sd.k) + (nxt ? '<br>' + nxt : '') + '</p></button>';
+      h = '<button class="rnow" data-go="match"><span class="rop">' + (line ? (last ? 'Week ' + last[0] + ': ' : '') + line : nxt) + '</span><span class="rgo">›</span></button>';
     }
-    return h + rnowLosing(t, opp);
+    return h + (going ? '' : rnowLosing(t, opp)); // reasons to keep playing show between games, not during one
   }
   function rnowLosing(t, opp) { // E: reasons to open the app when your team is out of it
     if (!(t.l > t.w || (t.tier === "U" && t.rank > 6))) return '';
@@ -2747,7 +2743,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var sv = (nSv ? '<button class="saved" id="saved">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button class="saved dnc" id="donebk">✓ Done ' + nDn + '</button>' : '');
     if (!LIVE && API_URL && ME) { try { var lc = JSON.parse(localStorage.getItem("maffl_lab_live_" + ME.tier) || "null"); if (lc && lc.ok && Date.now() - new Date(lc.at).getTime() < 2 * 3600e3) LIVE = lc; } catch (e) {} }
     if (API_URL && ME && !offSeason()) loadLive(true); // keeps the Right now panel current (skips itself if asked in the last 20 s)
-    $("v-home").innerHTML = nd + '<div id="rnow">' + rnowHTML() + '</div><div class="ibar">' + sv + (offSeason() ? '<span class="ihow"></span>' : espnLine(1)) + '<div class="icount" id="icount"></div></div><div class="fwrap"><div class="feed" id="hstack">' +
+    $("v-home").innerHTML = nd + '<div id="rnow">' + rnowHTML() + '</div><div class="ibar">' + sv + '<span class="ihow"></span>' + '<div class="icount" id="icount"></div></div><div class="fwrap"><div class="feed" id="hstack">' +
       INBOX.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardHTML(x, k) + '</div>'; }).join("") + '<div class="fslot" data-k="' + INBOX.length + '">' + cardHTML(null) + '</div></div><div class="irail" id="idots"></div></div>';
     var f = $("hstack"); pos = Math.max(0, Math.min(keep, INBOX.length));
     f.scrollTop = pos * f.clientHeight; drawDeck(true);
