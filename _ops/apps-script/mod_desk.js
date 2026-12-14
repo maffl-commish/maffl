@@ -78,7 +78,7 @@ function handNews_() {
 function handSteps_(done, when) {
   return HAND_STEPS_.filter(function (x) { return !done[x.id]; }).map(function (x) {
     var r = null; if (x.perk === "double" && Date.now() >= Date.parse(x.readFrom)) { try { r = dpbRead_(x); } catch (e) { r = { ok: false, error: "ESPN read failed" }; } }
-    var dpb = { read: !!r, ok: !!(r && r.ok), pts: r && r.ok ? r.pts : null, started: !!(r && r.started), onRoster: !!(r && r.onRoster), final: !!(r && r.final), adj: r && r.ok ? r.adj : null, error: r && !r.ok ? r.error : "" };
+    var dpb = { read: !!r, ok: !!(r && r.ok), pts: r && r.ok ? r.pts : null, started: !!(r && r.started), onRoster: !!(r && r.onRoster), final: !!(r && r.final), kickKnown: !!(r && r.kickKnown), kick: r && r.kick || null, adj: r && r.ok ? r.adj : null, error: r && !r.ok ? r.error : "" };
     return { id: x.id, owner: x.owner, tier: x.tier, perk: x.perk, qty: 1, week: x.week, player: x.player, pos: x.pos, swapWith: "", approved: x.approved,
       when: when[x.id] || (dpb.final && x.whenFinal ? x.whenFinal : x.when), hand: true, dpb: dpb }; });
 }
@@ -220,7 +220,7 @@ function deskAct_(me, b) {
     if (!b.perk_id || !/^\d{4}-\d{2}-\d{2}$/.test(String(b.when || ""))) return { ok: false, error: "Pick a date" };
     log_(me.owner, "espn_when", b.perk_id, "when:" + b.when, "", ""); return { ok: true }; }
   if (b.op === "ghostwrite") return ghostWrite_(me, String(b.perk_id || "")); // 👻 Send to ESPN (APP_DESIGN §10b)
-  if (b.op === "dpbwrite") return dpbWrite_(me, String(b.perk_id || "")); // ✖️2 Send +x to ESPN (commish 12/10)
+  if (b.op === "dpbwrite") return dpbWrite_(me, String(b.perk_id || ""), b.sure === true || b.sure === "1"); // ✖️2 Send +x to ESPN (commish 12/10)
   if (b.op === "sched") return sched_(me, b); // 🗓️ Schedule: a league's weeks from ESPN (APP_DESIGN §10h)
   if (b.op === "schedsave") return schedSave_(me, b); // 🗓️ one week's pairings → ESPN, read back
   if (b.op === "fixdo" && b.act === "tradeover") return fixTradeOver_(me, b); // 🛠️ past-deadline trade as LM drops + adds (rare; reason required)

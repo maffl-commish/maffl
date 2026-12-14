@@ -22,7 +22,8 @@ function proGames_(sp) {
       out[t.id] = { opp: (home ? "vs " : "@") + (PRO[o] || "?"), kick: g.date };
     });
   } catch (e) {}
-  cache.put(key, JSON.stringify(out), 21600); return out;
+  // 12/14: a failed or empty read is kept 5 min, not 6 h, so one bad ESPN answer can't hide every kickoff (and the ✖️2 "final") for hours
+  cache.put(key, JSON.stringify(out), Object.keys(out).length ? 21600 : 300); return out;
 }
 // One short ESPN-style stat line from the raw stat map (ESPN stat ids).
 function statLine_(pos, st) {
@@ -283,13 +284,14 @@ function dpbRead_(x, fresh) {
     var kick = pl ? ((proGames_(wk)[pl.proTeamId] || {}).kick || null) : null;
     out = { ok: true, game: m.id, side: side, other: other, teamId: tid, oTeam: od.teamId, onRoster: !!e, started: !!e && e.lineupSlotId !== 20 && e.lineupSlotId !== 21,
       pts: act ? Math.round(act.appliedTotal * 100) / 100 : (e ? 0 : null), final: !!kick && Date.now() > Number(kick) + 4 * 3600e3,
+      kickKnown: !!kick, kick: kick ? Number(kick) : null, // 12/14: no kickoff from ESPN = MAFFL HQ can't tell if his game is over; the commish can still send (desk warns)
       adj: Number(sd.adjustment) || 0, why: String(sd.adjustmentReason || ""), oAdj: Number(od.adjustment) || 0, oWhy: String(od.adjustmentReason || "") };
   }
   c.put(ck, JSON.stringify(out), out.final ? 3600 : 600); return out;
 }
 // dpbWrite_: the commish taps "Send +x to ESPN". Re-reads ESPN, then sets the owner's side adjustment to x (his side must have no
 // adjustment yet), keeps the opponent's side as it was, reads back. One try per tap, 2-minute double-tap guard, no retries.
-function dpbWrite_(me, stepId) {
+function dpbWrite_(me, stepId, sure) {
   var x = HAND_STEPS_.filter(function (h) { return h.id === stepId && h.perk === "double"; })[0];
   if (!x) return { ok: false, error: "That Double Bonus step is gone. Refresh." };
   var hand = function (why) { return { ok: false, error: why + ". Do this one by hand." }; };
@@ -298,7 +300,8 @@ function dpbWrite_(me, stepId) {
   if (!r.ok) return hand(r.error);
   if (!r.onRoster) return hand(x.player + " isn't on the Week " + x.week + " roster on ESPN");
   if (!r.started) return hand(x.player + " was on the bench in Week " + x.week);
-  if (!r.final) return { ok: false, error: x.player + "'s game isn't final yet. Try after it ends." };
+  // Final = ESPN's kickoff + 4 h. With no kickoff from ESPN the commish may send anyway (sure: he checked the game is over, 12/14).
+  if (!r.final && (r.kickKnown || !sure)) return { ok: false, error: r.kickKnown ? x.player + "'s game isn't final yet. Try after it ends." : "MAFFL HQ can't tell if " + x.player + "'s game is over. Check it's final, then tap Send again." };
   var pts = r.pts, c2 = function (v) { return Math.round(Number(v) * 100); };
   if (!(pts >= 0 && pts < 100)) return hand(pts + " points looks wrong");
   if (r.adj !== 0) { if (c2(r.adj) === c2(pts) && /double/i.test(r.why)) { log_(me.owner, "espn_done", stepId, "Y", "", "robot"); return { ok: true, already: true, adj: pts }; }
@@ -310,7 +313,7 @@ function dpbWrite_(me, stepId) {
   var lid = LEAGUES[x.tier === "L" ? "L" : "U"], w = espnW_(lid, "/schedule", { dpb: true, rows: [row] }), b = {};
   try { b = dpbRead_(x, true); } catch (err) {}
   var ok = w.code === 200 && b.ok && c2(b.adj) === c2(pts) && c2(b.oAdj) === c2(r.oAdj), team = (ownerRow_(x.owner) || {}).team || x.owner;
-  log_(me.owner, "dpb_write", stepId, ok ? "ok" : "fail", x.week, JSON.stringify({ code: w.code, pts: pts, readBack: b.adj }).slice(0, 200));
+  log_(me.owner, "dpb_write", stepId, ok ? "ok" : "fail", x.week, JSON.stringify({ code: w.code, pts: pts, readBack: b.adj, sure: !r.final }).slice(0, 200));
   if (ok) { log_(me.owner, "espn_done", stepId, "Y", "", "robot");
     deskPost_("note", "✖️2 Week " + x.week + ": MAFFL HQ added +" + pts.toFixed(2) + " (" + x.player + ") to " + team + " on ESPN ✓", "", "DPBOK"); return { ok: true, adj: pts, readBack: b.adj }; }
   deskPost_("alert", "✖️2 Week " + x.week + ": the +" + pts.toFixed(2) + " for " + x.player + " (" + team + ") didn't check out on ESPN (ESPN said " + w.code + ", adjustment now " + (b.ok ? Number(b.adj).toFixed(2) : "?") + "). Please add it by hand.", "", "DPBFAIL");
