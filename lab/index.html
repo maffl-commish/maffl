@@ -606,7 +606,7 @@
   #hstack{flex:1;margin:4px 0 0}
   #hstack.feed{display:block;flex:1 1 0;height:100%;margin:0}
   .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex}
-  .irail{display:none!important} /* the "1 of 7" counter replaces the dots (UX review 12/14) */
+  .fwrap .fslot{padding-right:26px} /* room for the progress dots on the right (commish 12/14: keep them) */
   .irail{position:absolute;right:7px;top:0;bottom:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;pointer-events:auto}
   .irail i{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer;font-style:normal}
   .irail i.s{background:#b8c3d6}.irail i.on{background:var(--navy);height:20px;border-radius:4px}
