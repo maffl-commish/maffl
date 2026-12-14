@@ -11,6 +11,7 @@ VERSION: 0.26 (2026-11-09, chat) · Owner: commissioner (Mike) · Status: **prot
 > Nothing here touches the live site until **§9 Go-live** says so; then it moves through MAFFL HQ Ops as normal.
 
 ## 0. Journal (newest on top; one line per decision, dated)
+- 2026-12-14 · **UX review changes** (commish picked all 12 quick wins and the bigger changes from the UX review, doc "MAFFL HQ UX and design review"): 13px text floor and no all-caps labels; plain words for odds, projections and seeds; Done / Save buttons on reel cards; the ESPN line on Home and Match; a Right now panel on top of Home; a four-stop tour plus "How a MAFFL week works" (also a League page); one alerts switch in Settings with the rest under Choose which alerts; a Large text setting; Credits leads with what you can buy now; badge rules in §2d.
 - 2026-12-12 · **Desk reorganized by job** (commish: "this whole page has gotten unwieldy… there's duplication"): one action list (Needs you, the only place counts show; a broken robot shows there too), then one folded card per job, each label saying how it stands: 🗓️ Season (switch, key dates, Postseason in season / Off-season steps) · 💳 Credits & perks (credit mode TEST/LIVE and last sync on top, earned, perk Reverse, perk prices) · 🤝 Trades · 🏈 ESPN (status, Fix, writes) · 👥 Owners (sign-in access, commish alert, feedback, tour) · ⚙️ System (robots, version, alerts on this phone) · 🗒️ Log. Count tiles and the Go-live heading are gone; Chat's desk room no longer repeats To do. New controls go in the card for their job. One layout for both REEL modes.
 
 - 2026-12-12 · **ESPN renewal check, the Upper schedule into ESPN, dues and draft day on the desk** (commish: "Continue"): the desk checks the renewed 2027 leagues against the rules and the final divisions, puts the released Upper schedule into ESPN in one tap before the first game, shows dues paid so far (recording stays in the dues log), and links both draft rooms. Lower stays ESPN's own schedule.
@@ -144,6 +145,14 @@ Bottom tabs: **Home · Match · Team · League · More**. The app replaces the c
 - **Never waste space.** Every card fills its height: a hero item on top (biggest type), then supporting items below.
 - **Everything on a card can be reacted to**, the card itself and its rows (stories, lineup calls, games).
 - Deadlines are headline items (top of Headlines when inside their lead window), not a separate category.
+
+## 2d. Badges (UX review, commish 12/14)
+
+Three looks, one meaning each, everywhere in the app:
+- **Red number:** something waits on *you* and the number counts it. Home = cards that need an answer (trade offers to you, perk requests about you). Chat = DMs unread, @mentions of you and cards tagged to you. Team → Trades = open offers.
+- **Navy dot:** something new to look at, nothing to answer. Home = unseen reel cards. Chat = new posts in league or tier chat.
+- **Nothing:** you're caught up. Group-chat unread counts show in grey inside Chat, never on the tab.
+A red number never counts things you can't act on. The Home-Screen icon badge follows the backend's own count (offers waiting + unread chats) and is unchanged.
 
 ## 2c. Pages dissolve into the app (commish 11/2, proposed mapping — confirm)
 
