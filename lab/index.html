@@ -651,8 +651,12 @@
   .espnl b{font:700 15px var(--body);color:var(--navy);white-space:nowrap}
   .ibar .espnl{flex:1;margin:0;padding:8px 12px;font-size:14px}.ibar .espnl b{font-size:14px}
   .mbtns{display:flex;gap:8px;margin-top:10px}.mbtns .b{font-size:16px;padding:12px 8px;border-radius:12px}
-  .cact{flex:0 0 auto;display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--border)}.cact .b{flex:1;font-size:16px;padding:12px 8px;border-radius:12px}
-  .dcard.navyc .cact{border-color:rgba(255,255,255,.15)}.dfoot+.cact{border-top:0;padding-top:0}
+  /* Done / Save (commish 12/14: they looked like the card's own buttons): a tinted tray under the card, round pills, green and gold */
+  .cact{flex:0 0 auto;display:flex;justify-content:center;gap:12px;padding:9px 16px 10px;background:var(--navy-soft);border-top:0}
+  .cact .b{flex:0 0 auto;min-width:118px;font:700 15px var(--body);padding:8px 18px;border-radius:999px;box-shadow:none}
+  .cact .b[data-hact="pin"]{background:var(--gold-soft);border:1.5px solid var(--gold);color:var(--gold-dark)}
+  .cact .b.pri{background:var(--win);border:1.5px solid var(--win);color:#fff}
+  .dcard.navyc .cact{background:rgba(255,255,255,.1)}
   .swu .sv{color:var(--navy);background:var(--gold)}.swu .dn{color:#fff;background:var(--win,#1f9d6a)}
   #hstack .fslot>.dcard.fly{transition:transform .25s ease-in,opacity .25s}
   .saved{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin:0 0 0 -4px;padding:5px 10px;font-size:13px!important;background:#fff7e0;border:1.5px solid var(--gold);border-radius:999px;font:700 13px var(--display);color:var(--navy)}
@@ -2704,7 +2708,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!ME || offSeason()) return '';
     var t = teamOf(ME.owner), myName = t.team, r = LIVE && LIVE.ok ? liveView() : null, mine = null, opp = null;
     if (r && r.ok) r.games.forEach(function (x) { ["home", "away"].forEach(function (sd) { if (x[sd] && sameTeam(x[sd].team, myName)) { mine = x[sd]; opp = x[sd === "home" ? "away" : "home"]; } }); });
-    var going = !!(mine && !r.final && !allZero(r)), wk = r && r.week || curWk(), h = '';
+    var played = !!(mine && opp && !mine.left && !opp.left); // everyone has played; ESPN makes it final Tuesday
+    var going = !!(mine && !r.final && !allZero(r) && !played), wk = r && r.week || curWk(), h = '';
     if (going) {
       var lead = mine.pts - (opp ? opp.pts : 0);
       // 12/14 (commish: "made it very busy"): one short strip, score and opponent only; the full game is a tap away on Match.
@@ -2715,7 +2720,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       if (S && S.teams) Object.keys(S.teams).forEach(function (k) { if (id == null && sameTeam(S.teams[k].team || "", myName)) id = k; });
       if (id != null) (S.games || []).forEach(function (g) { if (g[5] != null && (String(g[1]) === id || String(g[3]) === id) && (!last || g[0] > last[0])) last = g; });
       var line = '';
-      if (mine && r.final) { last = [wk]; line = (mine.pts === (opp ? opp.pts : -1) ? 'You tied ' : !opp || mine.pts > opp.pts ? 'You beat ' : 'You lost to ') + esc(opp ? opp.team : 'the bye') + (opp ? ', ' + f2(mine.pts) + ' to ' + f2(opp.pts) : ''); mine = null; }
+      if (mine && played && !r.final) { last = [wk]; line = (mine.pts === opp.pts ? 'Tied with ' : mine.pts > opp.pts ? 'You beat ' : 'You lost to ') + esc(opp.team) + ', ' + f2(mine.pts) + ' to ' + f2(opp.pts) + ' (final Tuesday)'; mine = null; }
+      else if (mine && r.final) { last = [wk]; line = (mine.pts === (opp ? opp.pts : -1) ? 'You tied ' : !opp || mine.pts > opp.pts ? 'You beat ' : 'You lost to ') + esc(opp ? opp.team : 'the bye') + (opp ? ', ' + f2(mine.pts) + ' to ' + f2(opp.pts) : ''); mine = null; }
       else if (last) { var home = String(last[1]) === id, me = home ? last[2] : last[4], op = home ? last[4] : last[2], oid = String(home ? last[3] : last[1]), on = (S.teams[oid] || {}).team || "your opponent";
         line = (last[5] === 0 ? 'You tied ' : String(last[5]) === id ? 'You beat ' : 'You lost to ') + esc(on) + ', ' + f2(me) + ' to ' + f2(op); }
       var sd = seedTile(t), nxt = mine && opp && wk >= (last ? last[0] + 1 : 0) ? 'Next: ' + esc(opp.team) + ' in Week ' + wk : '';
@@ -2808,7 +2814,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (c.face ? '' : '<h3>' + fmtText(c.t) + '</h3>') + '</div>' +
       '<div class="dbody' + (c.flush ? ' flush' : '') + '">' + (c.face || (c.quiz ? (c.pre || '') + quizBody(c.quiz) : c.body)) + '</div>' +
       (x.action || !shared || quiet ? '' : '<div class="dfoot"><div class="reacts">' + (REACTS[x.series] || REACTS[x.id] || REACTS.you).map(function (e) { return '<button>' + e + '</button>'; }).join("") + '</div><div class="whos"></div></div>') +
-      (hk != null && NEEDS.indexOf(x) < 0 ? '<div class="cact"><button class="b" data-hact="pin">⭐ Save for later</button><button class="b pri" data-hact="clr">✓ Done</button></div>' : '') + '</div>';
+      (hk != null && NEEDS.indexOf(x) < 0 ? '<div class="cact"><button class="b" data-hact="pin">⭐ Save</button><button class="b pri" data-hact="clr">✓ Done</button></div>' : '') + '</div>';
   }
   // Redraw: the dots and counter (light), or the whole feed in place (after a vote / quiz answer), keeping your spot.
   function drawDeck(light) {
