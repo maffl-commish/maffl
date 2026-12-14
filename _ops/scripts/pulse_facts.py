@@ -337,7 +337,8 @@ def main(week):
         h = ind_high.get(tier)
         L.append(f"- Individual high THIS WEEK — {tier}" + (" (MAFFL postseason games only)" if POST else "") + ": "
                  + ("; ".join(f"{p}, {t}, {pts}" for p, t, pts in h) if h else "n/a") +
-                 "  → compare with last week's creditTracker value; the season leader changes only if this is higher.")
+                 "  → compare with last week's creditTracker value; the season leader changes only if this is higher."
+                 " Real player points: a Double Player Bonus never counts toward Individual High (commish ruling 12/13/2026).")
         if ind_nostakes.get(tier):
             L.append(f"  ⚠️ Higher in an ESPN no-stakes game: " + "; ".join(f"{p}, {t}, {pts}" for p, t, pts in ind_nostakes[tier])
                      + ". It doesn't count unless the commissioner says so: don't use it, ask in the summary.")

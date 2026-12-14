@@ -1221,8 +1221,8 @@
       <p class="page-header__subtitle">Official Rulebook</p>
     </div>
     <div class="page-header__meta" aria-label="Rulebook version metadata">
-      <span class="meta-pill" id="versionChipVersion">v2.3</span>
-      <span class="meta-pill" id="versionChipUpdated">Last Updated December 12, 2026</span>
+      <span class="meta-pill" id="versionChipVersion">v2.4</span>
+      <span class="meta-pill" id="versionChipUpdated">Last Updated December 14, 2026</span>
     </div>
   </header>
 
@@ -1958,7 +1958,7 @@
           <tbody>
             <tr><td class="row-label">Each</td><td>Most Team Points Scored</td><td>Highest cumulative team score in the season</td><td class="num">+5</td><td>Awarded to the team with the highest total score.</td></tr>
             <tr><td class="row-label">Each</td><td>Highest Weekly Score</td><td>Highest score in any single week</td><td class="num">+1</td><td>Awarded for each reg season wk (x14).</td></tr>
-            <tr><td class="row-label">Each</td><td>Individual High Score (Wkly Total)</td><td>Most points from a single player in a weekly performance</td><td class="num">+3</td><td>Awarded once (highest wkly performance, including playoffs, consolation, promotion, and relegation matches).</td></tr>
+            <tr><td class="row-label">Each</td><td>Individual High Score (Wkly Total)<span class="rule-tag amended">Clarified<span class="tag-sep">&middot;</span>2026</span></td><td>Most points from a single player in a weekly performance</td><td class="num">+3</td><td>Awarded once (highest wkly performance, including playoffs, consolation, promotion, and relegation matches). Uses the player&rsquo;s actual points: a Double Player Bonus doesn&rsquo;t count toward it.</td></tr>
             <tr><td class="row-label">Each</td><td>Largest Blowout Victory</td><td>Largest margin of victory in a single week</td><td class="num">+3</td><td>Awarded once (regular season only).</td></tr>
             <tr><td class="row-label">Each</td><td>Survivor Bonus</td><td>Avoiding the lowest weekly score all season</td><td class="num">+5</td><td>Awarded once &mdash; Survivor style with weekly elimination.</td></tr>
           </tbody>
@@ -2003,6 +2003,7 @@
         <li><strong>Eligibility:</strong> Regular season and Consolation playoffs only. Not valid in Upper-Tier playoffs or Promo/Relegation Showdowns.</li>
         <li><strong>Limits:</strong> Max 2 per week per owner (must be applied to different players).</li>
         <li><strong>Stacking:</strong> Can be combined with a Matchup Swap. Both opponents in a matchup can use this perk the same week.</li>
+        <li><strong>Awards:</strong> The doubled points are part of your team&rsquo;s score, so they count for your matchup and for team awards like Highest Weekly Score and Most Team Points. Individual player awards, like the Individual High Score, use the player&rsquo;s actual points. (Commissioner ruling, Dec 2026.)</li>
       </ul></td>
     </tr>
     <tr>
@@ -2148,7 +2149,7 @@
  * Bump the version, effective date, and last updated whenever rules
  * change. Add an entry to CHANGE_LOG below for any meaningful change.
  * ------------------------------------------------------------------- */
-const PAGE_BUILD = "1.2.4"; // internal page build — NOT user-facing; bump for behind-
+const PAGE_BUILD = "1.2.5"; // internal page build — NOT user-facing; bump for behind-
                             // the-scenes/functional changes. Rulebook (RULEBOOK_VERSION)
                             // and rules content are versioned separately above.
 // Build 1.0.1 (2026-07-01): rulebook search — relevance ranking, deep-scroll to match,
@@ -2168,6 +2169,8 @@ const PAGE_BUILD = "1.2.4"; // internal page build — NOT user-facing; bump for
 // Build 1.2.1 (2026-09-07): Week 11 renamed Mirror Match; Matchup Swap now
 //   states Mirror Match games are swappable; Off-Season milestone added for the
 //   Upper-Tier schedule build; 2026 Mirror Pairs listed. Rulebook v2.1.
+// Build 1.2.5 (2026-12-14): Double Player Bonus clarified — the doubled points are part of the team's score (matchup,
+//   Highest Weekly Score, Most Team Points); Individual High Score uses the player's actual points (commish ruling). Rulebook v2.4.
 // Build 1.2.4 (2026-12-12): Relegation Insurance clarified — when more than one insured team misses the
 //   playoffs, they take #7 and down in the order they bought insurance (commish). Rulebook v2.3.
 // Build 1.2.3 (2026-12-12): owner emails off the public rulebook (alignment names are plain text; the copy-email
@@ -2176,8 +2179,8 @@ const PAGE_BUILD = "1.2.4"; // internal page build — NOT user-facing; bump for
 //   moves from Labor Day Eve to the Sunday two weeks before the draft; Upper-Tier schedule
 //   released that day; provisional divisions post right after credits are issued; ESPN
 //   renewal (target Aug 1) and dues-by-draft milestones added. Rulebook v2.2.
-const RULEBOOK_VERSION      = "v2.3";
-const RULEBOOK_LAST_UPDATED = "December 12, 2026";
+const RULEBOOK_VERSION      = "v2.4";
+const RULEBOOK_LAST_UPDATED = "December 14, 2026";
 
 /* ---------------------------------------------------------------------
  * NEWS_FEED — timely, time-sensitive items only. Full-weight rows at the
@@ -2209,6 +2212,13 @@ const NEWS_FEED = [
  * auto-sorts newest-first, so array order here does not matter.
  * ------------------------------------------------------------------- */
 const RULE_UPDATES = [
+  {
+    date: "2026-12-14",
+    type: "AMENDED",
+    label: "Updated",
+    note: "Double Player Bonus — the doubled points count for your team's score and team awards. Individual High Score uses the player's actual points.",
+    href: "#credit-system"
+  },
   {
     date: "2026-12-12",
     type: "AMENDED",

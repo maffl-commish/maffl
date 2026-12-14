@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-12 by Claude (chat), 🧪 Test mode
+**Last updated:** 2026-12-13 by Claude (chat), 🧪 Test mode
 
 ## Now
 
@@ -34,6 +34,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-14 · Rules · ✖️2 **Double Player Bonus and awards** (commish ruling after Joe's Week 14 ×2 on J. Love: "Use his real score", then team awards count the double): the doubled points are part of the team's score, so they count for the matchup and team awards (Highest Weekly Score, Most Team Points); Individual High Score uses the player's actual points. Rules CSV, Credit Overview CSV, rules.html (DPB Awards line, Individual High note, News entry, Rulebook v2.4, PAGE_BUILD 1.2.5). Award tracking already matched (REEL `dCoach_` tops and the ESPN pull's top performers read ESPN's player box score; the desk's ✖️2 send is a team score adjustment, so team scores include it), no code change; pulse_facts, the Week 14 pulse notes and the editorial guide say it for the robot.
 - 2026-12-14 · REEL · 🧭 **UX review changes** (commish: "All 12 quick wins", then "Let's do the big ones too"): plainer words and bigger text, Done / Save buttons on reel cards, the ESPN line on Home and Match, a Right now panel on top of Home with reasons to keep playing for teams out of the race, a shorter tour plus "How a MAFFL week works" (tour stop and League page), one alerts switch in Settings, a Large text setting, a simpler Credits screen, and badge rules in APP_DESIGN §2d. Details: REEL.md §2.
 - 2026-12-13 · REEL · ⚔️ **Talk trash fixes** (commish, first phone look): the message box now clears after you send a matchup (it kept the text); the button is now a small 💬 Trash under ⚔️ Rivalry in the VS column instead of a full-width button. Frontend only (lab/index.html).
 - 2026-12-13 · REEL · ⚡ **Desk button shows the moment the app opens** (commish: "It definitely takes a min to see my desk icon appear"): the 📥 button and count used to wait for the summary (the slowest server call) and then a second desk call. Now the phone remembers it belongs to the commish and paints the last desk at once; summary and desk are asked side by side from the page's first script. Backend v1.14: parts cached 6 h per VERSION (was 5 min), so a call after a quiet spell skips six GitHub fetches. lab/index.html + logic.js.

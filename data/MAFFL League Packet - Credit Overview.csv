@@ -17,7 +17,7 @@ Lower-Tier,Safe (Lower-Tier),Finishing positions 5+,5,Remains in the lower tier
 League,Bonus Category,Criteria,Credits Awarded,Notes
 Each,Most Team Points Scored,Highest cumulative team score in the season,5,Awarded to the team with the highest total score
 Each,Highest Weekly Score,Highest score in any single week,1,Awarded for each reg season wk (x14)
-Each,Individual High Score (Wkly Total),Most points from a single player in a weekly performance,3,"Awarded once (highest wkly performance (including playoffs, consolation, promotion, and relegation matches))"
+Each,Individual High Score (Wkly Total),Most points from a single player in a weekly performance,3,"Awarded once (highest wkly performance (including playoffs, consolation, promotion, and relegation matches)); uses the player's actual points, a Double Player Bonus does not count toward it (commissioner ruling 2026)"
 Each,Largest Blowout Victory,Largest margin of victory in a single week,3,Awarded once (regular season only)
 Each,Survivor Bonus,Avoiding the lowest weekly score all season,5,Awarded once - Survivor style with weekly elimination
 ,,,,

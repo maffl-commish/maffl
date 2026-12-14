@@ -194,7 +194,7 @@ Use them to say *who* won the game, not just by how much.
   a loss with the tier's individual high.
 - **Hot & Not:** once there are 3+ weeks, a player in his team's top 3 every week, or a
   high-priced auction buy who hasn't made it once.
-- **Credit Watch:** the Individual High line quotes the player and points from capture.
+- **Credit Watch:** the Individual High line quotes the player and points from capture. Always the player's real points: a ✖️2 Double Player Bonus counts for his team's game score only, never for Individual High (commish ruling 12/13/2026). Team awards (Highest Weekly Score, Most Team Points) use the team score with the bonus (12/14).
 - The cross-tier rule in §1 still applies: the same player on one roster per tier is normal,
   not a story.
 
