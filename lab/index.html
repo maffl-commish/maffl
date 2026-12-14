@@ -523,6 +523,19 @@
   .ltop button.soon{opacity:.5}.ltop button.soon b{color:var(--muted)}
   .pso{margin-top:14px;padding:10px 12px}.pso>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:15px}.pso>summary::-webkit-details-marker{display:none}
   .pso>summary::after{content:"›";margin-left:auto;font-size:20px;color:var(--muted);transition:transform .15s}.pso[open]>summary::after{transform:rotate(90deg)}.pso[open]>summary{margin-bottom:8px}
+  .ctme p{margin:0;font-size:16px;line-height:1.35}.ctme p.meta{font-size:13px;margin-top:4px}
+  .ctr{margin-top:10px}.ctr.me{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .ctrh{display:flex;align-items:center;gap:8px}.ctrh b{flex:1;font:700 17px/1.2 var(--display);color:var(--navy)}.ctri{font-size:20px;line-height:1}
+  .ctl{display:flex;align-items:flex-start;gap:10px;margin-top:10px}.ctl>div{flex:1;min-width:0;font-size:16px;line-height:1.3}
+  .ctl .tl2{font-weight:700;font-size:16px;text-align:left;white-space:normal;display:inline;padding:0}.ctl small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+  .ctm{flex:0 0 34px;text-align:center;font:700 16px/1.3 var(--body);color:var(--navy)}.ct2 .ctm{font-size:13px;color:var(--muted);padding-top:2px}
+  .ctv{flex:0 0 auto;font:700 16px/1.3 var(--body);color:var(--navy);white-space:nowrap}.ct2 .ctv,.ct2 .tl2{color:var(--ink2)}
+  .ctnames{margin:4px 0 0;font-size:15px;line-height:1.5}.ctnames .tl2{font-weight:600;font-size:15px}.ctnames .meb{color:var(--navy);text-decoration:underline}
+  .ctyou{display:inline!important;color:var(--win)!important;font-weight:700}
+  .ctn{margin:8px 0 0;font-size:14px;color:var(--muted)}.cto{margin:10px 0 0;font-size:15px;line-height:1.4;color:var(--ink2)}
+  .cthw .ctl{margin-top:8px}.ctl.mine .tl2{text-decoration:underline}
+  .cthist{margin-top:10px}.cthist>summary{cursor:pointer;font-size:15px;color:var(--navy);font-weight:600}
+  .cthr{display:flex;gap:10px;font-size:15px;padding:6px 0;border-bottom:1px solid var(--border)}.cthr span:first-child{flex:0 0 48px;color:var(--muted)}.cthr span:nth-child(2){flex:1}.cthr.mine span:nth-child(2){font-weight:700}
   .pso .card{box-shadow:none}.bklive{color:var(--red,#c0392b);font-size:13px;font-weight:700}
   .psban{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:12px 12px 4px;padding:12px 14px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;text-align:left}
   .psban b{display:block;font:700 15px/1.2 var(--display);color:var(--gold)}.psban small{display:block;opacity:.85;font-size:13px;margin-top:2px}.psban .rv{color:#fff}
@@ -2619,7 +2632,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (myLead.length ? '<p class="fl">You lead ' + esc(myLead.join(" and ")) + '.</p>' : '') +
       '<div class="frows">' + races.map(function (i) { var mineR = isMe(i.leaderOwner);
         return '<div class="frow"><span>' + (i.status === "locked" ? "🔒" : "+" + i.credits) + '</span><span style="flex:1"><b>' + esc(i.award.replace(/\s—\s(Upper|Lower)$/, "")) + '</b><br><small class="meta">' + (i.leaderTeam === "—" ? esc(i.value) : (mineR ? "You" : esc(i.leaderTeam)) + ' · ' + esc(i.value) + (i.since && i.status !== "locked" ? ' · since Wk ' + i.since : '')) + '</small></span></div>'; }).join("") + '</div>' +
-      '</div>' } });
+      '<div class="btns"><button class="b" data-lgo="credits">Credit Tracker ›</button></div></div>' } });
     // ⭐ Elite 5: league-wide card (shared reactions) with your own angle on top; who dropped out since last week.
     var e5all = W.elite5 || [], myE5 = e5all.filter(function (x) { return isMe(x.owner); })[0], prevW = WEEKS ? WEEKS.filter(function (w) { return w.weekNumber === W.weekNumber - 1; })[0] : null;
     var outE5 = prevW && prevW.elite5 ? prevW.elite5.filter(function (p) { return !e5all.some(function (x) { return norm(x.owner) === norm(p.owner); }); }) : [];
@@ -3313,7 +3326,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   var LEAGUE_SUB = "", LFROM = "", LFOCUS = "", LQ = "";
   var PZ = { view: "", q: "", dues: "all", sort: "total", cats: { Placement: 1, "Weekly High Score": 1, Division: 1, Coach: 1 }, places: { 1: 1, 2: 1, 3: 1 } };
   var PS_NAME = "Postseason Center"; // commish 12/12 picked the name (it was the Playoff Center, inside Standings)
-  var LPAGES = [["standings", "📊", "Standings"], ["post", "🏆", PS_NAME], ["week", "📅", "How a MAFFL week works"], ["rules", "📋", "Rules"], ["dates", "🗓️", "Key Dates"], ["prizes", "💰", "Dues & Prizes"], ["seasons", "📚", "Seasons"],
+  var LPAGES = [["standings", "📊", "Standings"], ["post", "🏆", PS_NAME], ["credits", "💳", "Credit Tracker"], ["week", "📅", "How a MAFFL week works"], ["rules", "📋", "Rules"], ["dates", "🗓️", "Key Dates"], ["prizes", "💰", "Dues & Prizes"], ["seasons", "📚", "Seasons"],
     ["records", "📈", "Records"], ["owners", "👤", "Owners"], ["rivals", "⚔️", "Rivalries"], ["draft", "💸", "Auction Draft"]];
   // Open a League page from anywhere: spec = "page" or "page:focus" (standings:div, standings:U, standings:L; old standings:seed opens Upper;
   // post, post:U / post:L opens that tier (the other one unfolds), post:wi opens What If).
@@ -3323,6 +3336,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     LEAGUE_SUB = p[0] || ""; LFOCUS = p[1] || ""; LFROM = LEAGUE_SUB ? from : "";
     if (LEAGUE_SUB === "standings" && LFOCUS === "pc") { LEAGUE_SUB = "post"; LFOCUS = ""; } // older cards' links
     if (LEAGUE_SUB === "post") { if ((LFOCUS === "U" || LFOCUS === "L") && LFOCUS !== ME.tier) PS.other = true; if (LFOCUS === "wi") PS.view = "wi"; }
+    if (LEAGUE_SUB === "credits" && (LFOCUS === "U" || LFOCUS === "L")) CT.other = LFOCUS !== ME.tier;
     if (LEAGUE_SUB === "standings") { if (LFOCUS === "U" || LFOCUS === "L") leagueTier = LFOCUS; else if (LFOCUS === "div" || LFOCUS === "seed") leagueTier = "U"; else leagueTier = ME.tier; }
     tab("league"); renderLeague();
     if (LEAGUE_SUB === "post") { var po = PS.other && (LFOCUS === "U" || LFOCUS === "L") && $("psother"); $("views").scrollTop = 0; if (po && po.scrollIntoView) setTimeout(function () { po.scrollIntoView({ block: "start" }); }, 0); }
@@ -3347,6 +3361,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (k === "standings" && offSeason()) return "2026 final";
     if (k === "standings") return me && me.rank ? (me.tier === "U" ? "#" + me.rank + " seed" : "#" + me.rank + " in Lower") + " · " + me.credits + " credits" : "Records, seeds, credits";
     if (k === "rules") return "The whole rulebook";
+    if (k === "credits") { var cm = ctModel(ME.tier === "L" ? "L" : "U"), nl = cm ? cm.races.filter(function (r) { return r.k !== "surv" && r.lead && isMe(r.lead.owner); }).length : 0;
+      return offSeason() ? "2026 winners" : nl ? "You lead " + nl + " race" + (nl === 1 ? "" : "s") : "Who leads each credit race"; }
     if (k === "week") return "What happens here and what happens on ESPN";
     if (k === "post") return offSeason() ? "2026 final" : psSoon() ? "Opens in Week 10" : psPost() ? "Bracket & every series" : "Scenarios & What If";
     if (k === "prizes") { var d = lDues(), r = d && d.rows.filter(function (x) { return norm(x.owner) === norm(ME.owner); })[0];
@@ -3365,7 +3381,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var n = norm(q), lo = q.toLowerCase(), out = [], V = window.MAFFL_VAULT;
     var row = function (attr, title, sub, ic) { return '<button class="row lsr" ' + attr + '><span class="lsi">' + ic + '</span><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + title + '</div>' + (sub ? '<div class="meta">' + sub + '</div>' : '') + '</div><span class="rv">›</span></button>'; };
     var grp = function (h, rows) { if (rows.length) out.push('<div class="eb lsh">' + h + '</div>' + rows.join("")); };
-    if (/^(💳\s*)?(cred|bal|bank)/.test(lo)) grp("Credits", [row('data-lgo="standings:seed"', "Every team's credits", 'Standings, 💳 column · Upper and Lower', '💳')].concat(ME && ME.owner ? [row('data-teamsub="credits"', 'Your credits', 'Balance, history and what you can spend on', '💳')] : []));
+    if (/^(💳\s*)?(cred|bal|bank)/.test(lo)) grp("Credits", [row('data-lgo="credits"', "Credit Tracker", 'Who leads each credit race · Upper and Lower', '💳'), row('data-lgo="standings:seed"', "Every team's credits", 'Standings, 💳 column · Upper and Lower', '💳')].concat(ME && ME.owner ? [row('data-teamsub="credits"', 'Your credits', 'Balance, history and what you can spend on', '💳')] : []));
     grp("Rules", rules().filter(function (r) { return r.title.toLowerCase().indexOf(lo) >= 0 || r.text.toLowerCase().indexOf(lo) >= 0; }).slice(0, 4).map(function (r) {
       var i = r.text.toLowerCase().indexOf(lo); return row('data-rule="' + r.k + '"', esc(r.title), i >= 0 ? '…' + esc(r.text.slice(Math.max(0, i - 30), i + 60)) + '…' : '', '📋'); }));
     var seen = {}, own = [];
@@ -3570,6 +3586,117 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         '</td><td class="n">' + t.w + '–' + t.l + (t.t ? '–' + t.t : '') + '</td><td class="n">' + T.credits + '</td><td class="n">' + Math.round(pf) + '</td></tr>'; });
     ghost.forEach(function (t) { h += '<tr><td></td><td>' + lTeamCell(t, 'Never takes a spot') + '</td><td class="n">' + rec(t) + '</td><td class="n"></td><td class="n">' + Math.round(t.points) + '</td></tr>'; });
     return h + '</table></div><p class="meta" style="margin-top:6px">' + (post ? '' : W.weekNumber < 9 ? 'Every team\'s scenarios open in the ' + PS_NAME + ' in Week 10. ' : '') + (tier === "U" ? 'Division winners take #1–4, then two Wild Cards; ties go to record, then credits, then points. ' : 'Ties go to record, then credits, then points. ') + 'Tap a team for its owner card.</p>';
+  }
+  // 💳 Credit Tracker (commish 12/14 "Build the page"; the Pulse's Credit Tracker had no home in the app). One League page with
+  // every season-long credit race from the rulebook's Bonus table: who leads, the next-best team, and what's still open.
+  // Your tier is open, the other folded (like the Postseason Center). Data: the daily run's snapshot (races, highs, survivor;
+  // races.*.next = best mark by another team, backend v1.16), else the newest Pulse week's tracker (leaders only).
+  // Rulebook v2.4: team awards count the team's score, Double Player Bonus included; Individual High uses real points.
+  var CT = { other: false };
+  var CT_REG = 14, CT_LAST = 17;
+  function ctModel(tier) {
+    var S = DLY && DLY.snapshot && DLY.snapshot.tiers && DLY.snapshot.tiers[tier], TN = { U: "Upper", L: "Lower" };
+    if (S && S.races) {
+      var R = S.races, tm = function (id) { var t = (S.teams || {})[id] || {}; return id == null || !t.team ? null : { team: t.team, owner: t.owner || ownerOfTeam(t.team) || "" }; };
+      var last = S.last || 0, reg = Math.min(last, CT_REG), sv = S.survivor || { alive: [], out: [] }, races = [];
+      var lead = function (r, val, det) { var t = r && tm(r.t); return t ? { team: t.team, owner: t.owner, value: val, detail: det || "" } : null; };
+      races.push({ k: "pts", ic: "🏔️", name: "Most Team Points", cr: 5, locked: !!(R.pts && R.pts.final),
+        lead: R.pts ? lead(R.pts, f2(R.pts.value)) : null, next: R.pts && R.pts.next ? lead(R.pts.next, f2(R.pts.next.value)) : null,
+        gap: R.pts && R.pts.next ? R.pts.value - R.pts.next.value : null });
+      var alive = (sv.alive || []).map(tm).filter(Boolean), lastOut = (sv.out || []).slice(-1)[0];
+      races.push({ k: "surv", ic: "🛟", name: "Survivor Bonus", cr: 5, locked: alive.length === 1, surv: { alive: alive, lastOut: lastOut ? { t: tm(lastOut.id), wk: lastOut.wk } : null } });
+      races.push({ k: "blow", ic: "💥", name: "Largest Blowout Victory", cr: 3, locked: !!(R.blow && R.blow.final), bar: R.blow ? R.blow.value : null,
+        lead: R.blow ? lead(R.blow, f2(R.blow.value), "over " + ((tm(R.blow.over) || {}).team || "?") + ", Week " + R.blow.wk) : null,
+        next: R.blow && R.blow.next ? lead(R.blow.next, f2(R.blow.next.value), "over " + ((tm(R.blow.next.over) || {}).team || "?") + ", Week " + R.blow.next.wk) : null });
+      races.push({ k: "ind", ic: "🎯", name: "Individual High Score", cr: 3, locked: !!(R.ind && R.ind.final), bar: R.ind ? R.ind.value : null,
+        lead: R.ind ? lead(R.ind, f2(R.ind.value), R.ind.player + ", Week " + R.ind.wk) : null,
+        next: R.ind && R.ind.next ? lead(R.ind.next, f2(R.ind.next.value), R.ind.next.player + ", Week " + R.ind.next.wk) : null });
+      var highs = (S.highs || []).filter(function (h) { return h.wk <= CT_REG; }).map(function (h) { var t = tm(h.id); return t ? { wk: h.wk, team: t.team, owner: t.owner, pts: h.pts } : null; }).filter(Boolean);
+      return { tier: tier, last: last, reg: reg, races: races, highs: highs, full: true };
+    }
+    // No daily snapshot: the newest Pulse week (leaders only).
+    var P = LATEST || W; if (!P) return null;
+    var items = (P.creditTracker || []).filter(function (i) { return new RegExp("—\\s" + TN[tier] + "$").test(i.award); }), out = [];
+    var one = function (re, k, ic, name, cr) { var i = items.filter(function (x) { return re.test(x.award); })[0]; if (!i) return;
+      out.push({ k: k, ic: ic, name: name, cr: cr, locked: i.status === "locked", bar: parseFloat(i.value) || null, lead: i.leaderTeam && i.leaderTeam !== "—" ? { team: i.leaderTeam, owner: i.leaderOwner || ownerOfTeam(i.leaderTeam) || "", value: i.value, detail: "" } : null, next: null, note: i.leaderTeam === "—" ? i.value : "" }); };
+    one(/^Most Team Points/, "pts", "🏔️", "Most Team Points", 5);
+    var s = P.survivor, key = tier === "U" ? "upper" : "lower";
+    if (s && s[key + "Active"]) out.push({ k: "surv", ic: "🛟", name: "Survivor Bonus", cr: 5, locked: !!s[key + "Concluded"],
+      surv: { alive: s[key + "Active"].map(function (t) { return { team: t, owner: ownerOfTeam(t) || "" }; }), lastOut: null } });
+    one(/^Largest Blowout/, "blow", "💥", "Largest Blowout Victory", 3);
+    one(/^Individual High/, "ind", "🎯", "Individual High Score", 3);
+    var hs = ((P.highestWeekly || {}).weeks || []).map(function (w) { var x = w[key]; return x ? { wk: w.week, team: x.team, owner: x.owner || ownerOfTeam(x.team) || "", pts: x.score } : null; }).filter(Boolean)
+      .sort(function (a, b) { return a.wk - b.wk; });
+    return { tier: tier, last: P.weekNumber, reg: Math.min(P.weekNumber, CT_REG), races: out, highs: hs, full: false };
+  }
+  function ctWho(x) { return isMe(x.owner) ? "You" : x.team; }
+  function ctTeam(x) { return '<button class="tl2" data-owner="' + esc(x.owner) + '">' + esc(ctWho(x)) + '</button>'; }
+  function ctWeeks(from, to) { return from > to ? "" : from === to ? "Week " + to : "Weeks " + from + "–" + to; }
+  // What's still open on one race, in plain words.
+  function ctOpen(r, M) {
+    var regLeft = CT_REG - M.reg, off = offSeason();
+    if (r.k === "surv") return r.locked ? "Last team standing. Credits are added after Week 17." : "The lowest score each week is out, through Week 14.";
+    if (r.locked || off) return "Final. Credits are added after Week 17.";
+    if (!r.lead) return r.note || "Nobody has it yet.";
+    if (r.k === "pts") return r.gap != null ? "Leads by " + f2(r.gap) + " with " + (regLeft > 0 ? regLeft + " regular-season week" + (regLeft === 1 ? "" : "s") + " left." : "the regular season over.") : regLeft + " regular-season week" + (regLeft === 1 ? "" : "s") + " left.";
+    if (r.k === "blow") return regLeft > 0 ? (r.bar ? "A win by more than " + f2(r.bar) : "A bigger win") + " in " + ctWeeks(M.reg + 1, CT_REG) + " takes it." : "The regular season is over.";
+    if (r.k === "ind") return M.last < CT_LAST ? (r.bar ? "A starter over " + f2(r.bar) : "A bigger player week") + " in " + ctWeeks(M.last + 1, CT_LAST) + " takes it. Playoff weeks count." : "The season is over.";
+    return "";
+  }
+  function ctRace(r, M) {
+    var mine = (r.lead && isMe(r.lead.owner)) || (r.surv && r.locked && r.surv.alive[0] && isMe(r.surv.alive[0].owner));
+    var h = '<div class="card ctr' + (mine ? ' me' : '') + '"><div class="ctrh"><span class="ctri">' + r.ic + '</span><b>' + esc(r.name) + '</b><span class="credit-pill">+' + r.cr + '</span></div>';
+    if (r.k === "surv") {
+      var a = r.surv.alive, meIn = a.some(function (x) { return isMe(x.owner); });
+      if (r.locked) h += '<div class="ctl"><span class="ctm">🔒</span><div>' + ctTeam(a[0]) + '<small>Won it</small></div></div>';
+      else h += '<div class="ctl"><span class="ctm">' + a.length + '</span><div><b>' + (a.length === 1 ? 'team' : 'teams') + ' still alive</b>' + (meIn ? ' <small class="ctyou">You\'re one of them</small>' : '') +
+        '<p class="ctnames">' + a.map(function (x) { return '<button class="tl2' + (isMe(x.owner) ? ' meb' : '') + '" data-owner="' + esc(x.owner) + '">' + esc(x.team) + '</button>'; }).join(", ") + '</p></div></div>' +
+        (r.surv.lastOut && r.surv.lastOut.t ? '<p class="ctn">Out last: ' + esc(ctWho(r.surv.lastOut.t)) + ' (Week ' + r.surv.lastOut.wk + ')</p>' : '');
+    } else if (r.lead) {
+      h += '<div class="ctl"><span class="ctm">' + (r.locked ? '🔒' : '🥇') + '</span><div>' + ctTeam(r.lead) + (r.lead.detail ? '<small>' + esc(r.lead.detail) + '</small>' : '') + '</div><span class="ctv">' + esc(r.lead.value) + '</span></div>';
+      if (r.next) h += '<div class="ctl ct2"><span class="ctm">2nd</span><div>' + ctTeam(r.next) + (r.next.detail ? '<small>' + esc(r.next.detail) + '</small>' : '') + '</div><span class="ctv">' + esc(r.next.value) + '</span></div>';
+    }
+    return h + '<p class="cto">' + esc(ctOpen(r, M)) + '</p></div>';
+  }
+  // 🚀 Highest Weekly Score: +1 each regular-season week. Who has the most, then every week (folded).
+  function ctHighs(M) {
+    var n = {}, by = {}; M.highs.forEach(function (h) { n[h.owner] = (n[h.owner] || 0) + 1; by[h.owner] = h; });
+    var top = Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (by[a].team < by[b].team ? -1 : 1); }), left = CT_REG - M.reg, mineN = n[(TEAMS.filter(function (t) { return isMe(t.owner); })[0] || {}).owner] || 0;
+    var h = '<div class="card ctr' + (mineN ? ' me' : '') + '"><div class="ctrh"><span class="ctri">🚀</span><b>Highest Weekly Score</b><span class="credit-pill">+1 a week</span></div>';
+    if (!M.highs.length) return h + '<p class="cto">The top score each regular-season week earns 1 credit. Week 1 is still to come.</p></div>';
+    h += '<div class="cthw">' + top.slice(0, 5).map(function (o) { var x = by[o]; return '<div class="ctl' + (isMe(o) ? ' mine' : '') + '"><span class="ctm">×' + n[o] + '</span><div>' + ctTeam(x) + '</div></div>'; }).join("") + '</div>' +
+      (top.length > 5 ? '<p class="ctn">' + (top.length - 5) + ' more team' + (top.length - 5 === 1 ? '' : 's') + ' with one each</p>' : '');
+    h += '<details class="cthist"><summary>Every week</summary>' + M.highs.slice().reverse().map(function (x) { return '<div class="cthr' + (isMe(x.owner) ? ' mine' : '') + '"><span>Wk ' + x.wk + '</span><span>' + esc(ctWho(x)) + '</span><b>' + f2(x.pts) + '</b></div>'; }).join("") + '</details>';
+    return h + '<p class="cto">' + (offSeason() || left <= 0 ? M.highs.length + ' weeks awarded. Credits are added after Week 17.' : M.highs.length + ' of 14 weeks awarded, ' + left + ' to go.') + '</p></div>';
+  }
+  function ctBody(tier) {
+    var M = ctModel(tier); if (!M) return '<div class="card" style="margin-top:0"><p class="meta">The credit races show up once Week 1 is final.</p></div>';
+    var byK = {}; M.races.forEach(function (r) { byK[r.k] = r; });
+    return ["pts", "surv", "blow", "ind"].filter(function (k) { return byK[k]; }).map(function (k) { return ctRace(byK[k], M); }).join("") + ctHighs(M) +
+      (M.full ? '' : '<p class="meta" style="margin:8px 2px 0">From the last Weekly Pulse. The next-best teams show once today\'s scores are in.</p>');
+  }
+  // Your line on top: the races you lead (or won) and your weekly highs.
+  function ctMine(tier) {
+    var M = ctModel(tier); if (!M) return "";
+    var lead = M.races.filter(function (r) { return r.k !== "surv" && r.lead && isMe(r.lead.owner); }).map(function (r) { return r.name; }),
+      sv = M.races.filter(function (r) { return r.k === "surv"; })[0], inSv = sv && sv.surv.alive.some(function (x) { return isMe(x.owner); }),
+      hw = M.highs.filter(function (h) { return isMe(h.owner); }).length, parts = [], done = offSeason() || M.last >= CT_LAST;
+    if (lead.length) parts.push((done ? "You won " : "You lead ") + lead.join(" and "));
+    if (inSv) parts.push(sv.locked ? "you won Survivor" : "you're still alive in Survivor");
+    if (hw) parts.push("you have " + hw + " weekly high score" + (hw === 1 ? "" : "s"));
+    if (!parts.length) return done ? "No race credits for you this season." : "You're not leading a credit race right now.";
+    var s = parts.join(", ").replace(/, ([^,]*)$/, " and $1"); return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+  }
+  function ctPage() {
+    var mine = ME.tier === "L" ? "L" : "U", other = mine === "U" ? "L" : "U", TN = { U: "Upper Tier", L: "Lower Tier" }, M = ctModel(mine);
+    var sub = offSeason() ? "2026 · final" : M ? "Through Week " + M.last : "";
+    var h = '<div class="pad"><div class="card ctme"><p>' + esc(ctMine(mine)) + '</p><p class="meta">Credits you earn this season are added after Week 17.</p></div>';
+    h += '<div class="sh" style="padding-left:0"><h2>' + TN[mine] + '</h2><small>' + esc(sub) + '</small></div>' + ctBody(mine);
+    h += '<details class="card pso" id="ctother"' + (CT.other ? ' open' : '') + '><summary><b>' + TN[other] + '</b><small class="meta">· credit races</small></summary>' + (CT.other ? ctBody(other) : '') + '</details>';
+    h += '<div class="card ctr"><div class="ctrh"><span class="ctri">🏆</span><b>Where you finish</b></div><p class="cto" style="margin-top:6px">Your final spot earns the most: up to +15 in either tier. The ' + PS_NAME + ' shows what each game and series is worth.</p>' +
+      '<div class="btns"><button class="b" data-lgo="post">' + esc(PS_NAME) + ' ›</button><button class="b" data-rule-title="Credit System">Credit rules ›</button></div></div>';
+    h += '<p class="meta" style="margin:10px 2px 0">Team awards count the team\'s score, Double Player Bonus included. Individual High Score uses the player\'s real points. Ties go to record, then credits, then points.</p>';
+    return h + '</div>';
   }
   // 🏆 Postseason Center (commish 12/12: its own League page, "the postseason, not just playoffs"). Greyed out on the League tab
   // until Week 10. Weeks 10–14: Scenarios | What If. From Week 14 final: the tracker, Bracket (every series, live scores for the
@@ -4278,6 +4405,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       h = '<div class="lhead"><button class="lback" ' + (LFROM ? 'data-lfrom="1">‹ Back' : 'data-lsub="">‹ League') + '</button><h2>' + B[1] + ' ' + esc(B[2]) + '</h2></div>';
       if (LEAGUE_SUB === "standings") h += lStandings();
       else if (LEAGUE_SUB === "post") h += psPage();
+      else if (LEAGUE_SUB === "credits") h += ctPage();
       else {
         h += '<div class="pad">';
         if (LEAGUE_SUB === "rules") h += rulesSheet().replace('<div class="sh" style="padding-left:0"><h2>📋 Rulebook</h2></div>', '').replace('id="rq"', 'id="lrq" style="margin-top:10px"').replace('id="rlist"', 'id="lrlist"');
@@ -4296,6 +4424,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     document.querySelectorAll("#lseg button").forEach(function (b) { b.onclick = function () { leagueTier = b.dataset.t; renderLeague(); }; });
     document.querySelectorAll("#psview button").forEach(function (b) { b.onclick = function () { PS.view = b.dataset.psv; renderLeague(); }; });
     var pso = $("psother"); if (pso) pso.addEventListener("toggle", function () { if (pso.open !== PS.other) { PS.other = pso.open; if (PS.other) renderLeague(); } });
+    var cto = $("ctother"); if (cto) cto.addEventListener("toggle", function () { if (cto.open !== CT.other) { CT.other = cto.open; if (CT.other) renderLeague(); } });
     if (LEAGUE_SUB === "post" && PS.view === "wi") { if (psPost()) psWiBind(); else wiBind(); }
     var lq = $("lq"); if (lq) { lq.oninput = function () { LQ = lq.value; $("lres").innerHTML = lSearch(LQ); }; }
     var pzq = $("pzq"); if (pzq) { pzq.oninput = function () { PZ.q = pzq.value; $("pzbody").innerHTML = pzBody(); }; }

@@ -143,11 +143,15 @@ function dRaces_(s, coach) {
   var blow = null; games.forEach(function (g) { var w = g[5], l = w === g[1] ? g[3] : g[1], m = Math.abs(g[2] - g[4]); if (w && real[w] && (!blow || m > blow.m)) blow = { wk: g[0], t: w, o: l, m: r2_(m) }; });
   // Individual high: best single-player week in the tier (any final week, playoffs included)
   var ind = null; Object.keys(coach || {}).forEach(function (wk) { (coach[wk].top || []).forEach(function (x) { if (real[x.t] && (!ind || x.pts > ind.pts)) ind = { wk: +wk, t: x.t, n: x.n, pts: x.pts }; }); });
+  // 💳 Credit Tracker page (commish 12/14 "Build the page"): the next-best mark by a DIFFERENT team, so owners see who's chasing.
+  var ptsN = null; Object.keys(pf).forEach(function (id) { if (real[id] && id !== String(ptsL) && (ptsN === null || pf[id] > pf[ptsN])) ptsN = id; });
+  var blowN = null; games.forEach(function (g) { var w = g[5], l = w === g[1] ? g[3] : g[1], m = Math.abs(g[2] - g[4]); if (w && real[w] && blow && w !== blow.t && (!blowN || m > blowN.m)) blowN = { wk: g[0], t: w, o: l, m: r2_(m) }; });
+  var indN = null; Object.keys(coach || {}).forEach(function (wk) { (coach[wk].top || []).forEach(function (x) { if (real[x.t] && ind && x.t !== ind.t && (!indN || x.pts > indN.pts)) indN = { wk: +wk, t: x.t, n: x.n, pts: x.pts }; }); });
   var sv = s.survivor || { alive: [] };
   return {
-    pts: ptsL ? { t: +ptsL, value: r2_(pf[ptsL]), since: since(leadBy), final: regDone.indexOf(REG_WEEKS) >= 0 } : null,
-    blow: blow ? { t: blow.t, value: blow.m, over: blow.o, wk: blow.wk, since: blow.wk, final: regDone.indexOf(REG_WEEKS) >= 0 } : null,
-    ind: ind ? { t: ind.t, value: ind.pts, player: ind.n, wk: ind.wk, since: ind.wk, final: s.decided.indexOf(17) >= 0 } : null,
+    pts: ptsL ? { t: +ptsL, value: r2_(pf[ptsL]), since: since(leadBy), final: regDone.indexOf(REG_WEEKS) >= 0, next: ptsN !== null ? { t: +ptsN, value: r2_(pf[ptsN]) } : null } : null,
+    blow: blow ? { t: blow.t, value: blow.m, over: blow.o, wk: blow.wk, since: blow.wk, final: regDone.indexOf(REG_WEEKS) >= 0, next: blowN ? { t: blowN.t, value: blowN.m, over: blowN.o, wk: blowN.wk } : null } : null,
+    ind: ind ? { t: ind.t, value: ind.pts, player: ind.n, wk: ind.wk, since: ind.wk, final: s.decided.indexOf(17) >= 0, next: indN ? { t: indN.t, value: indN.pts, player: indN.n, wk: indN.wk } : null } : null,
     surv: { alive: sv.alive.length, t: sv.alive.length === 1 ? sv.alive[0] : null, final: sv.alive.length === 1 }
   };
 }
