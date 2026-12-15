@@ -297,7 +297,7 @@ function espnHub_(me) {
   var log = []; try { log = rows_("Events").filter(function (r) { return r.type === "schedsave" || r.type === "ghost_write" || r.type === "faab_write" || r.type === "roster_write"; }).slice(-20).reverse().map(function (r) {
     var m = {}; try { m = JSON.parse(String(r.meta || "{}")); } catch (e) {}
     return { ts: r.ts, by: String(r.owner || ""), what: r.type === "ghost_write" ? "👻 Ghost score Wk " + r.week : r.type === "faab_write" ? "💰 " + String(r.ref) : r.type === "roster_write" ? "🛠️ " + String(r.ref) : "🗓️ " + String(r.ref), res: String(r.value || ""), msg: m.m || (m.code ? "ESPN " + m.code : ""), after: m.a || "" }; }); } catch (e) {}
-  return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faabWrite: FAAB_WRITE, faab: faab, err: err, log: log };
+  return { ok: true, can: ESPN_CAN, write: SCHED_WRITE, faabWrite: FAAB_WRITE, faab: faab, err: err, log: log, resetTo: true }; // resetTo: faab reset takes b.to (v1.17)
 }
 
 // ================================================================ 💰 FAAB budgets → ESPN (captured 12/3 on the test league: LM Tools → Budget Summary → Save sends
@@ -314,7 +314,9 @@ function faabSet_(me, b) {
   var base = b.base || {}, stale = L.teams.some(function (t) { return base[t.id] != null && Number(base[t.id]) !== bud - t.faab.spent; });
   if (stale) return { ok: false, stale: true, error: "ESPN's budgets changed since you opened them. Refresh and try again." };
   var want = {}, note = "";
-  if (op === "reset") { L.teams.forEach(function (t) { if (!t.ghost && t.faab.spent !== 0) want[t.id] = 0; }); note = "everyone reset to $" + bud; }
+  if (op === "reset") { // 12/15 (commish): the Week 15 playoff reset is to $100 left, not the $200 season budget; b.to sets the amount left
+    var to = b.to == null || b.to === "" ? bud : Math.round(Number(b.to)); if (!(to >= 0 && to <= bud)) return { ok: false, error: "Pick an amount from $0 to $" + bud + "." };
+    L.teams.forEach(function (t) { if (!t.ghost && t.faab.spent !== bud - to) want[t.id] = bud - to; }); note = "everyone reset to $" + to; }
   else if (op === "add") { var amt = Math.round(Number(b.amount)), t = L.teams.filter(function (x) { return x.id === Number(b.teamId); })[0];
     if (!t) return { ok: false, error: "Pick a team." }; if (!(amt >= -500 && amt <= 500 && amt !== 0)) return { ok: false, error: "Enter an amount between -$500 and $500." };
     if (bud - t.faab.spent + amt < 0) return { ok: false, error: "That would leave " + (t.owner || t.team) + " below $0." };

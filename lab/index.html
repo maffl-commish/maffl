@@ -5721,20 +5721,21 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       confirmBox(title, '<p class="p">' + lines.join("<br>") + '</p>', "OK", false).then(fin); var no = $("cno"); if (no) no.style.display = "none"; }); }
   function postFaabGo(pid) { busy(1); toast("Reading both leagues' budgets on ESPN…");
     postCall({ op: "espnhub" }).then(function (H) { busy(0); if (!H || !H.ok) { toast((H && H.error) || "Couldn't read ESPN"); return; } HUB.data = H;
+      if (!H.resetTo) { confirmBox("The league server is still updating", '<p class="p">Nothing was changed. Try Do it again in a few minutes.</p>', "OK", false); var nb = $("cno"); if (nb) nb.style.display = "none"; return; } // old backend would reset to $200
       var lines = [], todo = [];
       ["U", "L"].forEach(function (k) { var F = (H.faab || {})[k];
         if (!F) { lines.push("⚠️ " + LGN[k] + ": " + esc((H.err || {})[k] || "couldn't read ESPN")); return; }
-        var off = F.teams.filter(function (t) { return t.left !== F.budget; }).length;
+        var off = F.teams.filter(function (t) { return t.left !== 100; }).length; // 12/15: playoff reset = $100 left (ESPN's season budget is $200)
         if (!(H.faabWrite || {})[k]) { lines.push("🔒 " + LGN[k] + ": writes are off"); return; }
-        lines.push(LGN[k] + ": " + (off ? off + " team" + (off === 1 ? "" : "s") + " go back to $" + F.budget : "everyone already has $" + F.budget));
+        lines.push(LGN[k] + ": " + (off ? off + " team" + (off === 1 ? "" : "s") + " set to $100 left" : "everyone already has $100 left"));
         if (off) todo.push(k); });
       if (!todo.length) { var clean = lines.every(function (l) { return !/^[⚠️🔒]/.test(l); });
         postReport(clean ? "FAAB is already $100 everywhere" : "FAAB not reset", lines, clean, pid); return; }
-      confirmBox("Reset FAAB to $100 in both leagues?", '<p class="p">' + lines.join("<br>") + '</p><p class="p">MAFFL HQ saves it on ESPN, reads it back, and ticks this step off.</p>', "Reset on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+      confirmBox("Reset FAAB to $100 in both leagues?", '<p class="p">' + lines.join("<br>") + '</p><p class="p">Every team gets $100 left to spend for the playoffs, whatever they had. MAFFL HQ saves it on ESPN, reads it back, and ticks this step off.</p>', "Reset on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
         var out = [], ok = true, i = 0;
         (function next() { if (i >= todo.length) { busy(0); postReport(ok ? "💰 FAAB reset on ESPN ✓" : "FAAB reset didn't finish", out, ok && lines.every(function (l) { return !/^[⚠️🔒]/.test(l); }), pid); return; }
-          var k = todo[i++]; postCall({ op: "faab", op2: "reset", league: k, base: faabBase(k) }).then(function (r) {
-            if (r.ok) out.push("✅ " + LGN[k] + ": " + (r.same ? "already right" : "everyone at $100, read back ✓")); else { ok = false; out.push("⚠️ " + LGN[k] + ": " + esc(r.error || "didn't work")); }
+          var k = todo[i++]; postCall({ op: "faab", op2: "reset", to: 100, league: k, base: faabBase(k) }).then(function (r) {
+            if (r.ok) out.push("✅ " + LGN[k] + ": " + (r.same ? "already right" : "everyone at $100 left, read back ✓")); else { ok = false; out.push("⚠️ " + LGN[k] + ": " + esc(r.error || "didn't work")); }
             next(); }); })(); }); }); }
   function postPlanGo(pid, wk) { busy(1); toast("Reading both leagues on ESPN, working out Week " + wk + "…");
     Promise.all(["U", "L"].map(function (k) { return postCall({ op: "plan", tier: k }); })).then(function (R) { busy(0);
