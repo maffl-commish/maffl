@@ -227,19 +227,32 @@ function poDiff_(L, wk, games) {
   if (games.every(have)) return { state: "ok" };
   if (espn.some(function (g) { return g.final || (g.home && g.home.pts > 0) || (g.away && g.away.pts > 0); })) return { state: "locked" }; // started or done: hands off
   if (espn.length < games.length) return { state: "short", espn: espn.length, need: games.length };
-  var slots = espn.slice().sort(function (x, y) { return x.id - y.id; }), used = {}, put = {}, plan = [];
+  // 12/15 (commish): ESPN's playoff weeks hold one-team slots (byes). A planned game goes only into a two-team slot (one that holds one
+  // of its teams first, then a slot of the same kind: bracket for playoff games); a slot none of whose teams MAFFL needs stays as ESPN
+  // has it (a bye stays a bye); the teams moved out fill what's left, one per one-team slot, two per two-team slot.
+  var slots = espn.slice().sort(function (x, y) { return x.id - y.id; }), used = {}, put = {}, plan = [], bad = "";
+  var two = function (x) { return !!(x.home && x.away); }, tms = function (x) { return [x.home, x.away].filter(Boolean).map(function (sd) { return sd.t; }); };
+  var bracket = function (x) { return /WINNER/.test(x.tier); };
   games.forEach(function (g) { var e = poGame_(L, wk, g.a, g.b); if (e && !put[e.id]) { put[e.id] = { home: e.home.t, away: e.away.t, label: g.label }; used[g.a] = used[g.b] = 1; } });
-  games.forEach(function (g) { if (used[g.a]) return; var s = slots.filter(function (x) { return !put[x.id]; })[0]; put[s.id] = { home: g.home, away: g.home === g.a ? g.b : g.a, label: g.label }; used[g.a] = used[g.b] = 1; });
-  var spare = []; slots.forEach(function (x) { [x.home, x.away].forEach(function (sd) { if (sd && !used[sd.t]) { spare.push(sd.t); used[sd.t] = 1; } }); });
-  var bad = "";
-  slots.forEach(function (x) { if (put[x.id]) return; var h = spare.shift(), a = spare.shift(); if (h == null || a == null) { bad = "ESPN has more Week " + wk + " games than teams left to fill them."; return; } put[x.id] = { home: h, away: a, label: "No-stakes game (ESPN needs every slot filled)" }; });
+  games.forEach(function (g) { if (used[g.a]) return;
+    var free = slots.filter(function (x) { return !put[x.id] && two(x); }), rank = function (x) { var t = tms(x); return (t.indexOf(g.a) >= 0 || t.indexOf(g.b) >= 0 ? 2 : 0) + (bracket(x) === (g.kind === "playoff") ? 1 : 0); };
+    var s = free.slice().sort(function (x, y) { return rank(y) - rank(x) || x.id - y.id; })[0];
+    if (!s) { bad = bad || "ESPN has fewer two-team Week " + wk + " games than MAFFL needs."; return; }
+    put[s.id] = { home: g.home, away: g.home === g.a ? g.b : g.a, label: g.label }; used[g.a] = used[g.b] = 1; });
+  slots.forEach(function (x) { if (put[x.id] || tms(x).some(function (t) { return used[t]; })) return; // untouched: leave it as ESPN has it
+    put[x.id] = { home: x.home ? x.home.t : null, away: x.away ? x.away.t : null, label: two(x) ? "No-stakes game (ESPN needs every slot filled)" : "Bye" }; tms(x).forEach(function (t) { used[t] = 1; }); });
+  var spare = []; slots.forEach(function (x) { tms(x).forEach(function (t) { if (!used[t]) { spare.push(t); used[t] = 1; } }); });
+  slots.forEach(function (x) { if (put[x.id] || bad) return;
+    if (!two(x)) { var t = spare.shift(); if (t == null) { bad = "ESPN has more Week " + wk + " games than teams left to fill them."; return; } put[x.id] = { home: t, away: null, label: "Bye" }; return; }
+    var h = spare.shift(), a = spare.shift(); if (h == null || a == null) { bad = "ESPN has more Week " + wk + " games than teams left to fill them."; return; } put[x.id] = { home: h, away: a, label: "No-stakes game (ESPN needs every slot filled)" }; });
+  if (!bad && spare.length) bad = "Week " + wk + " would leave a team with no ESPN slot.";
   if (bad) return { state: "short", why: bad };
   var was = {}; espn.forEach(function (g) { [g.home, g.away].forEach(function (sd) { if (sd) was[sd.t] = sd; }); });
   var side = function (t) { var s = was[t]; return { teamId: t, adjustment: s ? s.adj : 0, adjustmentReason: s ? s.why : "" }; };
   var rows = [];
   slots.forEach(function (x) { var p = put[x.id]; plan.push({ id: x.id, home: p.home, away: p.away, label: p.label, was: [x.away ? x.away.t : null, x.home ? x.home.t : null] });
     if ((x.home ? x.home.t : null) === p.home && (x.away ? x.away.t : null) === p.away) return;
-    rows.push({ id: x.id, home: side(p.home), away: side(p.away), _wk: wk, _tier: x.tier }); });
+    rows.push({ id: x.id, home: side(p.home), away: p.away == null ? null : side(p.away), _wk: wk, _tier: x.tier }); });
   return { state: "change", rows: rows, slots: plan, base: espn.map(schedKey_).sort().join("|") };
 }
 // deskact op "plan" {tier} → seeds + the three weeks + what ESPN needs (read-only).

@@ -5689,11 +5689,12 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         '<p class="meta" style="margin:6px 0 0">' + esc(ST[1]) + '</p>';
       if (w.state === "change") {
         h += '<details class="podt"><summary>What changes on ESPN</summary>' + (w.slots || []).map(function (x) { var same = x.was[0] === x.away && x.was[1] === x.home;
-          return '<div class="meta" style="margin:3px 0">' + (same ? '· ' : '✏️ ') + esc(poShort(x.was[0])) + ' @ ' + esc(poShort(x.was[1])) + (same ? ' (stays)' : ' → <b>' + esc(poShort(x.away)) + ' @ ' + esc(poShort(x.home)) + '</b>') + ' <small>' + esc(x.label) + '</small></div>'; }).join("") + '</details>' +
+          return '<div class="meta" style="margin:3px 0">' + (same ? '· ' : '✏️ ') + poPair(x.was[0], x.was[1]) + (same ? ' (stays)' : ' → <b>' + poPair(x.away, x.home) + '</b>') + ' <small>' + esc(x.label) + '</small></div>'; }).join("") + '</details>' +
           '<div class="btns">' + (D.write ? '<button class="b pri" data-powrite="' + w.wk + '" data-base="' + esc(w.base) + '">🤖 Set Week ' + w.wk + ' on ESPN</button>' : '<button class="b" disabled>🔒 ESPN writes switch on Dec 15</button>') + '</div>'; }
       h += '</div>'; });
     return h + '<p class="meta" style="margin-top:8px">Seeds: division winners take #1–4, then 2 Wild Cards; ties go to record, credit balance, then points (division: + division record). 3-game series are first to 2. <button class="b sm" data-poload="1">↻ Re-check ESPN</button></p>';
   }
+  function poPair(a, h) { return a && h ? esc(poShort(a)) + ' @ ' + esc(poShort(h)) : esc(poShort(h || a)) + ' (bye)'; } // 12/15: ESPN playoff byes are one-team slots
   function deskHubHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
     var ST = { live: ["🟢", "Live"], built: ["🔵", "Built, waiting on its first real use"], proven: ["🟣", "Proven, not on the desk yet"], capture: ["🟠", "Needs a capture"], parked: ["⚪", "Parked (on ESPN by choice)"] };
