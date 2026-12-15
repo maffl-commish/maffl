@@ -48,14 +48,16 @@ const none = (wk, who, id) => { const s = (CARD[wk + "|" + who] || {})[id]; ok(!
 // regular season: nothing
 none(13, "U1", "series"); none(13, "U1", "bracket");
 // Week 15 being played (W=14)
-has(14, "U1", "series", /bye.*host the winner of #4 U4 v #5 U5/); has(14, "U2", "series", /#3 U3 v #6 U6/);
-has(14, "U4", "series", /Wild Card: you vs #5 U5.*Win and you play #1 U1 .*\+7 credits.*Lose and your season ends, \+6 credits/);
-has(14, "U9", "series", /Relegation Showdown · Game 1.*Game 1 vs #10 U10, first to 2.*you stay in Upper, \+3 credits.*you go down to Lower, \+1 credit\b/);
-has(14, "U11", "series", /Consolation series.*you finish 11th.*both move down to Lower either way/);
-has(14, "L1", "series", /Promotion Consolation.*the Lower title, \+15.*\+12.*both move up to Upper either way/);
-has(14, "L3", "series", /Promotion Showdown · Game 1.*you move up to Upper, \+10.*you stay in Lower, \+8/);
+// Week 15 being played (W=14): 🏁 Where you stand (commish 12/15). Test league: 22 teams, so a $2,200 pool (Upper $1,474, Lower $726).
+has(14, "U1", "series", /Where you stand · #1 in Upper.*playoffs with a bye.*safe for 2027.*host the winner of #4 U4 v #5 U5.*title: \$737 and \+15.*final: \$221 and \+12.*semifinal: \+7/); has(14, "U2", "series", /#3 U3 v #6 U6/);
+has(14, "U4", "series", /in the playoffs.*safe for 2027.*Wild Card vs #5 U5, one game.*Win and you play #1 U1 .*\+7 credits.*Lose and your season ends, \+6 credits.*champion gets \$737/);
+has(14, "U9", "series", /Upper spot is on the line.*Relegation Showdown vs #10 U10, best of 3 \(first to 2 wins\)\. Game 1 is this week.*you stay in Upper, \+3 credits.*you go down to Lower, \+1 credit\b/); has(14, "U7", "series", /safe in Upper for 2027.*consolation series vs #8 U8.*7th place, \+5.*8th place, \+4/);
+has(14, "U11", "series", /move down to Lower for 2027.*That's set.*consolation series vs #12 U12.*11th place, \+1 credit\b.*12th place, no credits/);
+has(14, "L1", "series", /#1 in Lower.*Congrats! You've clinched a move up to Upper for 2027.*don't need another win.*Promotion Consolation vs #2 L2, best of 3.*Lower title, \$363 and \+15.*second in Lower, \$109 and \+12/); has(14, "L2", "series", /Congrats.*vs #1 L1/);
+has(14, "L3", "series", /shot at Upper is on the line.*Promotion Showdown vs #4 L4.*move up to Upper, \$109 and \+10.*stay in Lower, \+8 credits/);
 // One postseason card each (12/15): owners with their own game or series get no bracket card until the season is over.
-none(14, "L5", "series"); none(14, "U7", "bracket"); has(14, "L5", "bracket", /Promotion Showdown starts.*#3 L3 v #4 L4/);
+// Everyone has a Where you stand card in Week 15, so nobody gets the bracket card that week.
+has(14, "L5", "series", /season is done\. You stay in Lower for 2027.*#1 L1 and #2 L2 move up.*\(\$363\).*#3 L3 v #4 L4.*last spot in Upper \(\$109\)/); none(14, "U7", "bracket"); none(14, "L5", "bracket");
 none(14, "U1", "bracket");
 // Week 16 being played (W=15)
 has(15, "U1", "series", /Semifinal: you vs #5 U5.*play for the title.*\+12 credits at least.*3rd place, \+7/);
@@ -65,21 +67,21 @@ has(15, "U7", "series", /You trail #8 U8 0–1/);
 none(15, "U1", "bracket"); has(15, "U4", "bracket", /Semifinals: #5 U5 and #3 U3 won their Wild Card games.*#1 U1 v #5 U5/);
 none(15, "L3", "bracket"); has(15, "L5", "bracket", /#4 L4 leads the Promotion Showdown 1–0/);
 // Week 17 being played (W=16)
-has(16, "U3", "series", /For the title: you vs #1 U1.*2026 champion, \+15.*runner-up, \+12/); has(16, "U2", "series", /3rd place game: you vs #5 U5/);
+has(16, "U3", "series", /For the title: you vs #1 U1.*2026 champion, \$737 and \+15.*runner-up, \$221 and \+12/); has(16, "U2", "series", /3rd place game: you vs #5 U5/); has(15, "U1", "series", /play for the title in Week 17, \$221 and \+12 credits at least/);
 has(16, "U9", "series", /won the Relegation Showdown 2–0.*You stay in Upper.*\+3 credits.*No Game 3 needed/);
 has(16, "U10", "series", /lost the Relegation Showdown 2–0.*go down to Lower.*\+1 credit\b/);
 has(16, "U7", "series", /Tied 1–1 with #8 U8\. This game decides it/);
-has(16, "L1", "series", /won the Promotion Consolation 2–0.*take the Lower title, and you move up to Upper either way.*\+15/);
+has(16, "L1", "series", /won the Promotion Consolation 2–0.*take the Lower title, and you move up to Upper either way.*\$363 and \+15 credits for your finish/); has(15, "L1", "series", /Lower title, \$363 and \+15/);
 none(16, "L3", "bracket"); has(16, "L5", "bracket", /Promotion Showdown tied 1–1: Game 3 decides/);
 has(16, "U6", "bracket", /#1 U1 and #3 U3 play for the title.*3rd place: #2 U2 v #5 U5.*#9 U9 won the Relegation Showdown 2–0.*#7 U7 1–1 #8 U8, Game 3/); none(16, "U1", "bracket"); none(16, "U3", "bracket");
 // The season is over (W=17)
-has(17, "U3", "series", /Your 2026 finish.*won the 2026 championship.*\+15/); has(17, "U1", "series", /finished second.*\+12/);
+has(17, "U3", "series", /Your 2026 finish.*won the 2026 championship.*\$737 and \+15/); has(17, "U1", "series", /finished second.*\$221 and \+12/); has(17, "U2", "series", /won the 3rd place game.*\+7 credits for/);
 has(17, "U2", "series", /won the 3rd place game.*\+7/); has(17, "U5", "series", /finished 4th.*#2 U2 took 3rd/); has(17, "U4", "series", /Wild Card round.*\+6/);
 has(17, "U7", "series", /won the Consolation series 2–1.*\+5.*safe/); has(17, "U8", "series", /lost the Consolation series 2–1.*\+4/);
 has(17, "U10", "series", /lost the Relegation Showdown.*move down to Lower/); has(17, "U12", "series", /won the Consolation series 2–1.*\+1 credit\b.*move down to Lower for 2027/); has(17, "U11", "series", /No credits for your finish/); has(17, "U11", "bracket", /Down to Lower: #10 U10, you, #12 U12/); has(17, "L3", "bracket", /#4 L4 beat you 2–1/); none(15, "U3", "bracket"); has(15, "U6", "bracket", /#5 U5 and #3 U3 won their Wild Card/);
 none(17, "U3", "bracket"); none(17, "U1", "bracket"); // the title game's two teams: their finish card says it
-has(14, "L5", "bracket", /Promotion Showdown starts/);
-has(17, "L4", "series", /won the Promotion Showdown 2–1.*\+10.*move up to Upper/); none(17, "L6", "series");
+none(14, "L5", "bracket");
+has(17, "L4", "series", /won the Promotion Showdown 2–1.*\+10.*move up to Upper/); none(17, "L6", "series"); has(17, "L4", "series", /\$109 and \+10/); has(17, "L2", "series", /\$109 and \+12/);
 has(17, "U6", "bracket", /#3 U3 won the 2026 championship.*Champion: #3 U3.*Runner-up: #1 U1.*3rd place: #2 U2.*Down to Lower: #10 U10, #11 U11, #12 U12.*#9 U9 stays up/);
 has(17, "L6", "bracket", /#4 L4 wins the last spot in Upper.*Up to Upper: #1 L1, #2 L2, #4 L4.*Lower title: #1 L1/);
 // after Week 17 nothing new
@@ -134,5 +136,16 @@ R = wi(14, "U", null, "me", "U5 Owner"); ok(R.pk.wc1 === ow(5) && R.pk.sf1 === o
 R = wi(14, "U", { wc2: ow(6), sf2: ow(6), s9: ow(10) }, "me", "U5 Owner"); ok(R.pk.f === ow(5) && R.pk.sf2 === ow(6) && R.pk.s9 === ow(10) && fin(R)[6] === "2nd:12", "me fill keeps other picks: " + JSON.stringify(R.pk));
 R = wi(15, "U", null, "fav"); ok(!R.pk.wc1 && !R.pk.wc2 && R.pk.sf1 === ow(1), "fav fill doesn't pick final games");
 R = wi(14, "L", null, "clear"); ok(Object.keys(R.pk).length === 0, "clear empties picks");
+// ❓ What does this mean? (psMean): two plain sentences per seed group, with the rulebook money and credits.
+{ const mf = new Function("TEAMS", "W", `var window = {}; function psPost() { return true; } ${src}; return psMean;`)(T, { weekNumber: 14 });
+  const M = (t, r) => mf(t, r);
+  ok(/\$737 and \+15/.test(M("U", 1)) && /skip the one-game Wild Card/.test(M("U", 2)), "U1-2 meaning: " + M("U", 1));
+  ok(/#3 to #6 start in a one-game Wild Card/.test(M("U", 5)), "U5 meaning");
+  ok(/\+5 for 7th, \+4 for 8th/.test(M("U", 8)), "U8 meaning");
+  ok(/Relegation Showdown/.test(M("U", 9)) && /no matter what/.test(M("U", 12)), "U9/U12 meaning");
+  ok(/no playoff win is needed/.test(M("L", 2)) && /\$363 and \+15/.test(M("L", 2)) && /\$109 and \+12/.test(M("L", 1)), "L1-2 meaning: " + M("L", 2));
+  ok(/\$109 and \+10/.test(M("L", 3)) && /\+8/.test(M("L", 4)), "L3-4 meaning: " + M("L", 3));
+  ok(/Everyone else stays in Lower/.test(M("L", 7)), "L7 meaning");
+  ["U", "L"].forEach(t => { for (let r = 1; r <= (t === "U" ? 12 : 9); r++) ok((M(t, r).match(/[.!?](\s|$)/g) || []).length <= 2, "two sentences " + t + r + ": " + M(t, r)); }); }
 console.log(fails ? fails + " of " + checks + " checks failed" : "series cards: " + checks + " checks passed");
 process.exit(fails ? 1 : 0);
