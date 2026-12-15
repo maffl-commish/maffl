@@ -978,6 +978,13 @@
   .scpo{grid-column:1/-1;font:600 13px var(--body);color:#9a6200}
   .scwk{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.scwk .chip2{flex:none}.scwk .chip2.lk{opacity:.5}
   .dknm{font:600 13px var(--body);color:var(--muted);margin:8px 2px 0}
+  .sncl{margin:0 0 10px}.snh{font:700 14px var(--display);color:var(--navy);margin:0 0 4px}
+  .snr{display:flex;align-items:center;gap:10px;padding:7px 0}.snr>div{flex:1;min-width:0;display:flex;flex-direction:column}.snr b{font:700 14px var(--body);color:var(--ink)}.snr small{font:600 13px var(--body);color:var(--muted)}
+  .snr i{flex:0 0 22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 13px var(--body);font-style:normal;color:#fff;background:var(--border)}.snr i.ok{background:var(--win)}.snr i.due{background:var(--gold);color:var(--navy)}
+  .snr .b.sm{flex:0 0 auto;width:auto;padding:7px 14px;font-size:13px;min-height:0}
+  .snpc{display:block;width:100%;text-align:left;font:inherit;background:var(--surface);border:1.5px solid var(--navy);border-radius:12px;padding:10px 12px;margin:0 0 10px}.snpc b{display:block;font:700 15px var(--display);color:var(--navy)}.snpc small{font:600 13px var(--body);color:var(--muted)}
+  .snnext{border-top:1px solid var(--border);padding:10px 0}.snnext b{display:block;font:700 14px var(--body);color:var(--ink);margin-top:4px}.snnext small{font:600 13px var(--body);color:var(--muted)}
+  .snsw{font:600 13px var(--body);color:var(--muted);background:none;border:0;border-top:1px solid var(--border);width:100%;text-align:left;padding:10px 0 2px;text-decoration:underline}
   .dkrb{font:inherit;width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;border-top:1px solid var(--border);padding:10px 2px}
   .dkrb>span{font-size:18px}.dkrb div{flex:1;min-width:0;display:flex;flex-direction:column}.dkrb b{font:700 14px var(--body);color:var(--navy)}.dkrb small{font:600 13px var(--body);color:var(--muted)}
   .dkrb i{font:600 13px var(--body);font-style:normal;color:var(--win,#1f9d6a);text-align:right;max-width:46%}.dkrb.warn i{color:#9a6200}.dkrb.bad i{color:var(--loss)}
@@ -5678,7 +5685,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     h += '<p class="meta" style="margin:0 0 8px">' + (D.final ? '✅ Regular season is final: these are the real seeds.' : '🔮 <b>If the season ended today</b> (through Week ' + D.last + ' of ' + D.reg + '). Final after Week ' + D.reg + '.') +
       (D.insured && D.insured.length ? ' 🛡️ Insured: ' + D.insured.map(esc).join(", ") + '.' : '') + '</p>';
     h += '<div class="poseeds">' + (D.seeds || []).map(function (x) { var cut = PO.tier === "U" ? (x.seed === 6 ? ' cut' : x.seed === 8 || x.seed === 10 ? ' thin' : '') : (x.seed === 2 || x.seed === 4 ? ' cut' : '');
-      return '<div class="psd' + cut + '"><b>#' + x.seed + '</b><span>' + esc(poShort(x.owner)) + ' <small>' + x.w + '–' + x.l + (x.t ? '–' + x.t : '') + (x.why ? ' · ' + esc(x.why) : '') + '</small></span></div>'; }).join("") + '</div>';
+      return '<div class="psd' + cut + '"><b>#' + x.seed + '</b><span>' + esc(poShort(x.owner)) + ' <small>' + x.w + '–' + x.l + (x.t ? '–' + x.t : '') + (x.why ? ' · ' + esc(String(x.why).replace(/Division Division/, "Division")) : '') + '</small></span></div>'; }).join("") + '</div>';
     (D.series || []).forEach(function (sr) { if (sr.wins[0] + sr.wins[1]) h += '<p class="meta" style="margin:4px 0">⚔️ ' + esc(sr.label) + ': ' + esc(poShort(sr.a)) + ' ' + sr.wins[0] + '–' + sr.wins[1] + ' ' + esc(poShort(sr.b)) + (sr.winner ? ' · <b>' + esc(poShort(sr.winner)) + ' wins the series</b>' : '') + '</p>'; });
     (D.weeks || []).forEach(function (w) {
       var ST = { none: ["⏳", "ESPN makes Week " + w.wk + " games after the week before goes final" + (w.wk === 15 ? " (Week 14 · ~Tue Dec 15)" : "") + ". Come back then."], wait: ["⏳", "Waiting on results to fill in the open spots."],
@@ -5756,10 +5763,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
           var t = todo[i++]; postCall({ op: "planwrite", tier: t.k, week: wk, base: t.base }).then(function (r) {
             if (r.ok) out.push("✅ " + LGN[t.k] + ": " + (r.same ? "already right" : esc(r.after || "set, read back ✓"))); else { ok = false; out.push("⚠️ " + LGN[t.k] + ": " + esc(r.error || "didn't work")); }
             next(); }); })(); }); }); }
-  var PSV = "plan", FXV = "team";
+  var FXV = "team";
   function seg(attr, cur, opts) { return '<div class="chips" style="margin:6px 0 4px">' + opts.map(function (o) { return '<button class="chip2' + (cur === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div>'; }
-  function deskPostHTML() { return seg("psv", PSV, [["plan", "🏁 Playoffs"], ["faab", "💰 FAAB"]]) + (PSV === "plan" ? deskPlanHTML() : deskFaabHTML()); }
-  function deskFixAllHTML() { return seg("fxv", FXV, [["team", "🛠️ A team"], ["week", "✏️ A week's matchups"]]) + (FXV === "team" ? deskFixHTML() : deskSchedHTML()); }
+  function deskFixAllHTML() { return seg("fxv", FXV, [["team", "🛠️ A team"], ["week", "✏️ A week"], ["plan", "🏁 Playoffs"], ["faab", "💰 FAAB"]]) + (FXV === "team" ? deskFixHTML() : FXV === "week" ? deskSchedHTML() : FXV === "plan" ? deskPlanHTML() : deskFaabHTML()); } // 12/15: Playoffs + FAAB moved here from Season
   function deskFaabHTML() {
     var H = HUB.data; if (!H) return HUB.loading ? ld("Reading ESPN…") : '<button class="b pri" data-hubload="1">Load from ESPN</button>';
     var NM = { test: "🧪 Test league", U: "Upper", L: "Lower" };
@@ -5782,12 +5788,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         .then(function (yes) { var amt = Number((document.getElementById("faamt") || {}).value || 0); if (yes && amt) faabSend({ op: "faab", op2: "add", league: k2, teamId: t.id, amount: amt, base: faabBase(k2) }); }); return; }
   });
   document.addEventListener("toggle", function (e) { var x = e.target; if (!x || x.tagName !== "DETAILS" || !x.open) return;
-    if (x.dataset.sec === "post" && PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
-    if (((x.dataset.sec === "post" && PSV === "faab") || x.dataset.sec === "hub" || x.dataset.sec === "espnlog") && !HUB.data && !HUB.loading) hubLoad(); }, true);
+    if (x.dataset.sec === "fix" && FXV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier);
+    if (((x.dataset.sec === "fix" && FXV === "faab") || x.dataset.sec === "hub" || x.dataset.sec === "espnlog") && !HUB.data && !HUB.loading) hubLoad(); }, true);
   document.addEventListener("click", function (e) {
     var el; if (!DK.open || !e.target.closest("#desk")) return;
-    if ((el = e.target.closest("[data-psv]"))) { PSV = el.dataset.psv; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk(); return; }
-    if ((el = e.target.closest("[data-fxv]"))) { FXV = el.dataset.fxv; drawDesk(); return; }
+    if ((el = e.target.closest("[data-fxv]"))) { FXV = el.dataset.fxv; if (FXV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (FXV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk(); return; }
     // 12/15 (commish): Do it does the whole job in one tap, both leagues, one confirm; no panel to dig through.
     if ((el = e.target.closest("[data-gopost]"))) { if (el.dataset.gopost === "faab") postFaabGo(el.dataset.pid); else postPlanGo(el.dataset.pid, Number(el.dataset.wk) || 15); return; }
     if ((el = e.target.closest("[data-potier]"))) { PO.tier = el.dataset.potier; if (!PO.data[PO.tier]) poLoad(PO.tier); else drawDesk(); return; }
@@ -5990,12 +5995,33 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (bad.length ? '<button class="dsk dkwarn" data-dkopen="system">⚠️ ' + esc(bad.map(function (r) { return r[2] + ": " + r[4]; }).join(" · ")) + ' · open System ›</button>' : '') +
       (ef.length ? '<button class="dsk dkwarn" data-dkopen="system">🐞 App error' + (ef.length === 1 ? ' on ' + esc(ef[0].team) + '\'s phone' : 's on ' + ef.length + ' owners\' phones') + ' · open System ›</button>' : '') + todo;
   }
+  // 🗓️ Season (commish 12/15, "Option 1 · Slim"): this week's postseason jobs as a short checklist with Do it, the
+  // Postseason Center, the next key date, and a small switch link. Seeds and the plan detail live in ESPN → Fix ESPN now.
+  function snDay(ms) { var t = new Date(ms), n = new Date(); if (t.toDateString() === n.toDateString()) return "today";
+    return t.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", ""); }
+  function snWhenMs(w) { return Date.parse(String(w || "") + "T12:00:00") || 0; }
+  function snPost(d) {
+    var P = (d && d.post) || []; if (!P.length) return { html: "", due: 0 };
+    var open = P.filter(function (x) { return !x.done; }); if (!open.length) return { html: '<div class="sncl"><div class="snr"><i class="ok">✓</i><div><b>All postseason ESPN jobs are done</b><small>Weeks 15–17 matchups and the FAAB reset</small></div></div></div>', due: 0 };
+    var wk = open[0].week, cur = P.filter(function (x) { return x.week === wk; }), nxt = open.filter(function (x) { return x.week > wk; })[0], today = Date.now(), due = 0;
+    var row = function (x, nextWeek) { var nm = x.perk === "postfaab" ? "FAAB reset to $100" : "Week " + x.week + " matchups on ESPN", wm = snWhenMs(x.when);
+      if (x.done) return '<div class="snr"><i class="ok">✓</i><div><b>' + nm + '</b><small>Done ' + (x.at ? snDay(Date.parse(x.at)) : "") + ', both leagues</small></div></div>';
+      if (!nextWeek && wm && wm <= today + 12 * 36e5) { due++;
+        return '<div class="snr"><i class="due">!</i><div><b>' + nm + '</b><small>Both leagues</small></div><button class="b sm pri" data-gopost="' + (x.perk === "postfaab" ? "faab" : "plan") + '" data-pid="' + esc(x.id) + '" data-wk="' + x.week + '">Do it</button></div>'; }
+      return '<div class="snr"><i class="up"></i><div><b>' + nm + '</b><small>' + (wm ? snDay(wm) : "Later") + (x.perk === "postsched" && x.week > 15 ? ', after Week ' + (x.week - 1) + ' is final' : '') + '</small></div></div>'; };
+    return { html: '<div class="sncl"><div class="snh">Postseason · Week ' + wk + '</div>' + cur.map(function (x) { return row(x); }).join("") + (nxt ? row(nxt, true) : '') + '</div>', due: due };
+  }
   function dkSeasonGroup(d) {
-    var off = offSeason(), now = Date.now(), up = lDates().filter(function (x) { return x.dueMs > now; }).slice(0, 4);
-    var dates = '<div class="dsk"><div class="dkpoll"><span>📆 Key dates</span><button class="b sm" data-dkdates="1">All key dates ›</button></div>' + (up.length ? up.map(function (x) { var dd = Math.ceil((x.dueMs - now) / 864e5);
-      return '<div class="ditem"><b>' + esc(x.label) + '</b> <span class="meta">' + esc(x.when) + (x.tier && x.tier !== "All" ? ' · ' + esc(x.tier) : '') + ' · ' + (dd <= 1 ? 'within a day' : 'in ' + dd + ' days') + '</span></div>'; }).join("") : '<p class="meta">Nothing coming up.</p>') + '</div>';
-    return dkGroup("season", "🗓️ Season", (off ? "Off-season" + (offPreview() ? " (🧪 preview)" : "") : "In season") + (up[0] ? " · next: " + esc(up[0].when.split(" · ")[0]) : ""), "",
-      deskSeasonHTML(d) + dates + (off ? "" : acc("post", "🏁 Postseason · Weeks 15–17", "", deskPostHTML())) + deskOffHTML(d));
+    var off = offSeason(), now = Date.now(), faabDone = ((d && d.post) || []).some(function (x) { return x.perk === "postfaab" && x.done; });
+    var up = lDates().filter(function (x) { return x.dueMs > now; }), nx = up[0], ps = off ? { html: "", due: 0 } : snPost(d);
+    var lbl = nx ? (faabDone ? String(nx.label).replace(/ · FAAB resets to \$100/, "") : nx.label) : "", dd = nx ? Math.ceil((nx.dueMs - now) / 864e5) : 0;
+    var next = '<div class="snnext"><div class="dkpoll"><span>Next up</span><button class="b sm" data-dkdates="1">All key dates ›</button></div>' +
+      (nx ? '<b>' + esc(lbl) + '</b><small>' + esc(String(nx.when).split(" · ")[0]) + ' · ' + (dd <= 1 ? 'within a day' : 'in ' + dd + ' days') + '</small>' : '<small>Nothing coming up.</small>') + '</div>';
+    var pc = off ? '' : '<button class="snpc" data-dkpost="1"><b>🏆 Open the Postseason Center ›</b><small>Seeds, series and brackets, as owners see them.</small></button>';
+    var sw = '<button class="snsw" data-season="' + (off ? 'in' : 'off') + '">' + (off ? 'Switch back to In season…' : 'Switch to Off-season…') + '</button>';
+    var wk = !off && typeof NEXT_WK === "number" && NEXT_WK <= 17 ? " · Wk " + NEXT_WK : "";
+    return dkGroup("season", "🗓️ Season", (off ? "Off-season" + (offPreview() ? " (🧪 preview)" : "") : "In season" + wk) + (ps.due ? " · " + ps.due + " to do" : ""), ps.due ? "hot" : "",
+      '<div class="dsk">' + ps.html + pc + next + sw + '</div>' + deskOffHTML(d));
   }
   function dkCreditsGroup(d) {
     var mode = ((d.sync || {}).mode || "test").toUpperCase(), ls = d.sync && d.sync.last, earned = (d.awards || []).filter(function (a) { return a.status === "EARNED"; }), tot = earned.reduce(function (a, x) { return a + (+x.credits || 0); }, 0);
@@ -6084,15 +6110,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     Array.prototype.forEach.call(b.querySelectorAll("[data-tt]"), function (x) { x.onclick = function () { setTestTodos(testTodos() - 1); toast("✓ Done"); }; });
     var mo = $("dkmore"); if (mo) mo.onclick = function () { DK.days = (DK.days || 2) + 7; drawDesk(); };
     if (DESKMODE && DESK && DK.log) try { var hh = b.innerHTML; if (hh.length < 300000) localStorage.setItem("maffl_lab_deskhtml", hh); } catch (e) {}
-  }
-  // 🗓️ Season switch (commish 12/12): In season / Off-season, only when you flip it. Off-season: owners get the Next season
-  // screen, the off-season reel and the 2026 final on Team; the daily run stops week results, roster moves and waiver posts.
-  function deskSeasonHTML(d) {
-    var off = (d && d.season ? d.season : SUM.season) === "off", at = d && d.seasonAt ? new Date(d.seasonAt) : null;
-    return '<div class="dsk"><div class="dkpoll"><span>🗓️ Season</span><span class="stp' + (off ? ' gold' : '') + '">' + (off ? 'Off-season' : 'In season') + '</span></div>' +
-      '<div class="seg" style="margin:8px 0 6px"><button data-season="in"' + (!off ? ' class="on"' : '') + '>In season</button><button data-season="off"' + (off ? ' class="on"' : '') + '>Off-season</button></div>' +
-      '<div class="meta">' + (off ? 'Owners see the Next season screen and the off-season feed. The daily run skips week results, roster moves and waiver posts.' : 'Changes only when you flip it. Nobody gets an alert either way.') +
-      (at ? ' Last switched ' + at.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + '.' : '') + '</div></div>';
   }
   // 🗓️ Off-season steps on the desk (commish 12/12: the desk walks him through the rules' off-season sequence).
   function deskOffHTML(d) {
@@ -6469,6 +6486,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       var tgt = $("dkbody").querySelector('details[data-sec="g_' + el.dataset.dkopen + '"]'); if (tgt) $("dkbody").scrollTop = tgt.parentNode.offsetTop - 8; return; }
     if (e.target.closest("[data-dkerrseen]")) { store("maffl_lab_errseen", new Date().toISOString()); drawDesk(); toast("🐞 Marked seen"); return; }
     if (e.target.closest("[data-dkdates]")) { closeDesk(); leagueGo("dates"); return; }
+    if (e.target.closest("[data-dkpost]")) { closeDesk(); leagueGo("post"); return; }
     if ((el = e.target.closest("[data-dkrow]")) && !e.target.closest("button,a,input")) { DK.openRow = DK.openRow === el.dataset.dkrow ? null : el.dataset.dkrow; drawDesk(); return; }
   });
   function deskMsg(m) {

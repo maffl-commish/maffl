@@ -84,7 +84,7 @@ function handSteps_(done, when) {
 }
 function desk_(me) {
   var lite = REEL_MODE === "desk"; // desk-only mode (11/24): no trades, beta or seed panels, so skip reading them (faster open)
-  var done = {}, when = {}; rows_("Events").forEach(function (e) { if (e.type === "espn_done") done[e.ref] = e.meta || "Y"; if (e.type === "espn_when") when[e.ref] = String(e.value).replace(/^when:/, ""); });
+  var done = {}, doneAt = {}, when = {}; rows_("Events").forEach(function (e) { if (e.type === "espn_done") { done[e.ref] = e.meta || "Y"; doneAt[e.ref] = e.ts; } if (e.type === "espn_when") when[e.ref] = String(e.value).replace(/^when:/, ""); });
   var espn = rows_("Perks").filter(function (r) { return r.status === "APPROVED" && r.perk !== "insurance" && !done[r.perk_id] && !isSeedRow_(r); }).map(function (r) {
     return { id: r.perk_id, owner: r.owner, tier: r.tier, perk: r.perk, qty: Number(r.qty) || 1, week: Number(r.week) || null, player: r.player, pos: r.pos, swapWith: r.swap_with, approved: r.updated_ts, when: when[r.perk_id] || "" };
   });
@@ -98,6 +98,7 @@ function desk_(me) {
     locked: owners.filter(function (o) { return String(o.locked) === "Y"; }).map(function (o) { return o.owner; }),
     noPin: owners.filter(function (o) { return !o.pin_hash && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: legacyOn_(), legacyCan: LEGACY_PINS, // review B6; audit 12/12: desk switch
+    post: POST_STEPS_.map(function (x) { var id = "post:" + x[0] + ":" + x[1]; return { id: id, perk: x[0], week: x[1], when: when[id] || x[2], done: !!done[id], at: doneAt[id] || "" }; }), // 🗓️ Season card checklist (commish 12/15)
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
     moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };

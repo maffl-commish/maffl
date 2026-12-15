@@ -175,7 +175,7 @@ function poSeeds_(tier, rows, divNames) {
   var why = {}, seeds;
   if (tier === "U") {
     var divs = {}; rows.forEach(function (r) { (divs[r.div] = divs[r.div] || []).push(r); });
-    var winners = Object.keys(divs).map(function (d) { var w = divs[d].slice().sort(poDiv_)[0]; why[w.id] = "Division " + (divNames[d] || d) + " winner"; return w; }).sort(poGen_);
+    var winners = Object.keys(divs).map(function (d) { var w = divs[d].slice().sort(poDiv_)[0]; why[w.id] = "Division " + String(divNames[d] || d).replace(/^Division\s+/i, "") + " winner"; return w; }).sort(poGen_);
     var rest = rows.filter(function (r) { return winners.indexOf(r) < 0; }).sort(poGen_), wc = rest.slice(0, 2); wc.forEach(function (r) { why[r.id] = "Wild Card"; });
     var others = rest.slice(2), insd = others.filter(function (r) { return r.ins; }), non = others.filter(function (r) { return !r.ins; });
     insd = poByBuy_(insd); insd.forEach(function (r) { why[r.id] = "Relegation Insurance"; });
