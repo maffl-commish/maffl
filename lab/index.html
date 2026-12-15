@@ -5403,7 +5403,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     return '<div class="ditem"><b class="dstep">' + esc(espnStep(p)) + '</b><div class="meta">' + sub + ' · <label class="dwhen">📅 ' + dayName(espnDue(p)) + '<input type="date" data-espnwhen="' + esc(p.id) + '" value="' + espnDue(p) + '" aria-label="Change the day"><span>Change</span></label></div><div class="btns">' +
       (send ? deskBtn("dpbwrite", p.id, "🤖 Send to ESPN", 1, ' data-pid="' + esc(p.id) + '" data-pts="' + f2(D.pts) + '" data-wk="' + p.week + '" data-player="' + esc(p.player) + '" data-team="' + esc(teamOf(p.owner).team || p.owner) + '"' + (sure ? ' data-sure="1"' : '')).replace('class="b pri"', 'class="b sm pri"') : '') +
       (p.perk === "ghost" && p.tier === "L" ? deskBtn("ghostwrite", p.id, "🤖 Send to ESPN", 1, ' data-pid="' + esc(p.id) + '" data-par="' + f2(p.par) + '" data-wk="' + p.week + '"').replace('class="b pri"', 'class="b sm pri"') : '') +
-      (post ? '<button class="b sm pri" data-gopost="' + (p.perk === "postfaab" ? "faab" : "plan") + '">' + (p.perk === "postfaab" ? "💰" : "🏁") + ' Do it</button>' :
+      (post ? '<button class="b sm pri" data-gopost="' + (p.perk === "postfaab" ? "faab" : "plan") + '" data-pid="' + esc(p.id) + '" data-wk="' + p.week + '">' + (p.perk === "postfaab" ? "💰" : "🏁") + ' Do it</button>' :
       '<a class="b sm" href="https://fantasy.espn.com/football/league?leagueId=' + (p.tier === "L" ? "1587593698" : "34467") + '" target="_blank" rel="noopener">Open ESPN</a>') + deskBtn("espn", p.id, "✓ Done", p.perk !== "ghost" && !post && !send, ' data-pid="' + esc(p.id) + '"').replace('class="b pri"', 'class="b sm pri"').replace('class="b"', 'class="b sm"') + '</div></div>';
   }
   // 📥 Desk-only mode (commish 11/24): REEL rests until the off-season. The commish lands on the desk (no ✕); owners see a resting screen.
@@ -5710,6 +5710,50 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var can = (H.can || []).filter(function (c) { return c[2] !== "parked"; }), live = can.filter(function (c) { return c[2] === "live"; }).length; return "🔌 ESPN · " + live + " of " + can.length + " live"; } // parked rows (done on ESPN by choice) don't count
   // ESPN on the desk (commish 12/5: it sprawled to five rows) → two: 🏁 Postseason (playoff plan + FAAB reset, both Week 15)
   // and 🛠️ Fix ESPN (a team / a week). Dated jobs also come to To do on their day (backend postSteps_).
+  // ⚡ One-tap Week 15 jobs (commish 12/15): read both leagues, one confirm, write Upper then Lower, read back, tick the step off.
+  var LGN = { U: "Upper", L: "Lower" };
+  function postCall(body) { return api("deskact", Object.assign(creds(), body)).catch(function () { return { ok: false, error: "Couldn't reach the league server. Check ESPN before trying again." }; }); }
+  function postTick(pid) { return pid ? postCall({ op: "espn", target: pid, perk_id: pid }) : Promise.resolve({ ok: true }); }
+  function postReport(title, lines, allOk, pid) {
+    var fin = function () { DESK = null; loadDesk(); HUB.data = null; PO.data = {}; if (DK.open) loadDeskLog(); };
+    (allOk ? postTick(pid) : Promise.resolve({ ok: true })).then(function (t) {
+      if (allOk && t && !t.ok) lines.push("⚠️ Couldn't tick the step off: tap ✓ Done.");
+      confirmBox(title, '<p class="p">' + lines.join("<br>") + '</p>', "OK", false).then(fin); var no = $("cno"); if (no) no.style.display = "none"; }); }
+  function postFaabGo(pid) { busy(1); toast("Reading both leagues' budgets on ESPN…");
+    postCall({ op: "espnhub" }).then(function (H) { busy(0); if (!H || !H.ok) { toast((H && H.error) || "Couldn't read ESPN"); return; } HUB.data = H;
+      var lines = [], todo = [];
+      ["U", "L"].forEach(function (k) { var F = (H.faab || {})[k];
+        if (!F) { lines.push("⚠️ " + LGN[k] + ": " + esc((H.err || {})[k] || "couldn't read ESPN")); return; }
+        var off = F.teams.filter(function (t) { return t.left !== F.budget; }).length;
+        if (!(H.faabWrite || {})[k]) { lines.push("🔒 " + LGN[k] + ": writes are off"); return; }
+        lines.push(LGN[k] + ": " + (off ? off + " team" + (off === 1 ? "" : "s") + " go back to $" + F.budget : "everyone already has $" + F.budget));
+        if (off) todo.push(k); });
+      if (!todo.length) { var clean = lines.every(function (l) { return !/^[⚠️🔒]/.test(l); });
+        postReport(clean ? "FAAB is already $100 everywhere" : "FAAB not reset", lines, clean, pid); return; }
+      confirmBox("Reset FAAB to $100 in both leagues?", '<p class="p">' + lines.join("<br>") + '</p><p class="p">MAFFL HQ saves it on ESPN, reads it back, and ticks this step off.</p>', "Reset on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+        var out = [], ok = true, i = 0;
+        (function next() { if (i >= todo.length) { busy(0); postReport(ok ? "💰 FAAB reset on ESPN ✓" : "FAAB reset didn't finish", out, ok && lines.every(function (l) { return !/^[⚠️🔒]/.test(l); }), pid); return; }
+          var k = todo[i++]; postCall({ op: "faab", op2: "reset", league: k, base: faabBase(k) }).then(function (r) {
+            if (r.ok) out.push("✅ " + LGN[k] + ": " + (r.same ? "already right" : "everyone at $100, read back ✓")); else { ok = false; out.push("⚠️ " + LGN[k] + ": " + esc(r.error || "didn't work")); }
+            next(); }); })(); }); }); }
+  function postPlanGo(pid, wk) { busy(1); toast("Reading both leagues on ESPN, working out Week " + wk + "…");
+    Promise.all(["U", "L"].map(function (k) { return postCall({ op: "plan", tier: k }); })).then(function (R) { busy(0);
+      var lines = [], todo = [], bad = false;
+      ["U", "L"].forEach(function (k, n) { var D = R[n]; if (!D || !D.ok) { bad = true; lines.push("⚠️ <b>" + LGN[k] + "</b>: " + esc((D && D.error) || "couldn't read ESPN")); return; } PO.data[k] = D;
+        var W = (D.weeks || []).filter(function (x) { return x.wk === wk; })[0];
+        if (!W) { bad = true; lines.push("⚠️ <b>" + LGN[k] + "</b>: no Week " + wk + " in the plan"); return; }
+        var games = W.games.map(function (g) { return g.who && (!g.away || !g.home) ? esc(g.who) : esc(poShort(g.away)) + ' @ ' + esc(poShort(g.home)); }).join("<br>");
+        if (W.state === "change") { if (!D.write) { bad = true; lines.push("🔒 <b>" + LGN[k] + "</b>: ESPN writes are off"); return; }
+          todo.push({ k: k, base: W.base }); lines.push("<b>" + LGN[k] + "</b> (" + W.changes + " change" + (W.changes === 1 ? "" : "s") + " on ESPN)<br>" + games); }
+        else if (W.state === "ok") lines.push("✅ <b>" + LGN[k] + "</b>: ESPN already has Week " + wk + " right");
+        else { bad = true; lines.push("⚠️ <b>" + LGN[k] + "</b>: " + esc({ none: "ESPN hasn't made Week " + wk + " games yet. Try again later this morning.", wait: "waiting on games that aren't final yet", locked: "Week " + wk + " has already started on ESPN", short: W.why || ("ESPN made " + W.espn + " games; MAFFL needs " + W.need) }[W.state] || W.state)); } });
+      if (!todo.length) { postReport(bad ? "Week " + wk + " not set" : "Week " + wk + " is already right on ESPN", lines, !bad, pid); return; }
+      confirmBox("Set Week " + wk + " playoff matchups on ESPN?", '<p class="p">' + lines.join("<br><br>") + '</p><p class="p">MAFFL HQ sends these to ESPN, reads every game back' + (bad ? '' : ', and ticks this step off') + '.</p>', "Set on ESPN", false).then(function (yes) { if (!yes) return; busy(1);
+        var out = [], ok = !bad, i = 0;
+        (function next() { if (i >= todo.length) { busy(0); postReport(ok ? "🏁 Week " + wk + " set on ESPN ✓" : "Week " + wk + " didn't finish", out.concat(bad ? lines.filter(function (l) { return /^[⚠️🔒]/.test(l); }) : []), ok, pid); return; }
+          var t = todo[i++]; postCall({ op: "planwrite", tier: t.k, week: wk, base: t.base }).then(function (r) {
+            if (r.ok) out.push("✅ " + LGN[t.k] + ": " + (r.same ? "already right" : esc(r.after || "set, read back ✓"))); else { ok = false; out.push("⚠️ " + LGN[t.k] + ": " + esc(r.error || "didn't work")); }
+            next(); }); })(); }); }); }
   var PSV = "plan", FXV = "team";
   function seg(attr, cur, opts) { return '<div class="chips" style="margin:6px 0 4px">' + opts.map(function (o) { return '<button class="chip2' + (cur === o[0] ? ' on' : '') + '" data-' + attr + '="' + o[0] + '">' + o[1] + '</button>'; }).join("") + '</div>'; }
   function deskPostHTML() { return seg("psv", PSV, [["plan", "🏁 Playoffs"], ["faab", "💰 FAAB"]]) + (PSV === "plan" ? deskPlanHTML() : deskFaabHTML()); }
@@ -5742,9 +5786,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var el; if (!DK.open || !e.target.closest("#desk")) return;
     if ((el = e.target.closest("[data-psv]"))) { PSV = el.dataset.psv; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk(); return; }
     if ((el = e.target.closest("[data-fxv]"))) { FXV = el.dataset.fxv; drawDesk(); return; }
-    // 12/15: the 🏁 Postseason panel lives inside the folded 🗓️ Season group (desk reorg), so open both or Do it shows nothing.
-    if ((el = e.target.closest("[data-gopost]"))) { PSV = el.dataset.gopost; DK.secs = DK.secs || {}; DK.secs.g_season = true; DK.secs.post = true; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk();
-      var ps = document.querySelector('#dkbody details[data-sec="post"]'); if (ps) { ps.open = true; var g = ps.closest('details[data-sec="g_season"]'); if (g) g.open = true; ps.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+    // 12/15 (commish): Do it does the whole job in one tap, both leagues, one confirm; no panel to dig through.
+    if ((el = e.target.closest("[data-gopost]"))) { if (el.dataset.gopost === "faab") postFaabGo(el.dataset.pid); else postPlanGo(el.dataset.pid, Number(el.dataset.wk) || 15); return; }
     if ((el = e.target.closest("[data-potier]"))) { PO.tier = el.dataset.potier; if (!PO.data[PO.tier]) poLoad(PO.tier); else drawDesk(); return; }
     if ((el = e.target.closest("[data-poload]"))) { poLoad(PO.tier); return; }
     if ((el = e.target.closest("[data-hubload]"))) { hubLoad(); return; }
