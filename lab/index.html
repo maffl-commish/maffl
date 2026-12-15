@@ -5742,8 +5742,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var el; if (!DK.open || !e.target.closest("#desk")) return;
     if ((el = e.target.closest("[data-psv]"))) { PSV = el.dataset.psv; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk(); return; }
     if ((el = e.target.closest("[data-fxv]"))) { FXV = el.dataset.fxv; drawDesk(); return; }
-    if ((el = e.target.closest("[data-gopost]"))) { PSV = el.dataset.gopost; DK.secs = DK.secs || {}; DK.secs.post = true; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk();
-      var ps = document.querySelector('#dkbody details[data-sec="post"]'); if (ps) ps.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    // 12/15: the 🏁 Postseason panel lives inside the folded 🗓️ Season group (desk reorg), so open both or Do it shows nothing.
+    if ((el = e.target.closest("[data-gopost]"))) { PSV = el.dataset.gopost; DK.secs = DK.secs || {}; DK.secs.g_season = true; DK.secs.post = true; if (PSV === "plan" && !PO.data[PO.tier] && !PO.loading) poLoad(PO.tier); else if (PSV === "faab" && !HUB.data && !HUB.loading) hubLoad(); drawDesk();
+      var ps = document.querySelector('#dkbody details[data-sec="post"]'); if (ps) { ps.open = true; var g = ps.closest('details[data-sec="g_season"]'); if (g) g.open = true; ps.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
     if ((el = e.target.closest("[data-potier]"))) { PO.tier = el.dataset.potier; if (!PO.data[PO.tier]) poLoad(PO.tier); else drawDesk(); return; }
     if ((el = e.target.closest("[data-poload]"))) { poLoad(PO.tier); return; }
     if ((el = e.target.closest("[data-hubload]"))) { hubLoad(); return; }
