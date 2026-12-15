@@ -616,9 +616,9 @@
   .done-card .again{margin-top:14px;background:none;border:0;font:600 13px inherit;color:var(--muted);text-decoration:underline}
   #hstack{flex:1;margin:4px 0 0}
   #hstack.feed{display:block;flex:1 1 0;height:100%;margin:0}
-  .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex;padding-top:10px}
-  .fwrap .fslot{padding-right:26px} /* room for the progress dots on the right (commish 12/14: keep them) */
-  .irail{position:absolute;right:7px;top:0;bottom:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;pointer-events:auto}
+  .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex;padding-top:4px}
+  .fwrap .fslot{padding-left:24px;padding-right:24px} /* room for the progress dots on the right, matched on the left so the card sits in the middle (commish 12/14: keep them; 12/15: centered) */
+  .irail{position:absolute;right:7px;top:4px;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;pointer-events:auto}
   .irail i{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer;font-style:normal}
   .irail i.s{background:#b8c3d6}.irail i.on{background:var(--navy);height:20px;border-radius:4px}
   .irail i.end{width:12px;height:12px;font:700 8px/12px var(--display);text-align:center;color:#fff;background:#b8c3d6}.irail i.end.on{background:var(--win);height:12px}
@@ -626,7 +626,7 @@
   .fslot{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 14px 12px;display:flex;flex-direction:column}
   /* Each card snaps into place, sized to its story and centered (commish 11/7); short cards keep a floor, long ones fill the screen.
      One card = one screen (commish 12/11): nothing scrolls inside a reel card, since swiping up/down moves between cards; fitFeed() trims instead. */
-  .fslot{justify-content:flex-start} /* top-aligned under the header (UX review 12/14) */
+  .fslot{justify-content:center;padding-top:8px;padding-bottom:8px} /* centered between the header and the bottom bar (commish 12/15: "why wouldn't this be centered?"); long cards still fill the screen */
   #hstack .fslot>.dcard{position:relative;inset:auto;flex:0 1 auto;min-height:min(62%,460px);max-height:100%;margin:0}
   #hstack .fslot>.dcard.done-card{flex:1 1 auto}
   #hstack .fslot>.dcard .dbody{overflow:hidden}
@@ -639,7 +639,7 @@
   .needc{margin-bottom:14px}.needc .dcard{position:relative;inset:auto}
   /* swipe ← done / → save (commish 11/8) */
   .fslot{position:relative}
-  .swu{position:absolute;left:14px;right:40px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;font:800 15px var(--display)}
+  .swu{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;font:800 15px var(--display)}
   .swu span{opacity:0;transition:opacity .1s;padding:10px 14px;border-radius:999px}
   .wkrhy{list-style:none;margin:10px 0 0;padding:0}.wkrhy li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}.wkrhy li:last-child{border-bottom:0}
   .wkrhy li span{font-size:22px;line-height:1.2}.wkrhy li p{font-size:16px;line-height:1.4;text-align:left}.wkrhy.page{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px 14px}
