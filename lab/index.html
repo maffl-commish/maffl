@@ -373,11 +373,9 @@
   /* home reel (inline) */
   #v-home.on{display:flex;flex-direction:column;overflow:hidden;height:100%}
   #v-home{position:relative}
-  .ibar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 18px 4px}
   .idots{flex:1;display:flex;gap:6px}
   .idots i{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s}
   .idots i.a{background:#f3b6b6}.idots i.on{background:var(--navy);width:20px;border-radius:4px}.idots i.a.on{background:var(--loss)}
-  .icount{font:600 13px var(--body);color:var(--muted)}
   .ihint{flex:0 0 auto;text-align:center;font-size:13px;color:var(--muted);padding:0 0 8px}
   .dhead .sec{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .playtag,.acttag{font:800 13px var(--body);border-radius:99px;padding:3px 8px}
@@ -400,7 +398,7 @@
   .sbox{padding:8px 14px;border-top:1px solid var(--border);font:600 13px var(--body);color:var(--navy);text-align:right}
   ul.blt{list-style:none;margin:14px 0 0;padding:0}
   ul.blt li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);font-size:15px;line-height:1.3;color:var(--ink)}ul.blt li:first-child{border-top:0}
-  ul.blt li span{flex:0 0 22px;text-align:center}
+  ul.blt li>span:first-child{flex:0 0 22px;text-align:center}
   .nbadge{align-self:flex-start;font:800 13px var(--body);background:var(--gold);color:var(--navy);border-radius:999px;padding:6px 12px;margin-bottom:14px}
   .f5{display:flex;gap:3px;justify-content:center;margin-top:2px}.f5 i{width:16px;height:16px;border-radius:4px;font:700 9px/16px var(--display);font-style:normal;color:#fff;background:var(--loss)}.f5 i.W{background:var(--win)}
   .ntiles{display:flex;gap:8px;margin-top:16px}.ntiles>div{flex:1;text-align:center;background:var(--page-bg);border:1px solid var(--border);border-radius:12px;padding:10px 4px}
@@ -618,13 +616,12 @@
   .done-card .again{margin-top:14px;background:none;border:0;font:600 13px inherit;color:var(--muted);text-decoration:underline}
   #hstack{flex:1;margin:4px 0 0}
   #hstack.feed{display:block;flex:1 1 0;height:100%;margin:0}
-  .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex}
+  .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex;padding-top:10px}
   .fwrap .fslot{padding-right:26px} /* room for the progress dots on the right (commish 12/14: keep them) */
   .irail{position:absolute;right:7px;top:0;bottom:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;pointer-events:auto}
   .irail i{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer;font-style:normal}
   .irail i.s{background:#b8c3d6}.irail i.on{background:var(--navy);height:20px;border-radius:4px}
   .irail i.end{width:12px;height:12px;font:700 8px/12px var(--display);text-align:center;color:#fff;background:#b8c3d6}.irail i.end.on{background:var(--win);height:12px}
-  .ibar{justify-content:flex-end}
   .feed{flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}.feed::-webkit-scrollbar{display:none}
   .fslot{height:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 14px 12px;display:flex;flex-direction:column}
   /* Each card snaps into place, sized to its story and centered (commish 11/7); short cards keep a floor, long ones fill the screen.
@@ -644,15 +641,6 @@
   .fslot{position:relative}
   .swu{position:absolute;left:14px;right:40px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;font:800 15px var(--display)}
   .swu span{opacity:0;transition:opacity .1s;padding:10px 14px;border-radius:999px}
-  #rnow{flex:0 0 auto;padding:10px 14px 0}#rnow:empty{display:none}
-  .rnow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:10px 14px;color:var(--ink);font:600 15px var(--body);min-height:46px}
-  .rnow.live{background:var(--navy);border:0;color:#fff}.rnow .ldot{flex:0 0 auto}
-  .rnow b{font:700 20px/1 var(--display)}.rnow b.w{color:#5fe0b0}.rnow i{font-style:normal;color:#8fa0bf}
-  .rnow .rop{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnow.live .rop{color:#dbe3f1;font-weight:500;margin-left:4px}
-  .rnow:not(.live) .rop{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
-  .rnow .rgo{flex:0 0 auto;font:700 20px/1 var(--body);color:var(--muted)}.rnow.live .rgo{color:var(--gold)}
-  .rlose{margin-top:8px}.rlose small{display:block;font:600 14px var(--body);color:var(--muted);margin:0 2px 6px}
-  .rlose>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rlose>div::-webkit-scrollbar{display:none}.rlose .b{flex:0 0 auto;font-size:14px;padding:9px 12px;border-radius:999px;white-space:nowrap}
   .wkrhy{list-style:none;margin:10px 0 0;padding:0}.wkrhy li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}.wkrhy li:last-child{border-bottom:0}
   .wkrhy li span{font-size:22px;line-height:1.2}.wkrhy li p{font-size:16px;line-height:1.4;text-align:left}.wkrhy.page{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px 14px}
   html.tl #views,html.tl #cbody,html.tl .sb,html.tl .tour .twel,html.tl .tour .tbub{zoom:1.15}html.tl nav.tabs button{font-size:14px}html.tl nav.tabs button span{font-size:24px}#stTs{margin:10px 0 2px}#stTs button{font-size:15px;padding:10px 0}
@@ -662,7 +650,6 @@
   .okey{font-size:13px;line-height:1.4;color:#c8d2e4;margin-top:10px}
   .espnl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:11px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);font:500 15px var(--body);color:var(--ink2);text-decoration:none}
   .espnl b{font:700 15px var(--body);color:var(--navy);white-space:nowrap}
-  .ibar .espnl{flex:1;margin:0;padding:8px 12px;font-size:14px}.ibar .espnl b{font-size:14px}
   .mbtns{display:flex;gap:8px;margin-top:10px}.mbtns .b{font-size:16px;padding:12px 8px;border-radius:12px}
   /* Done / Save (commish 12/14: they looked like the card's own buttons): a tinted tray under the card, round pills, green and gold */
   .cact{flex:0 0 auto;display:flex;justify-content:center;gap:12px;padding:9px 16px 10px;background:var(--navy-soft);border-top:0}
@@ -672,8 +659,6 @@
   .dcard.navyc .cact{background:rgba(255,255,255,.1)}
   .swu .sv{color:var(--navy);background:var(--gold)}.swu .dn{color:#fff;background:var(--win,#1f9d6a)}
   #hstack .fslot>.dcard.fly{transition:transform .25s ease-in,opacity .25s}
-  .saved{flex:0 0 auto;display:flex;align-items:center;gap:6px;margin:0 0 0 -4px;padding:5px 10px;font-size:13px!important;background:#fff7e0;border:1.5px solid var(--gold);border-radius:999px;font:700 13px var(--display);color:var(--navy)}
-  .ihow{font:600 13px var(--body);color:var(--muted);margin-right:auto}
   .undo{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateY(20px);opacity:0;z-index:96;display:flex;align-items:center;gap:14px;background:var(--navy);color:#fff;border-radius:12px;padding:8px 8px 8px 14px;font:600 14px var(--body);transition:.25s;pointer-events:none;white-space:nowrap}
   .undo.on{opacity:1;transform:none;pointer-events:auto}
   .undo button{background:var(--gold);color:var(--navy);border:0;border-radius:8px;padding:7px 12px;font:800 13px var(--display)}
@@ -2537,22 +2522,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var lw = W.results.filter(function (x) { return isMe(x.ownerA) || isMe(x.ownerB); })[0];
     if (lw) {
       var mA = isMe(lw.ownerA), ms = mA ? lw.scoreA : lw.scoreB, os = mA ? lw.scoreB : lw.scoreA, oo = mA ? lw.ownerB : lw.ownerA, ot = mA ? lw.teamB : lw.teamA, won = ms > os;
-      var cw = ((W.coachOfWeek || {}).couldHaveWon || []).filter(function (x) { return norm(me.team) === norm(x.team); })[0], e5 = (W.elite5 || []).filter(function (x) { return isMe(x.owner); })[0];
-      var hh = h2h(ME.owner, oo), hs = /^([WL])(\d+)$/.exec(hh.streak || ""), tierScores = W.results.filter(function (g) { return teamOf(g.ownerA).tier === me.tier; }).reduce(function (a, g) { return a.concat([g.scoreA, g.scoreB]); }, []);
-      var bl = [];
-      if (me.streak >= 2) bl.push(["🔥", ordinal(me.streak) + " straight win"]); else if (me.streak <= -2) bl.push(["🧊", ordinal(-me.streak) + " straight loss"]);
-      if (hs && +hs[2] >= 2) bl.push(["⚔️", '<span>' + (hs[1] === "W" ? "Beat " : "Lost to ") + atO(oo) + " " + hs[2] + " straight times</span>"]);
-      else if (hh.n > 1) bl.push(["⚔️", '<span>Series with ' + atO(oo) + ": " + hh.aw + "–" + hh.bw + '</span>']);
-      if (tierScores.length && ms >= Math.max.apply(null, tierScores)) bl.push(["🚀", "Top score in " + TN[me.tier] + " this week"]);
-      if (e5) bl.push(["⭐", "Elite 5 · #" + e5.rank]);
-      if (cw) bl.push(["🔄", f2(cw.leftOnBench) + " left on the bench would have won it"]);
-      bl.push(["📊", "#" + me.rank + " in " + TN[me.tier] + " · " + rec(me)]);
+      // 12/15 (commish: too busy): the score box and one line. The icon rows (streak, series, top score, rank) repeated the
+      // line and the Week awards / tier cards, so they're gone.
       all.push({ id: "result", scope: "me", c: { eb: "Week " + W.weekNumber + " · your result", t: (won ? "W " : "L ") + f2(ms) + "–" + f2(os), face: '<div class="fc">' +
         '<h3>' + (won ? "You won by " : "You lost by ") + f2(Math.abs(ms - os)) + '</h3>' +
         '<button class="sbug" data-box="' + W.weekNumber + '|' + esc(oo) + '" aria-label="Box score"><div class="sl' + (won ? ' w' : '') + '"><span class="cav sm">' + initials(ME.owner) + '</span><span>' + esc(me.team) + '</span><b>' + f2(ms) + '</b></div>' +
         '<div class="sl' + (won ? '' : ' w') + '"><span class="cav sm opp">' + initials(oo) + '</span><span>' + esc(ot) + '</span><b>' + f2(os) + '</b></div><div class="sbox">📋 Box score ›</div></button>' +
         (dailyLine(ME.owner, "result") ? '<p class="fs">' + esc(dailyLine(ME.owner, "result")) + '</p>' : lw.note ? '<p class="fs">' + esc(sent(lw.note)) + '</p>' : '') +
-        '<ul class="blt">' + bl.map(function (b) { return '<li><span>' + b[0] + '</span>' + b[1] + '</li>'; }).join("") + '</ul></div>' } });
+        '</div>' } });
     }
     var prev = (W.matchupPreviews || []).filter(function (m) { return isMe(m.ownerA) || isMe(m.ownerB); })[0];
     if (prev) {
@@ -2721,67 +2698,26 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // Calm badges (UX review 12/14): a red number only for what needs you (a card you have to act on); new cards get a small dot.
   function homeBadge() { var sn = seen(), n = NEEDS.filter(function (x) { return INBOX.indexOf(x) >= 0; }).length, fresh = INBOX.some(function (x) { return !sn[x.id]; }), h = document.querySelector('[data-tab="home"] span');
     if (h) { h.className = "hbadge"; h.setAttribute("data-n", n || ""); h.setAttribute("data-dot", !n && fresh ? "1" : ""); } }
-  // 📍 Right now (UX review 12/14, bigger change A): one panel above the cards that answers "how's my team right now?".
-  // Live on game days (score, who's left, Open game); between games, last week's result and who's next. Owners with a
-  // losing record or out of a playoff spot also get what's still worth playing for (bigger change E).
-  function rnowHTML() {
-    if (!ME || offSeason()) return '';
-    var t = teamOf(ME.owner), myName = t.team, r = LIVE && LIVE.ok ? liveView() : null, mine = null, opp = null;
-    if (r && r.ok) r.games.forEach(function (x) { ["home", "away"].forEach(function (sd) { if (x[sd] && sameTeam(x[sd].team, myName)) { mine = x[sd]; opp = x[sd === "home" ? "away" : "home"]; } }); });
-    var played = !!(mine && opp && !mine.left && !opp.left); // everyone has played; ESPN makes it final Tuesday
-    var going = !!(mine && !r.final && !allZero(r) && !played), wk = r && r.week || curWk(), h = '';
-    if (going) {
-      var lead = mine.pts - (opp ? opp.pts : 0);
-      // 12/14 (commish: "made it very busy"): one short strip, score and opponent only; the full game is a tap away on Match.
-      h = '<button class="rnow live" data-go="match"><span class="ldot"></span><b' + (lead >= 0 ? ' class="w"' : '') + '>' + f2(mine.pts) + '</b><i>–</i><b' + (opp && lead < 0 ? ' class="w"' : '') + '>' + (opp ? f2(opp.pts) : '') + '</b>' +
-        '<span class="rop">' + (opp ? 'vs ' + esc(opp.team) : 'Bye week') + '</span><span class="rgo">›</span></button>';
-    } else {
-      var S = DLY && DLY.snapshot && DLY.snapshot.tiers && DLY.snapshot.tiers[t.tier], id = null, last = null;
-      if (S && S.teams) Object.keys(S.teams).forEach(function (k) { if (id == null && sameTeam(S.teams[k].team || "", myName)) id = k; });
-      if (id != null) (S.games || []).forEach(function (g) { if (g[5] != null && (String(g[1]) === id || String(g[3]) === id) && (!last || g[0] > last[0])) last = g; });
-      var line = '';
-      if (mine && played && !r.final) { last = [wk]; line = (mine.pts === opp.pts ? 'Tied with ' : mine.pts > opp.pts ? 'You beat ' : 'You lost to ') + esc(opp.team) + ', ' + f2(mine.pts) + ' to ' + f2(opp.pts) + ' (final Tuesday)'; mine = null; }
-      else if (mine && r.final) { last = [wk]; line = (mine.pts === (opp ? opp.pts : -1) ? 'You tied ' : !opp || mine.pts > opp.pts ? 'You beat ' : 'You lost to ') + esc(opp ? opp.team : 'the bye') + (opp ? ', ' + f2(mine.pts) + ' to ' + f2(opp.pts) : ''); mine = null; }
-      else if (last) { var home = String(last[1]) === id, me = home ? last[2] : last[4], op = home ? last[4] : last[2], oid = String(home ? last[3] : last[1]), on = (S.teams[oid] || {}).team || "your opponent";
-        line = (last[5] === 0 ? 'You tied ' : String(last[5]) === id ? 'You beat ' : 'You lost to ') + esc(on) + ', ' + f2(me) + ' to ' + f2(op); }
-      var sd = seedTile(t), nxt = mine && opp && wk >= (last ? last[0] + 1 : 0) ? 'Next: ' + esc(opp.team) + ' in Week ' + wk : '';
-      if (!line && !nxt) return '';
-      h = '<button class="rnow" data-go="match"><span class="rop">' + (line ? (last ? 'Week ' + last[0] + ': ' : '') + line : nxt) + '</span><span class="rgo">›</span></button>';
-    }
-    return h + (going ? '' : rnowLosing(t, opp)); // reasons to keep playing show between games, not during one
-  }
-  function rnowLosing(t, opp) { // E: reasons to open the app when your team is out of it
-    if (!(t.l > t.w || (t.tier === "U" && t.rank > 6))) return '';
-    var S = DLY && DLY.snapshot && DLY.snapshot.tiers && DLY.snapshot.tiers[t.tier], id = null, chips = [];
-    if (S && S.teams) Object.keys(S.teams).forEach(function (k) { if (id == null && sameTeam(S.teams[k].team || "", t.team)) id = k; });
-    if (S && S.survivor && id != null && (S.survivor.alive || []).map(String).indexOf(id) >= 0) chips.push('<span class="b">🛟 Still alive in Survivor</span>');
-    var oo = opp && liveOwner(opp.team); if (oo) chips.push('<button class="b" data-riv-push="' + esc(ME.owner) + '|' + esc(oo) + '">⚔️ Rivalry with ' + esc(shortOf(oo)) + '</button>');
-    if (pcPlay() || psPost()) chips.push('<button class="b" data-lgo="post:' + t.tier + '">🏆 ' + (pcPlay() ? 'Your path' : 'The bracket') + '</button>');
-    chips.push('<button class="b" data-teamsub="credits">💳 Credits</button>');
-    return '<div class="rlose"><small>Still worth playing for</small><div>' + chips.slice(0, 3).join("") + '</div></div>';
-  }
-  function rnowRedraw() { var el = $("rnow"); if (el) { el.innerHTML = rnowHTML(); fitFeed(); } }
+  // 📍 The Right now strip that sat above the cards is gone (commish 12/15: the bottom bar's Match button already takes you to
+  // your game, and the strip made Home busy). Saved / Done moved to the last card in the reel; the dots show where you are.
   function renderHome() {
     var keep = pos; buildInbox();
     var nd = ''; // the ⚡ Needs-you banner is gone (commish 11/8): those cards lead the feed instead
     // Progress runs down the right edge, like the feed itself (commish 11/7: the old dots ran sideways).
-    var nSv = bkGet("pin").length, nDn = bkGet("clr").length;
-    var sv = (nSv ? '<button class="saved" id="saved">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button class="saved dnc" id="donebk">✓ Done ' + nDn + '</button>' : '');
     if (!LIVE && API_URL && ME) { try { var lc = JSON.parse(localStorage.getItem("maffl_lab_live_" + ME.tier) || "null"); if (lc && lc.ok && Date.now() - new Date(lc.at).getTime() < 2 * 3600e3) LIVE = lc; } catch (e) {} }
-    if (API_URL && ME && !offSeason()) loadLive(true); // keeps the Right now panel current (skips itself if asked in the last 20 s)
-    $("v-home").innerHTML = nd + '<div id="rnow">' + rnowHTML() + '</div><div class="ibar">' + sv + '<span class="ihow"></span>' + '<div class="icount" id="icount"></div></div><div class="fwrap"><div class="feed" id="hstack">' +
+    $("v-home").innerHTML = nd + '<div class="fwrap"><div class="feed" id="hstack">' +
       INBOX.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardHTML(x, k) + '</div>'; }).join("") + '<div class="fslot" data-k="' + INBOX.length + '">' + cardHTML(null) + '</div></div><div class="irail" id="idots"></div></div>';
     var f = $("hstack"); pos = Math.max(0, Math.min(keep, INBOX.length));
     f.scrollTop = pos * f.clientHeight; drawDeck(true);
     var t0 = null; f.onscroll = function () { var k = Math.round(f.scrollTop / Math.max(1, f.clientHeight)); if (k !== pos) { pos = k; drawDeck(true); } clearTimeout(t0); t0 = setTimeout(markSeen, 700); };
     setTimeout(markSeen, 900);
-    if ($("saved")) $("saved").onclick = function () { openBucket("pin"); };
-    if ($("donebk")) $("donebk").onclick = function () { openBucket("clr"); };
     swipeFeed(f);
     // ✓ Done / ⭐ Save as real buttons on every card (UX review 12/14): swiping stays as a shortcut.
     f.onclick = function (ev) { var b = ev.target.closest("[data-hact]"); if (!b) return; var sl = b.closest(".fslot"); if (sl) handle(+sl.dataset.k, b.dataset.hact); };
     $("idots").onclick = function (ev) { var d = ev.target.closest("[data-go-k]"); if (d) f.scrollTo({ top: +d.dataset.goK * f.clientHeight, behavior: "smooth" }); };
-    var again = $("dagain"), dc = $("dchat"); if (dc) dc.onclick = function () { openChat(); }; if (again) again.onclick = function () { f.scrollTo({ top: 0, behavior: "smooth" }); };
+    var again = $("dagain"); if (again) again.onclick = function () { f.scrollTo({ top: 0, behavior: "smooth" }); };
+    if ($("saved")) $("saved").onclick = function () { openBucket("pin"); };
+    if ($("donebk")) $("donebk").onclick = function () { openBucket("clr"); };
     paint($("hstack")); fitFeed();
   }
   // 📏 One card = one screen (commish 12/11): a reel card never scrolls inside itself, because swiping up and down moves
@@ -2818,11 +2754,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function cardHTML(x, hk) {
     var cl = clearable().length, nn = INBOX.length - cl;
     if (!x) return '<div class="dcard done-card">' + (cl ? '<div class="zero" style="background:var(--navy)">' + cl + '</div><h3 style="font:700 28px/1.1 var(--display);margin-top:10px">That\'s everything</h3>' +
-        '<p class="p" style="margin-top:6px">' + (cl === 1 ? "1 card is" : cl + " cards are") + ' still in your feed. Tap Done or Save on each one.' + (nn ? ' The ' + (nn === 1 ? "one" : nn) + ' at the top that need' + (nn === 1 ? "s" : "") + ' you stay until handled.' : '') + '</p>'
+        '<p class="p" style="margin-top:6px">' + (cl === 1 ? "1 card is" : cl + " cards are") + ' still in your feed. Tap Done or Save on each one.' + (nn ? ' The ' + (nn === 1 ? "one" : nn) + ' at the top that need' + (nn === 1 ? "s" : "") + ' you stay' + (nn === 1 ? "s" : "") + ' until handled.' : '') + '</p>'
       : '<div class="zero">✓</div><h3 style="font:700 30px/1.1 var(--display);margin-top:10px">All caught up</h3>' +
-        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your feed." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are up top." : "") + ' New cards land with the morning and evening updates.' + (REEL_LV < 2 ? ' Save or clear the cards you get, and more come your way.' : '') + '</p>') +
-      '<div class="btns" style="width:100%;margin-top:16px"><button class="b pri" id="dchat">💬 Chat</button><button class="b" data-go="match">⚔️ Your game</button></div>' +
-      '<div class="btns" style="width:100%;margin-top:8px"><button class="b" data-chat-room="league">📣 League chat</button></div>' +
+        '<p class="p" style="margin-top:6px">' + (FEED_N ? "You cleared your feed." : "Nothing new right now.") + (nn ? " " + (nn === 1 ? "1 thing" : nn + " things") + " up top still need" + (nn === 1 ? "s" : "") + " you." : "") + (bkGet("pin").length ? " Your saved cards are below." : "") + ' New cards land with the morning and evening updates.' + (REEL_LV < 2 ? ' Save or clear the cards you get, and more come your way.' : '') + '</p>') +
+      (function () { var nSv = bkGet("pin").length, nDn = bkGet("clr").length; if (!nSv && !nDn) return '';
+        return '<div class="btns" style="width:100%;margin-top:16px">' + (nSv ? '<button class="b" id="saved">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button class="b" id="donebk">✓ Done ' + nDn + '</button>' : '') + '</div>'; })() +
       (INBOX.length > 1 ? '<button class="again" id="dagain">Back to the top</button>' : '') +
       '</div>';
     var c = x.c, shared = x.scope === "league" || x.scope === "U" || x.scope === "L";
@@ -2841,7 +2777,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!light) { renderHome(); return; }
     var sn = seen(), n = INBOX.length;
     $("idots").innerHTML = INBOX.map(function (y, k) { return '<i data-go-k="' + k + '" class="' + (k === pos ? "on" : "") + (sn[y.id] ? " s" : "") + '"></i>'; }).join("") + '<i data-go-k="' + n + '" class="end' + (pos >= n ? " on" : "") + '">✓</i>';
-    $("icount").textContent = !n || pos >= n ? "All caught up" : (pos + 1) + " of " + n;
   }
   // ⭐ Saved / ✓ Done: one sheet each, newest first, every card with a way out. Cards still in the reel show live
   // (reactions, votes); older ones show as they looked when you swiped them and can't go back into the reel (no week labels, 11/9).
@@ -2875,7 +2810,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var sn = seen(); sn[x.id] = 1; store(seenKey(), JSON.stringify(sn));
     store("maffl_lab_swiped", "1"); tap("reel", kind + ":" + x.id);
     pos = k; renderHome();
-    undoBar(kind === "pin" ? "⭐ Saved · it's up top" : "✓ Done · up top for " + DONE_DAYS + " days", function () { mark(kind, it, false); pos = k; renderHome(); });
+    undoBar(kind === "pin" ? "⭐ Saved · it's at the end of your reel" : "✓ Done · at the end of your reel for " + DONE_DAYS + " days", function () { mark(kind, it, false); pos = k; renderHome(); });
   }
   function swipeFeed(f) {
     var st = null, TH = 80;
@@ -2934,7 +2869,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       LIVE = r; drawMatch(); };
     apiGet({ action: "live", tier: ME.tier }, quiet).then(function (r) {
       if (!r || !r.ok) return miss(r || { ok: false, error: "Scores aren't available right now" });
-      LIVE = r; LIVE_AT = Date.now(); drawMatch(); cmRedraw(); rnowRedraw();
+      LIVE = r; LIVE_AT = Date.now(); drawMatch(); cmRedraw();
       try { localStorage.setItem("maffl_lab_live_" + ME.tier, JSON.stringify(r)); } catch (e) {} })
       .catch(function () { miss({ ok: false, error: "Couldn't reach the league server" }); });
   }
@@ -4018,7 +3953,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!out.length) return null;
     out.sort(function (a, b) { return b.me - a.me || a.r - b.r; });
     var mine = out[0].me ? out[0] : null, rest = mine || out.length === 1 ? out.slice(1) : out, shown = rest.slice(0, 6); // the headline line isn't repeated in the rows
-    return { id: "clinch", scope: tier, at: new Date(weekTue(W.weekNumber)).toISOString(), c: { eb: "✅ Locked in · Week " + W.weekNumber, t: "", face: '<div class="fc"><h3>' +
+    return { id: "clinch", mine: mine ? 'You ' + mine.txt : null, scope: tier, at: new Date(weekTue(W.weekNumber)).toISOString(), c: { eb: "✅ Locked in · Week " + W.weekNumber, t: "", face: '<div class="fc"><h3>' +
       (mine ? 'You ' + esc(mine.txt) : out.length === 1 ? esc(out[0].nm + ' ' + out[0].txt) : out.length + ' teams locked something in') + '</h3>' +
       (shown.length ? '<div class="frows">' + shown.map(function (x) { return '<div class="frow' + (x.me ? ' me' : '') + '"><span>' + x.e + '</span><span style="flex:1"><b>' + esc(x.nm) + '</b> ' + esc(x.txt) + '</span></div>'; }).join("") + '</div>' : '') +
       (rest.length > shown.length ? '<p class="fs">And ' + (rest.length - shown.length) + ' more in the ' + PS_NAME + '.</p>' : '') + pcBtn("pc") + '</div>' } };
@@ -4032,7 +3967,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (wk >= 10 && wk <= 12) add(pcBigCard(R, me));
     if (wk === 13) add(pcScenCard(R, me) || pcBigCard(R, me));
     if (wk >= 12 && wk <= 13) add(pcNeedCard(R, me));
-    add(pcLockCard(R, me));
+    // 12/15 (commish: three cards said "you made the playoffs"): once the regular season is over, what you locked in
+    // becomes the headline of your postseason card (psMyCard) instead of a ✅ Locked in card of its own.
+    var lk = pcLockCard(R, me); PS_LOCK = null;
+    if (lk && psPost() && wk === 14) PS_LOCK = lk.mine; else add(lk);
     return raced;
   }
   // 🏁 Postseason reel cards (commish 12/12: "Series reel cards"). Weeks 15–17: your game or series this week and what
@@ -4040,6 +3978,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // the seeds and the final games (lGame), the same way the Postseason Center's bracket is (lBracket). Credits are the
   // rulebook's Earning Credits table. Tuesday edition, like the other weekly cards.
   var PS_CR = { U: { champ: 15, second: 12, semi: 7, wc: 6, c7: 5, c8: 4, rsw: 3, rsl: 1, c11w: 1, c11l: 0 }, L: { p1w: 15, p1l: 12, psw: 10, psl: 8 } };
+  var PS_LOCK = null; // "You clinched …" from the ✅ Locked in card at the end of the regular season (pcCards → psMyCard)
   // pk (the postseason What If only): picked winners for what isn't final yet, { wc1, wc2, sf1, sf2, f, t3, s<rank of the higher seed>: owner }.
   // A final result always wins over a pick; a pick for a team that isn't in that game (an earlier pick changed) is ignored.
   function psState(tier, pk) {
@@ -4124,6 +4063,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         else if (ser.a.rank === 11) rows.push(psRow("⬇️", "You both move down to Lower either way"));
       }
     } else return null;
+    if (P === 15 && PS_LOCK && !/relegated outright/.test(PS_LOCK)) { rows.unshift(psRow(eb.split(" ")[0], (ser && !gm && h3.indexOf(ser.name) < 0 ? ser.name + ": " : "") + h3)); h3 = esc(PS_LOCK); eb = "🏁 Regular season final · #" + me.rank + " in " + (S.tier === "U" ? "Upper" : "Lower"); }
     return { id: "series", scope: "me", c: { eb: eb, t: h3.replace(/<[^>]+>/g, ""), face: '<div class="fc"><h3>' + h3 + '</h3><div class="frows">' + rows.join("") + '</div>' + pcBtn(S.tier) + '</div>' } };
   }
   function psBracketCard(S) {
@@ -4169,7 +4109,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function psCards(all, me) {
     if (!psPost() || W.weekNumber > 17 || !me || !me.tier) return false;
     var S; try { S = psState(me.tier); } catch (e) { return false; }
-    var a = psMyCard(S, me), b = psBracketCard(S); if (a) all.push(a); if (b) all.push(b);
+    // One postseason card each (commish 12/15): your own game or series when you have one, the tier's bracket when you
+    // don't. The whole bracket is a tap away (🏆 Postseason Center on the card). Your card also covers Up next. When the
+    // season is over, the tier's final joins your finish, unless you played in the title game (it'd say the same thing).
+    var a = psMyCard(S, me), fin = psWeek() >= 18 && !(a && /championship/.test(a.c.t)), b = a && !fin ? null : psBracketCard(S); if (a) { all.push(a); for (var i = all.length - 1; i >= 0; i--) if (all[i].id === "next") all.splice(i, 1); } if (b) all.push(b);
     return !!(a || b);
   }
   // 🔮 Postseason What If (commish 12/12 "What if extras"): Weeks 15–17, pick the winner of each playoff game and each
@@ -7103,7 +7046,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // isn't on screen (no live game yet, rosters still loading) is skipped.
   // 12/14 (UX review, bigger change B): four stops instead of ten, plus the week in one picture (C). Team and League explain themselves.
   var TOUR_STEPS = [
-    ["home", "[data-tab='home']", "🏠 Home", "Up top: your game, or how last week went. Below it, this week's stories. Tap Done when you've read one, or Save to keep it."],
+    ["home", "[data-tab='home']", "🏠 Home", "This week's stories, one card at a time. Tap Done when you've read one, or Save to keep it. Your game is always on Match."],
     ["match", "[data-tab='match']", "⚔️ Match", function () { return offSeason() ? "Next season lives here: the countdown to the Labor Day draft, and your division and schedule once they're set. Every 2026 week is a tap away." : "Your game, live from ESPN, and every other game in both tiers. Lineups and free agents stay on ESPN: the Open ESPN link takes you there. Step back through every week."; }],
     ["", "#chattab", "💬 Chat", "League chat, your tier, and DMs with any owner (✏️ starts one). Commish alerts, trade news and perk moves land here too."],
     ["", "@week", "", ""],
