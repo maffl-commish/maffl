@@ -19,6 +19,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>MAFFL HQ</title>
+<meta property="og:title" content="Claim your team · MAFFL HQ">
+<meta property="og:description" content="The new MAFFL HQ. Sign in, claim your team and see your 2026 season.">
+<meta property="og:image" content="https://maffl-commish.github.io/maffl/claim-card.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://maffl-commish.github.io/maffl/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MAFFL HQ">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../maffl-logo-180.png">
 <link rel="apple-touch-icon" href="../maffl-logo-180.png">
 <link rel="manifest" href="manifest.json">
@@ -2447,6 +2454,25 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       return { id: "deadline:" + d.id, alert: true, scope: "league", c: { eb: "⏰ Key date", t: d.label, face: '<div class="fc"><div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' left</small></div>' +
         '<h3>' + esc(d.label) + '</h3><p class="fl">' + esc(d.when) + '</p>' + (d.note ? '<p class="fs">' + esc(d.note) + '</p>' : '') +
         (d.id === "draft-2027" ? '<div class="btns"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : /^dues-/.test(d.id) ? '<div class="btns"><button class="b pri" data-lgo="prizes:dues">💵 Dues tracker ›</button></div>' : '<div class="btns"><button class="b" data-lgo="dates">All key dates ›</button></div>') + '</div>' } }; }); }
+  // 📖 Your 2026 season, in MAFFL language (commish 12/16: "custom tailored for them … it knows who I am"). [headline, line, show the finish badge]
+  function seasonVoice(me, mv, fin) { var f = fin ? fin[1] : "", sd = /Showdown|Consolation/.test(f);
+    if (/won the \d+ championship/.test(f)) return ["🏆 You're the 2026 MAFFL champion", "The best team in the league, and it's on the record for good. You defend it in Upper in 2027.", false];
+    if (/second in the championship/.test(f)) return ["So close: you played for the 2026 title", "You finished second, and your Upper spot is safe for 2027.", false];
+    if (me.tier === "U" && mv === "stay" && fin && !sd) return ["You made the Upper playoffs", "A playoff season, and your Upper spot is safe for 2027.", true];
+    if (me.tier === "U" && mv === "stay") return [sd ? "You survived the Relegation Showdown" : "You held your Upper spot", sd ? "You won the series when it counted, so you stay in Upper for 2027." : "You stay in Upper for 2027, still in the hunt for the MAFFL title.", false];
+    if (me.tier === "U" && mv === "down") return ["Tough year: you drop to Lower for 2027", "Every year the top Lower teams earn their way back up. Next year that can be you.", sd];
+    if (me.tier === "L" && mv === "up") return [fin && /Lower title/.test(fin[3] || "") ? "Lower Tier champs, and you're moving up" : "You earned your way up to Upper", "You play 2027 in Upper, for the MAFFL title.", sd];
+    if (mv === "showdown") return ["Your 2027 tier comes down to the " + (me.tier === "U" ? "Relegation" : "Promotion") + " Showdown", "Your series decides where you play next year.", false];
+    return me.w >= me.l ? ["A solid 2026, and a fresh shot at Upper in 2027", "You stay in Lower for 2027. A top-two finish moves you up.", sd] : ["A tough 2026, and a clean slate for 2027", "You stay in Lower for 2027. A top-two finish moves you up.", sd]; }
+  // One or two highlights from the 2026 games: best week (and whether it led the league that week), biggest win.
+  function seasonHighlights(o) { var y = 2026, top = {}, mine = [];
+    (window.MATCHUPS_DATA || []).forEach(function (r) { if (r[0] !== y || future(r)) return; var k = r[1]; top[k] = Math.max(top[k] || 0, +r[4], +r[6]);
+      var w = sameO(r[3], o), l = sameO(r[5], o); if (w || l) mine.push({ wk: r[1], s: +(w ? r[4] : r[6]), os: +(w ? r[6] : r[4]), opp: w ? r[5] : r[3], won: w }); });
+    if (!mine.length) return [];
+    var best = mine.slice().sort(function (a, b) { return b.s - a.s; })[0], big = mine.filter(function (g) { return g.won; }).sort(function (a, b) { return (b.s - b.os) - (a.s - a.os); })[0], out = [];
+    out.push(["🔥", '<b>Best week:</b> ' + f2(best.s) + ' in Week ' + best.wk + (best.s >= top[best.wk] ? ', the top score in the league that week' : '')]);
+    if (big && big.s - big.os >= 10) out.push(["💥", '<b>Biggest win:</b> by ' + f2(big.s - big.os) + ' over ' + esc(teamOf(big.opp).team || big.opp) + ' in Week ' + big.wk]);
+    return out; }
   // 2026 in review (the Jan 5 recap through Jan 31): your season (finish, money, credits, next tier), the champions, the top earners, who moves.
   function reviewCards() {
     var me = teamOf(ME.owner), TN = { U: "Upper", L: "Lower" }, out = [], ev = ((PRIZE && PRIZE.prize_events) || []).filter(function (e) { return +e.year === 2026; });
@@ -2455,13 +2481,15 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     // next season's tier, your final finish, the prize money you won and the credits you earned (it replaces the old
     // separate finish and credits cards, so nothing repeats).
     if (me && me.rank) { var mv = moveOf(me), fin = null; try { fin = psFin(psState(me.tier), me); } catch (e) {}
-      var head = mv === "up" ? "You're moving up to Upper for 2027" : mv === "down" ? "You're moving down to Lower for 2027" : mv === "showdown" ? "Your 2027 tier comes down to the " + (me.tier === "U" ? "Relegation" : "Promotion") + " Showdown" : "You stay in " + TN[me.tier] + " for 2027";
       var won = ev.filter(mineE).reduce(function (a, e) { return a + (+e.amount || 0) / String(e.owner).split("/").length; }, 0);
       var crE = CREDIT_LOG.filter(function (r) { return norm(r.owner) === norm(ME.owner) && +r.season === 2026 && r.amount > 0 && r.approved !== false; }).reduce(function (a, r) { return a + r.amount; }, 0);
-      out.push({ id: "review:season", scope: "me", lead: true, c: { eb: "📖 Your 2026 season", t: head, face: '<div class="fc"><h3>' + head + '</h3>' +
-        (fin ? '<div class="nbadge">' + fin[0] + ' ' + fin[1] + '</div>' : '') +
-        '<div class="ntiles"><div><b>#' + me.rank + '</b><small>' + TN[me.tier] + ' seed · ' + rec(me) + '</small></div><div><b>' + (ev.length ? '$' + Math.round(won) : '—') + '</b><small>Prize money</small></div><div><b>+' + crE + '</b><small>Credits earned</small></div></div>' +
-        '<p class="fs">' + (ev.length ? '' : 'Prize money shows once the commish records the payouts. ') + 'You start 2027 with ' + me.credits + ' credit' + (me.credits === 1 ? '' : 's') + '.</p>' +
+      var sv = seasonVoice(me, mv, fin), hl = seasonHighlights(me.owner), more = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && !sameO(t.owner, me.owner) && t.credits > me.credits; }).length;
+      var crLine = 'You start 2027 with <b>' + me.credits + ' credit' + (me.credits === 1 ? '' : 's') + '</b>' + (more === 0 ? ', more than anyone in the league.' : more <= 6 ? '. Only ' + more + ' team' + (more === 1 ? ' has' : 's have') + ' more.' : '.');
+      out.push({ id: "review:season", scope: "me", lead: true, c: { eb: "📖 Your 2026 season", t: sv[0], face: '<div class="fc"><h3>' + sv[0] + '</h3>' +
+        (fin && sv[2] ? '<div class="nbadge">' + fin[0] + ' ' + fin[1] + '</div>' : '') + '<p class="fl">' + sv[1] + '</p>' +
+        (hl.length ? '<div class="frows">' + hl.map(function (x) { return '<div class="frow"><span style="flex:0 0 26px">' + x[0] + '</span><span style="flex:1">' + x[1] + '</span></div>'; }).join("") + '</div>' : '') +
+        '<div class="ntiles"><div><b>#' + me.rank + '</b><small>' + TN[me.tier] + ' · ' + rec(me) + '</small></div><div><b>' + (ev.length ? '$' + Math.round(won) : '—') + '</b><small>Prize money</small></div><div><b>+' + crE + '</b><small>Credits earned</small></div></div>' +
+        '<p class="fs">' + crLine + (ev.length ? '' : ' Prize money shows once the commish records the payouts.') + '</p>' +
         '<div class="btns"><button class="b" data-teamsub="credits">Your credits ›</button><button class="b" data-lgo="prizes">Dues &amp; Prizes ›</button></div></div>' } }); }
     var champ = function (era, p) { return ev.filter(function (e) { return e.prize_type === "Placement" && e.era === era && +e.place === p; })[0]; };
     var cU = champ("Upper-Tier", 1), cL = champ("Lower-Tier", 1), rU = champ("Upper-Tier", 2), rL = champ("Lower-Tier", 2);
@@ -4563,7 +4591,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     h += '<p id="siErr" role="alert" class="sierr">' + esc(msg || "") + '</p><div class="sigo">' +
       (GOOGLE_CLIENT_ID ? '<button class="b sig" id="siG">' + GLOGO + '<span>Sign in with Google</span></button>' : '') +
       '<button class="b sig" id="siE"><span class="em">✉️</span><span>Email me a code</span></button></div>' +
-      '<p class="fhint" style="text-align:center">' + (p ? 'Use the Google account or email you want to sign in with from now on.' : 'New here? Sign in, then pick your team. The commish checks it\'s yours.') + '</p>' +
+      '<p class="fhint" style="text-align:center">' + (p ? 'Use the Google account or email you want to sign in with from now on.' : 'Use the email the league email came to, and you\'re in right away.') + '</p>' +
       '<p style="text-align:center;margin-top:22px"><button class="rv" id="siP">Have a passphrase? Use it ›</button></p>' +
       (SI.cancel ? '<p style="text-align:center;margin-top:10px"><button class="rv" id="siX">Cancel</button></p>' : '');
     siShow(h);
@@ -7379,13 +7407,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // (or "" to stay), target, title, text]. Tab buttons get a gold ring; anything else a cut-out. A target that
   // isn't on screen (no live game yet, rosters still loading) is skipped.
   // 12/14 (UX review, bigger change B): four stops instead of ten, plus the week in one picture (C). Team and League explain themselves.
-  var TOUR_STEPS = [
-    ["home", "[data-tab='home']", "🏠 Home", "This week's stories, one card at a time. Tap Done when you've read one, or Save to keep it. Your game is always on Match."],
-    ["match", "[data-tab='match']", "⚔️ Match", function () { return offSeason() ? "Next season lives here: the countdown to the Labor Day draft, and your division and schedule once they're set. Every 2026 week is a tap away." : "Your game, live from ESPN, and every other game in both tiers. Lineups and free agents stay on ESPN: the Open ESPN link takes you there. Step back through every week."; }],
-    ["", "#chattab", "💬 Chat", "League chat, your tier, and DMs with any owner (✏️ starts one). Commish alerts, trade news and perk moves land here too."],
-    ["", "@week", "", ""],
-    ["", "#chip", "👤 You", "Tap your initials any time for Settings (alerts, text size, your @handle), ideas for the commish, and this tour again. Let's open Settings now."]];
-  var TOUR = {}; // the per-tab first-visit tips now live inside the one tour above
+  // 12/16 (commish, Jan 5 happy path): the welcome card + alerts, then straight to Home and their 2026 season. Each tab
+  // explains itself the first time it's opened (TOUR below: [target, text]), one tip, not a stack of stops.
+  var TOUR_STEPS = [];
+  var TOUR = {
+    team: [["#tseg", "Your team, three ways. Roster: your players. Trades: offers in and out, and Start a trade. Credits: your balance and what you can spend them on."]],
+    match: [["#v-match .card", function () { return offSeason() ? "Next season lives here: the countdown to the Labor Day draft, then your 2027 division and schedule once they're set. Every 2026 week is still a tap away." : "Your game, live from ESPN, and every other game in both tiers. Lineups and free agents stay on ESPN. Step back through any week."; }]],
+    league: [[".lgl", "The whole league at a glance. Tap a tile for standings, credits, the rules, prizes and the rest."]],
+    chat: [["#cnew", "League chat, your tier's room, and DMs with any owner. Trade news and commish alerts land here too."]] };
   // 🔔 Alerts step (rollout guide 12/11; moved up 12/12, commish): right after the welcome card, before the tour stops
   // (TR.back holds the tour, which resumes after Done / Not now). Skip on the welcome card still gets it once at the end. Owners get it once
   // OWNER_ALERTS is true (flip it with PUSH_PLAN phase 3: the backend's pushkey/pushsub are still commish-only); the commish now.
@@ -7397,7 +7426,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return "";
     return Notification.permission === "default" || (Notification.permission === "granted" && !pushIsOn()) ? "ask" : ""; }
   function alertsCard() { var ios = phoneOS() === "ios", st = TR.stage, li = function (i, b, t) { return '<li><span>' + i + '</span><p><b>' + b + '</b>' + t + '</p></li>'; }, h, go, no = "";
-    if (st === "ask") { h = '<div class="tkick">' + (TR.back ? 'Before the tour' : 'One last thing') + '</div><h2>🔔 Turn on alerts</h2><ul>' +
+    if (st === "ask") { h = '<div class="tkick">' + 'One more thing' + '</div><h2>🔔 Turn on alerts</h2><ul>' +
         li("📣", "This is how MAFFL HQ reaches you.", "Trade offers, DMs, @mentions and commish alerts come straight to this phone. No texts, and no emails unless you turn them on in Settings.") +
         li("⚠️", (ios ? "iPhone" : "Your phone") + " asks once: tap Allow.", ios ? "If you tap Don't Allow, it won't ask again, and you'd have to turn alerts on in Settings → Notifications → MAFFL HQ." : "If you block it, you'd have to turn alerts on in Chrome's site settings for MAFFL HQ.") + '</ul>';
       go = "Turn on alerts"; no = "Not now"; }
@@ -7405,7 +7434,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         (ios ? li("🌙", "Using a Focus?", "Personal, Work or Sleep can hide alerts. Add MAFFL HQ to its allowed apps in Settings → Focus, or alerts arrive quietly in Notification Center.") : '') + '</ul>'; go = "Done"; }
     else if (st === "icon") { h = '<h2>🔔 Want alerts?</h2><ul>' + li("📲", "Alerts only work from the Home Screen icon.", ios ? "In Safari, tap Share, then Add to Home Screen, and open MAFFL HQ from there." : "In Chrome, tap ⋮, then Add to Home screen, and open MAFFL HQ from there.") + '</ul>'; go = "Got it"; }
     else { h = '<h2>Alerts are off</h2><ul>' + li("🔕", TR.err ? "That didn't work." : "No problem.", TR.err ? " " + esc(TR.err) + ". Tell the commish if it keeps happening." : ios ? "You can turn them on any time in Settings → Notifications → MAFFL HQ." : "You can turn them on any time in Chrome's site settings for MAFFL HQ.") + '</ul>'; go = "Got it"; }
-    if (TR.back && st !== "ask") go = "Show me around ›";
+    if (TR.back && st !== "ask") go = TR.back.steps && TR.back.steps.length ? "Show me around ›" : offSeason() ? "See my 2026 season ›" : "Done";
     tourPaint("", '<div class="twel">' + h + '<div class="tbtn"><button id="tskip">' + no + '</button><small></small><button class="go" id="tnext">' + go + '</button></div></div>');
   }
   function alertsNext() {
@@ -7428,21 +7457,23 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!w && (!TOUR[t] || store(tourKey(t)))) return;
     setTimeout(function () { if (tourBusy() || !ME) return;
       if (w) { if (!store(tourKey("welcome")) && !CH.open) tourWelcome(); return; }
-      if (t === "chat" ? CH.open : CUR_TAB === t && !CH.open) tourStart(t); }, 700); }
+      var here = function () { return t === "chat" ? CH.open : CUR_TAB === t && !CH.open; };
+      if (here() && !tourStart(t)) setTimeout(function () { if (!tourBusy() && ME && here()) tourStart(t); }, 1800); }, 700); } // a screen still loading gets one more look
   function tourNavTop() { var n = $("tabs"); return n ? n.getBoundingClientRect().top : window.innerHeight; }
   function tourWelcome() { store(tourKey("welcome"), "1"); if (CUR_TAB !== "home") tab("home"); TR = { t: "welcome", i: null, steps: TOUR_STEPS }; tourDraw(); }
   function tourCard() { var first = (ME.owner || "").split(" ")[0];
     tourPaint("", '<div class="twel"><img src="../maffl-logo-192.png" alt=""><div class="tkick">' + (first ? 'Welcome, ' + esc(first) : 'Welcome') + '</div>' +
-      '<h2>Your new MAFFL HQ</h2>' +
-      '<ul><li><span>👤</span><p><b>It\'s yours now.</b> You have your own login: your team, your chats and your alerts, all in one place.</p></li>' +
-      '<li><span>🤝</span><p><b>Trades live here.</b> Make offers with players and credits, talk them through, and the commish pushes the deal to ESPN for you.</p></li>' +
-      '<li><span>🏈</span><p><b>ESPN, for now:</b> lineups, free agents and waivers. That list gets shorter as we go.</p></li>' +
-      '<li><span>🚀</span><p><b>It keeps getting better.</b> More of the league moves in here by next season.</p></li></ul>' +
-      '<div class="tbtn"><button id="tskip">Skip</button><small></small><button class="go" id="tnext">Let\'s go ›</button></div></div>');
+      '<h2>The new MAFFL HQ</h2>' +
+      '<ul><li><span>👂</span><p><b>We heard you.</b> The old site was clutter, and none of it was about you. This one is built around your team.</p></li>' +
+      '<li><span>📖</span><p><b>It\'s not a sidecar anymore.</b> Doubled points, credits and adjustments are real MAFFL rules ESPN doesn\'t know about. They live here.</p></li>' +
+      '<li><span>🤝</span><p><b>Trades run here.</b> Offer players and credits, talk it through, and the commish pushes the deal to ESPN.</p></li>' +
+      '<li><span>🏈</span><p><b>ESPN, for now:</b> lineups, free agents and waivers.</p></li></ul>' +
+      '<p class="meta" style="text-align:center;margin-top:6px">Each tab shows you around the first time you open it.</p>' +
+      '<div class="tbtn"><button id="tskip">Skip</button><small></small><button class="go" id="tnext">' + (offSeason() ? 'See my 2026 season ›' : 'Let\'s go ›') + '</button></div></div>');
   }
   function tourStart(t) { var vh = tourNavTop(), steps = (TOUR[t] || []).filter(function (s) { var el = document.querySelector(s[0]); if (!el) return false;
       var r = el.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top + Math.min(r.height, 60) <= vh; });
-    store(tourKey(t), "1"); if (!steps.length) return; TR = { t: t, steps: steps, i: 0 }; tourDraw(); }
+    if (!steps.length) return false; store(tourKey(t), "1"); TR = { t: t, steps: steps, i: 0 }; tourDraw(); return true; } // nothing on screen yet: try again next visit
   // One spotlight step: el = target, text = line, n/of = counter. A tab button (inside the nav) gets a gold ring; anything else a cut-out.
   function tourSpot(el, title, text, n, of) {
     var r = el.getBoundingClientRect(), pad = 6, nav = tourNavTop(), inNav = r.top >= nav - 1, last = n === of;
@@ -7452,7 +7483,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     tourPaint(inNav ? "" : '<div class="thole" style="left:' + hole.l + 'px;top:' + hole.t + 'px;width:' + hole.w + 'px;height:' + hole.h + 'px"></div>',
       (inNav ? '<div class="tring" style="left:' + hole.l + 'px;top:' + (r.top - 2) + 'px;width:' + hole.w + 'px;height:' + (r.height + 4) + 'px"></div>' : '') +
       '<div class="tbub ' + (below ? 'dn' : 'up') + '" style="' + pos + 'px"><i class="tarr" style="left:' + (ax - (window.innerWidth - bw) / 2) + 'px"></i>' +
-      (title ? '<h3>' + esc(title) + '</h3>' : '') + '<p>' + esc(text) + '</p><div class="tbtn"><button id="tskip">' + (last ? '' : 'Skip') + '</button><small>' + n + ' / ' + of + '</small><button class="go" id="tnext">' + (last ? (TR && TR.t === "welcome" && (TR.steps[TR.i] || [])[1] === "#chip" ? 'Open Settings ›' : 'Got it') : 'Next ›') + '</button></div>' +
+      (title ? '<h3>' + esc(title) + '</h3>' : '') + '<p>' + esc(text) + '</p><div class="tbtn"><button id="tskip">' + (last ? '' : 'Skip') + '</button><small>' + (of > 1 ? n + ' / ' + of : '') + '</small><button class="go" id="tnext">' + (last ? (TR && TR.t === "welcome" && (TR.steps[TR.i] || [])[1] === "#chip" ? 'Open Settings ›' : 'Got it') : 'Next ›') + '</button></div>' +
       '<button class="tx" id="tx" aria-label="Close tour">✕</button></div>', inNav ? "" : "hole");
   }
   function tourPaint(cut, h, mode) { var o = $("tour"); o.className = "tour on" + (mode ? " " + mode : ""); o.style.setProperty("--navtop", tourNavTop() + "px");
@@ -7472,7 +7503,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       if (r.top < 0 || r.top + Math.min(r.height, 60) > nav) { el.scrollIntoView({ block: "center" }); r = el.getBoundingClientRect(); if (r.top < 0 || r.top + Math.min(r.height, 60) > nav) return tourNext(); }
       return tourSpot(el, s[2], typeof s[3] === "function" ? s[3]() : s[3], TR.i + 1, TR.steps.length); }
     var st = TR.steps[TR.i], e2 = document.querySelector(st[0]); if (!e2) return tourNext();
-    tourSpot(e2, "", st[1], TR.i + 1, TR.steps.length);
+    tourSpot(e2, "", typeof st[1] === "function" ? st[1]() : st[1], TR.i + 1, TR.steps.length);
   }
   function tourNext() { if (!TR) return;
     if (TR.t === "alerts") return alertsNext();
