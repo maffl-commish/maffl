@@ -336,6 +336,31 @@ After the switch, the **App at root** workflow rebuilds the root `index.html` + 
    each owner their 📨 Invite from the desk.
 10. **Announce:** launch post. Watch desk + Apps Script executions for the first evening.
 
+### Switch day runbook (commish 12/16: the season wrap-up is the invite)
+
+The championship (Week 17) should go final Monday night, Jan 4, 2027. Owners get one league email on Tuesday morning,
+Jan 5, as the "go" signal; the commish texts anyone who hasn't signed in after that. Until then a 🚧 curtain keeps
+everyone out of MAFFL HQ while the wrap-up is done.
+
+1. **Mon night, when the championship goes final:** `python3 _ops/scripts/site_hold.py on`, commit, push. Every page
+   owners can open (classic home, Pulse, credits, rules, …, and the app) jumps to `hold/` ("under construction, back
+   Tuesday morning"). Phones catch up within ~10 minutes. The app and robots still read the data pages as text.
+   The commish walks past it on any phone signed in as the commish; elsewhere `?hold=pass` once, or tap the 🚧 cone 5 times.
+   It's a curtain, not a lock: ESPN shows the scores and the repo is public.
+2. **Tue ~5 AM:** the ESPN pull publishes Week 17. After any robot push, `site_hold.py status`; if a page lost the
+   curtain, `on` again and push.
+3. **Tue morning, commish (curtain up, desk works):** `CREDIT_SYNC=live`, approve Week 17 credit awards, record prizes
+   and payouts, settle promotions/relegations (Showdowns), flip the desk Season switch to Off-season (Your 2026 season
+   cards). Provisional divisions can go up once credits are issued.
+4. **The switch:** tag `classic-final`, `reel_cutover.py switch`, commit, push; check App at root + Pages. The curtain
+   carries over (the root app is built from `lab/index.html`, and `classic.html` keeps it).
+5. **Lift it:** `site_hold.py off`, commit, push. Wait ~10 minutes, then open the site in a private tab (not signed in)
+   to see what owners see.
+6. **Go:** the commish sends the league email with https://maffl-commish.github.io/maffl/. Owners sign in with Google
+   or an emailed code and claim their team (an email on file links by itself; others wait on desk 🙋 Team claims).
+   Desk → Owner access shows who's in; text the rest. Steps 7, 8 and 10 above still apply; old passphrases off once
+   everyone is in.
+
 ### After go-live: how development continues
 
 Every push to `main` is live for 21 owners. New or risky features ship **behind the beta flag first** (Owners
