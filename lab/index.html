@@ -922,6 +922,14 @@
   .dsk details>summary::-webkit-details-marker{display:none}.dsk details>summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .15s}.dsk details>summary>span:first-child{flex:1}.dsk details[open]>summary::after{transform:rotate(90deg)}
   .dsk .dstep{font-weight:600;font-size:15px;color:var(--navy)}.dsk .ditem .meta .dwhen{margin:0;font-size:13px}
   .dsk details summary{cursor:pointer}
+  .aw .awn{margin:4px 0 8px}.aw .awseg{margin:0}.awbar{display:flex;gap:6px;align-items:center;margin:8px 0 4px}.awbar .field{flex:1;min-width:0;margin:0;padding:8px 10px;font-size:15px}.awbar .chip2{flex:none;padding:6px 9px}
+  .aw details{border-top:1px solid var(--border)}.aw details>summary{display:flex;align-items:center;gap:8px;list-style:none;padding:9px 0;min-height:44px}
+  .aw details>summary>span{flex:1;min-width:0;display:flex;flex-direction:column}.aw details>summary b{font:600 15px var(--body);color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aw details>summary small{font:500 12px var(--body);color:var(--muted)}.aw .awt{font:700 15px var(--display);font-style:normal;color:var(--gold-dark)}
+  .awl{padding:0 0 8px}.awr{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:14px;line-height:1.3;border-top:1px dashed var(--border)}.awl .awr:first-child{border-top:0}
+  .awr .awk{flex:0 0 58px;font:600 12px var(--body);color:var(--muted)}.awr .awk i{font-style:normal;font-size:11px;background:var(--navy-soft);border-radius:4px;padding:0 4px;margin-left:2px}
+  .awr .awm{flex:1;min-width:0;color:var(--ink2)}.awr .awm b{color:var(--navy);font-weight:600}.awr .awc{flex:none;font:700 13px var(--body);color:var(--gold-dark)}
+  .awflat{border-top:1px solid var(--border);padding-top:4px}.aw .awx{margin-top:10px}.aw .awx .b{padding:8px 6px}
   .cbot{margin-top:4px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--surface);font-size:14px;line-height:1.4;white-space:pre-line}
   .cbot.fail{border-color:#f0c4c4;background:#fdf3f3}.cbot.ok{border-color:#cdebdf}
   .cempty{text-align:center;color:var(--muted);font-size:14px;padding:40px 10px;line-height:1.5}
@@ -6415,6 +6423,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!b.dataset.acc) { b.dataset.acc = 1; b.addEventListener("toggle", function (e) { var x = e.target; if (x.tagName === "DETAILS" && x.dataset.sec) DK.secs[x.dataset.sec] = x.open; }, true); }
     b.scrollTop = st;
     var scOn = b.querySelector(".scwk .chip2.on"); if (scOn) scOn.parentNode.scrollLeft = scOn.offsetLeft - 60; // 🗓️ keep the picked week in view
+    awWire();
     var dq = $("dkq"); if (dq) dq.oninput = function () { var at = dq.selectionStart; DK.q = dq.value; drawDesk(); var d2 = $("dkq"); if (d2) { d2.focus(); d2.setSelectionRange(at, at); } };
     var ib = $("dkicon"); if (ib) ib.onclick = deskIconOn;
     var pb = $("dkpush"); if (pb) pb.onclick = pushOn;
@@ -6805,6 +6814,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var el;
     if ((el = e.target.closest("[data-desk-open]"))) { e.preventDefault(); openDesk(); return; }
     if (!DK.open || !e.target.closest("#desk")) return;
+    if ((el = e.target.closest("[data-awv]"))) { AW.view = el.dataset.awv; awRedraw(); return; }
+    if ((el = e.target.closest("[data-awt]"))) { AW.tier = el.dataset.awt; awRedraw(); return; }
+    if (e.target.closest("[data-awshare]")) { awShare(); return; }
+    if (e.target.closest("[data-awcsv]")) { awDownload(); return; }
     if ((el = e.target.closest("[data-dkf]"))) { DK.filter = el.dataset.dkf; DK.openRow = null; drawDesk(); return; }
     if ((el = e.target.closest("[data-dktile]"))) { deskTileBox(el.dataset.dktile); return; }
     if ((el = e.target.closest("[data-dkopen]"))) { DK.secs = DK.secs || {}; DK.secs["g_" + el.dataset.dkopen] = true; drawDesk();
@@ -7569,12 +7582,68 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var h = '';
     if (pend.length && part !== "earned") h += acc("awards", "🏅 Credit awards to issue", pend.length, pend.map(function (a) { return row(a, true); }).join("") +
       (pend.length > 1 ? '<div class="btns">' + deskBtn("awardall", "", "✓ Approve all " + pend.length, 1) + '</div>' : '') + '<p class="meta">Approving posts them to the official ledger (credit sync).</p>', 1);
-    if (earned.length && part !== "todo") { var tot = {}; earned.forEach(function (a) { tot[a.team] = (tot[a.team] || 0) + a.credits; });
-      h += '<div class="dsk"><details><summary>🏅 Credits earned so far · ' + earned.length + ' (issued after Week 17)</summary>' +
-        '<p class="meta" style="margin:6px 0">' + Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; }).map(function (t) { return esc(t) + ' +' + tot[t]; }).join(" · ") + '</p>' +
-        earned.map(function (a) { return row(a, false); }).join("") + '<p class="meta">Nothing to do yet. After Week 17 these turn into approve cards here.</p></details></div>'; }
+    if (earned.length && part !== "todo") { var cr = earned.reduce(function (n, a) { return n + (+a.credits || 0); }, 0);
+      h += '<div class="dsk"><details data-sec="awearned"><summary><span>🏅 Credits earned so far</span><span class="stp gold">+' + cr + '</span></summary>' +
+        '<div class="aw" id="awbox">' + awBoxHTML(earned) + '</div></details></div>'; }
     return h;
   }
+  // 🏅 Credits earned so far (commish 12/16: the season-long list got too long to scan). By team (one tap-to-open row per team, totals
+  // on the row) or by award, an Upper/Lower filter and a search over everything; Share/CSV takes the whole list elsewhere. Every
+  // credit and its score is still here; only the layout changed.
+  var AW = { view: "team", tier: "", q: "" };
+  var AW_SHORT = { "Highest Weekly Score": "Weekly high", "Most Team Points Scored": "Most points", "Largest Blowout Victory": "Blowout", "Individual High Score": "Top player", "Survivor Bonus": "Survivor" };
+  function awShort(a) { return AW_SHORT[a.award] || a.award; }
+  function awTierName(a) { return a.tier === "U" ? "Upper" : a.tier === "L" ? "Lower" : ""; }
+  function awWk(a) { return a.week ? "Wk " + a.week : "Season"; }
+  function awBit(a) { // the score part of the detail, without the tier and week it already shows
+    var s = String(a.detail || "").replace(/^(Upper|Lower)-Tier\s*/i, "").replace(/^·\s*/, "").replace(/^Week\s*\d+\s*(·\s*)?/i, "");
+    return /^survivor winner$/i.test(s) ? "" : s; }
+  function awSort(a, b) { return (a.tier === b.tier ? 0 : a.tier === "U" ? -1 : 1) || (+a.week || 99) - (+b.week || 99) || String(a.award).localeCompare(b.award); }
+  function awMatch(a, q) { if (!q) return true; // words AND; "wk 5"/"week 5" is one word; a number matches whole (wk 1 isn't wk 14)
+    var hay = [a.team, a.owner, a.award, awShort(a), awBit(a), awTierName(a), a.week ? "wk" + a.week : "season", "+" + a.credits].join(" ").toLowerCase();
+    return q.toLowerCase().replace(/\b(?:wk|week)\s*(\d+)/g, "wk$1").split(/\s+/).filter(Boolean).every(function (w) {
+      return /\d$/.test(w) ? new RegExp("(^|[^0-9.])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![0-9])").test(hay) : hay.indexOf(w) >= 0; }); }
+  function awRow(a, mid) { return '<div class="awr"><span class="awk">' + awWk(a) + (AW.tier || AW.view === "team" ? '' : ' <i>' + a.tier + '</i>') + '</span><span class="awm">' + mid + '</span><span class="awc">+' + a.credits + '</span></div>'; }
+  function awGroup(key, title, sub, n, inner) { return '<details data-sec="aw_' + esc(key) + '"' + (DK.secs && DK.secs["aw_" + key] ? ' open' : '') + '><summary><span><b>' + title + '</b><small>' + sub + '</small></span><i class="awt">+' + n + '</i></summary><div class="awl">' + inner + '</div></details>'; }
+  function awBoxHTML(earned) {
+    var list = earned.filter(function (a) { return !AW.tier || a.tier === AW.tier; }).slice().sort(awSort), plur = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); };
+    var h = '<p class="meta awn">Issued after Week 17. Nothing to do yet: then they turn into approve cards here.</p>' +
+      '<div class="seg seg2 awseg">' + [["team", "By team"], ["award", "By award"]].map(function (v) { return '<button data-awv="' + v[0] + '"' + (AW.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="awbar"><input class="field" id="awq" type="search" placeholder="Search team, award, week" value="' + esc(AW.q) + '" autocomplete="off">' +
+      [["", "All"], ["U", "Upper"], ["L", "Lower"]].map(function (t) { return '<button class="chip2' + (AW.tier === t[0] ? ' on' : '') + '" data-awt="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>';
+    if (AW.q) { var hit = list.filter(function (a) { return awMatch(a, AW.q); });
+      h += '<p class="meta awn">' + (hit.length ? plur(hit.length, "credit") + ' match' + (hit.length === 1 ? 'es' : '') : 'Nothing matches “' + esc(AW.q) + '”') + '</p>' +
+        (hit.length ? '<div class="awl awflat">' + hit.map(function (a) { return awRow(a, '<b>' + esc(a.team) + '</b> ' + esc(awShort(a)) + (awBit(a) ? ' · ' + esc(awBit(a)) : '')); }).join("") + '</div>' : ''); }
+    else if (AW.view === "award") { var by = {}, order = [];
+      list.forEach(function (a) { if (!by[a.award]) { by[a.award] = []; order.push(a.award); } by[a.award].push(a); });
+      order.sort(function (x, y) { return by[y].length - by[x].length; });
+      h += order.map(function (k) { var g = by[k], n = g.reduce(function (s, a) { return s + (+a.credits || 0); }, 0), teams = {}; g.forEach(function (a) { teams[a.team] = 1; });
+        return awGroup("a_" + k, esc(k), plur(g.length, "award") + ' · ' + plur(Object.keys(teams).length, "team"), n, g.map(function (a) { return awRow(a, '<b>' + esc(a.team) + '</b>' + (awBit(a) ? ' ' + esc(awBit(a)) : '')); }).join("")); }).join(""); }
+    else { var bt = {}, tn = [];
+      list.forEach(function (a) { if (!bt[a.team]) { bt[a.team] = []; tn.push(a.team); } bt[a.team].push(a); });
+      var sum = function (g) { return g.reduce(function (s, a) { return s + (+a.credits || 0); }, 0); };
+      tn.sort(function (x, y) { return sum(bt[y]) - sum(bt[x]) || x.localeCompare(y); });
+      h += tn.map(function (t) { var g = bt[t], tiers = {}; g.forEach(function (a) { tiers[awTierName(a)] = 1; });
+        return awGroup("t_" + t, esc(t), plur(g.length, "award") + ' · ' + Object.keys(tiers).join("/"), sum(g), g.map(function (a) { return awRow(a, esc(awShort(a)) + (awBit(a) ? ' · <b>' + esc(awBit(a)) + '</b>' : '')); }).join("")); }).join(""); }
+    return h + '<div class="btns awx"><button class="b sm" data-awshare="1">📤 Share list</button><button class="b sm" data-awcsv="1">⬇️ Download CSV</button></div>';
+  }
+  function awEarned() { return ((DESK || {}).awards || []).filter(function (a) { return a.status === "EARNED"; }); }
+  function awRedraw(keepQ) { var bx = $("awbox"); if (!bx) return; var at = keepQ && $("awq") ? $("awq").selectionStart : null; bx.innerHTML = awBoxHTML(awEarned()); awWire();
+    if (at != null) { var q = $("awq"); q.focus(); try { q.setSelectionRange(at, at); } catch (e) {} } }
+  function awWire() { var q = $("awq"); if (q) q.oninput = function () { AW.q = q.value; awRedraw(true); }; }
+  function awText() { var e = awEarned().slice().sort(awSort), bt = {}, tn = [], cr = 0;
+    e.forEach(function (a) { cr += +a.credits || 0; if (!bt[a.team]) { bt[a.team] = []; tn.push(a.team); } bt[a.team].push(a); });
+    var sum = function (g) { return g.reduce(function (s, a) { return s + (+a.credits || 0); }, 0); };
+    tn.sort(function (x, y) { return sum(bt[y]) - sum(bt[x]) || x.localeCompare(y); });
+    return "MAFFL credits earned so far: +" + cr + " in " + e.length + " awards (issued after Week 17)\n\n" + tn.map(function (t) {
+      return t + " +" + sum(bt[t]) + "\n" + bt[t].map(function (a) { return "  " + awWk(a) + " · " + awTierName(a) + " · " + awShort(a) + (awBit(a) ? " · " + awBit(a) : "") + " · +" + a.credits; }).join("\n"); }).join("\n\n"); }
+  function awCsv() { var c = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return ["team,owner,tier,award,week,credits,detail,status"].concat(awEarned().slice().sort(awSort).map(function (a) { return [a.team, a.owner, awTierName(a), a.award, a.week || "", a.credits, a.detail, a.status].map(c).join(","); })).join("\n") + "\n"; }
+  function awShare() { var t = awText();
+    if (navigator.share) { navigator.share({ title: "MAFFL credits earned so far", text: t }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(t).then(function () { toast("Copied ✓"); }, function () { toast("Couldn't copy"); }); } catch (e) { toast("Couldn't copy"); } }
+  function awDownload() { try { var u = URL.createObjectURL(new Blob([awCsv()], { type: "text/csv" })), a = document.createElement("a");
+    a.href = u; a.download = "maffl-credits-earned-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); } catch (e) { toast("Couldn't download"); } }
 
   // ---------- 🌅 daily run (REEL in-season mode; backend daily.js, GET action=daily) ----------
   // The daily run (5 AM + 5 PM ET) has scores, records, Coach, Survivor and roster moves straight from ESPN, plus
