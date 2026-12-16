@@ -45,21 +45,22 @@ function signin_(b) {
 // A team picked otherwise → a claim for the desk. No team yet → the app asks which team is theirs (ticket, 30 min).
 function afterId_(id, b) {
   var o = ownerByLogin_(id.email);
-  if (o) return signInAs_(o, id.how);
+  if (o) return signInAs_(o, id.how, id.email);
   var inv = b.invite ? inviteOwner_(b.invite) : null;
-  if (inv) { linkEmail_(inv, id.email, id.how, "invite"); return signInAs_(ownerRow_(inv.owner), id.how); }
+  if (inv) { linkEmail_(inv, id.email, id.how, "invite"); return signInAs_(ownerRow_(inv.owner), id.how, id.email); }
   var pick = b.owner ? ownerRow_(b.owner) : null;
   if (pick && !ghostRow_(pick)) {
-    if (onFile_(pick).indexOf(id.email) >= 0) { linkEmail_(pick, id.email, id.how, "onfile"); return signInAs_(ownerRow_(pick.owner), id.how); }
+    if (onFile_(pick).indexOf(id.email) >= 0) { linkEmail_(pick, id.email, id.how, "onfile"); return signInAs_(ownerRow_(pick.owner), id.how, id.email); }
     return claimOpen_(pick, id);
   }
   return { ok: false, needTeam: true, ticket: ticketPut_(id), email: id.email, inviteBad: !!b.invite };
 }
-function signInAs_(o, how) {
+function signInAs_(o, how, email) {
   if (!o) return { ok: false, error: "Unknown owner" };
   if (String(o.locked) === "Y") return { ok: false, error: "Locked by the commish. Text him." };
   if (!o.salt) { var s = Utilities.getUuid(); setCell_("Owners", o._row, "salt", s); o.salt = s; } // never had a passphrase: the token needs a salt
   log_(o.owner, "signin", how, "", "", "");
+  firstSeen_(o, how, email);
   var r = me_(o); r.token = token_(o); r.how = how; return r;
 }
 function linkEmail_(o, email, how, via) {
@@ -69,6 +70,35 @@ function linkEmail_(o, email, how, via) {
   log_(o.owner, "login_link", how, via, "", ""); // no address in Events
   deskPost_("note", "🔐 " + (o.team || o.owner) + " (" + o.owner + ") signs in with " + (how === "google" ? "Google" : "an emailed code") + " now, as " + email +
     (via === "invite" ? ", from your invite link." : via === "onfile" ? ", the email on file." : "."), o.owner, "LINKED");
+}
+
+// ---------------------------------------------------------------- 👋 first sign-in email to the commish (commish 12/16)
+// "Email me upon each person's first login… first impressions." From go-live (FIRSTMAIL_FROM, Tue Jan 5 2027 midnight ET;
+// a Script property of that name moves it), the first time each person signs in, the commish (and only the commish) gets
+// one email. A person = an email address (Google and a code with the same address count once); a passphrase sign-in
+// counts once per team, since a passphrase can't tell co-owners apart. The commish's own sign-ins never send one.
+// Who's been counted lives in the FIRST_SEEN Script property as hashed keys (no addresses), so nothing is sent twice.
+var FIRSTMAIL_FROM = Date.UTC(2027, 0, 5, 5);
+function firstSeen_(o, how, email) {
+  try {
+    if (!o || String(o.is_commish) === "Y" || ghostRow_(o)) return;
+    var from = Number(prop_("FIRSTMAIL_FROM")) || FIRSTMAIL_FROM; if (Date.now() < from) return;
+    var em = emailNorm_(email), key = em ? "e" + hmac_("fs:" + em, pepper_(true)).slice(0, 16) : "p" + hmac_("fp:" + norm_(o.owner), pepper_(true)).slice(0, 16);
+    var seen = {}; try { seen = JSON.parse(prop_("FIRST_SEEN") || "{}"); } catch (e) {}
+    if (seen[key]) return;
+    seen[key] = norm_(o.owner); setProp_("FIRST_SEEN", JSON.stringify(seen));
+    var people = Object.keys(seen).length, teams = {}; Object.keys(seen).forEach(function (k) { teams[seen[k]] = 1; });
+    var all = owners_().filter(function (x) { return !ghostRow_(x) && x.team; }).length, nt = Object.keys(teams).length;
+    var when = Utilities.formatDate(new Date(), "America/New_York", "EEE MMM d, h:mm a"), via = how === "google" ? "Google" : how === "passphrase" ? "a passphrase" : "an emailed code";
+    if (mailLeft_() < 20) return;
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "MAFFL HQ 👋 First sign-in: " + o.owner + " (" + (o.team || o.owner) + ")",
+      o.owner + " just signed in to MAFFL HQ for the first time.\n\n" +
+      "Team: " + (o.team || o.owner) + (o.tier ? " (" + (String(o.tier) === "U" ? "Upper" : "Lower") + ")" : "") + "\n" +
+      "When: " + when + " ET\n" +
+      "How: " + via + (em ? ", as " + em : "") + "\n\n" +
+      "That's " + nt + " of " + all + " teams in so far (" + people + (people === 1 ? " person" : " people") + ").\n" +
+      "What they open from here: 📥 desk → 👀 Usage. Who's still out: 📥 desk → 👥 Owners → Owner access.\n" + APP_URL);
+  } catch (e) {} // never let the email get in the way of signing in
 }
 
 // ---------------------------------------------------------------- Google
@@ -153,7 +183,7 @@ function claimStatus_(b) {
   if (c.status === "PENDING") return { ok: false, pending: true, owner: c.owner, team: o.team };
   if (c.status === "DENIED") return { ok: false, denied: true, error: "The commish said that claim wasn't right. Text him." };
   setCell_("Claims", c._row, "key_hash", String(c.key_hash || "").split(" ").filter(function (k) { return k && k !== kh; }).join(" ")); // each phone's key works once
-  return signInAs_(ownerRow_(c.owner), String(c.how || "email"));
+  return signInAs_(ownerRow_(c.owner), String(c.how || "email"), String(c.email || ""));
 }
 
 // ---------------------------------------------------------------- invite links (desk → "Text the invite")

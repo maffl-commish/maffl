@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.20";
+var VERSION = "1.21";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -292,6 +292,7 @@ function login_(owner, pin) {
   if (!r.ok) return r;
   var o = r.viaPhrase || ownerRow_(r.owner); delete r.viaPhrase;
   r.token = token_(o); // the phone keeps this instead of the passphrase
+  if (typeof firstSeen_ === "function") firstSeen_(o, "passphrase", ""); // 👋 mod_signin: first sign-in email to the commish
   return r;
 }
 function withAuth_(b, fn) {

@@ -136,5 +136,42 @@ r = M.post({ action: "deskact", op: "invite", target: "Ed Peters", owner: "Ed Pe
 ok(!r.ok, "invites are commish only");
 ok(!M.sheet("Events").some((e) => e.join(" ").indexOf("@example.com") >= 0), "no email address is written to Events");
 
+// ---- co-owned team (commish 12/16: "if Brian claims the team… Ron can never get in?"): each co-owner signs in with his own
+//      email; the second one's claim goes to the desk like any other, and both stay in
+// ---- 👋 first sign-in email to the commish (commish 12/16): once per person, commish only, never for his own sign-ins
+M.reset(); M.prop("FIRSTMAIL_FROM", "1"); M.prop("GOOGLE_CLIENT_ID", CID);
+const first = () => M.mail().filter((m) => /First sign-in/.test(m.subj));
+const co = owners().filter((o) => /\//.test(o.owner) && !/ghost/i.test(o.owner + o.team))[0];
+ok(!!co, "the mock has a co-owned team", co && co.owner);
+const T2 = mike().token;
+ok(first().length === 0, "the commish's own sign-in sends no first sign-in email", first());
+const signCode = (email, extra) => { M.post({ action: "codesend", email }); return M.post(Object.assign({ action: "codecheck", email, code: lastCode(email) }, extra || {})); };
+const inv2 = desk(T2, { op: "invite", target: co.owner });
+r = signCode("owner1@example.com", { invite: inv2.code });
+ok(r.ok && r.owner === co.owner, "co-owner 1 claims the team with the invite link", r);
+ok(first().length === 1 && first()[0].to === "commish@maffl.test" && first()[0].subj.indexOf(co.owner) >= 0, "commish gets a first sign-in email", first().map((m) => m.subj));
+ok(/owner1@example\.com/.test(first()[0].body) && /1 of \d+ teams/.test(first()[0].body), "it says how they signed in and how many teams are in", first()[0].body);
+r = signCode("owner2@example.com");
+ok(!r.ok && r.needTeam, "co-owner 2 with his own email is asked which team", r);
+r = M.post({ action: "claim", ticket: r.ticket, owner: co.owner });
+ok(!r.ok && r.pending, "his claim on the already-claimed team waits on the desk", r);
+const k2 = r.key; d = M.post({ action: "desk", owner: "Mike Murello", pin: T2 });
+r = desk(T2, { op: "claimok", target: d.signin.claims.filter((c) => c.email === "owner2@example.com")[0].id });
+ok(r.ok, "commish approves co-owner 2", r);
+r = M.post({ action: "claimstatus", key: k2 });
+ok(r.ok && r.owner === co.owner, "co-owner 2 is in", r);
+const lg = String(owners().filter((o) => o.owner === co.owner)[0].logins);
+ok(lg.indexOf("owner1@example.com") >= 0 && lg.indexOf("owner2@example.com") >= 0, "both emails sign in to the team", lg);
+ok(first().length === 2, "co-owner 2 gets his own first sign-in email", first().map((m) => m.subj));
+r = signCode("owner1@example.com");
+ok(r.ok && r.owner === co.owner && first().length === 2, "co-owner 1 signing in again sends nothing new", first().length);
+r = M.post({ action: "login", pin: M.pins()["Ed Peters"] });
+ok(r.ok && first().length === 3 && /a passphrase/.test(first()[2].body), "a passphrase sign-in counts too", first().map((m) => m.subj));
+M.post({ action: "login", pin: M.pins()["Ed Peters"] });
+ok(first().length === 3, "and only once per team", first().length);
+ok(!first().some((m) => m.to !== "commish@maffl.test"), "first sign-in emails go to the commish only");
+M.reset(); M.prop("FIRSTMAIL_FROM", String(Date.now() + 864e5)); const nf = first().length; M.post({ action: "login", pin: M.pins()["Ed Peters"] });
+ok(first().length === nf, "nothing before go-live (FIRSTMAIL_FROM)");
+
 console.log(fails ? fails + " FAILED" : "ALL PASS");
 process.exit(fails ? 1 : 0);
