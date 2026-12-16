@@ -2437,7 +2437,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function wrapMs() { var w = (window.MAFFL_KEY_DATES || []).filter(function (d) { return d.id === "season-wrap"; })[0]; return w ? w.dueMs : Date.UTC(2027, 0, 5, 5); }
   function draftDate() { var d = (window.MAFFL_KEY_DATES || []).filter(function (x) { return x.id === "draft-2027"; })[0]; return d || { dueMs: Date.UTC(2027, 8, 6, 12), when: "Mon Sep 6 · Labor Day", label: "2027 auction draft" }; }
   // Key-date cards: date-driven (each row's lead days), only your tier's (next season's tier when you're moving), up to 3.
-  function offDates() { var now = Date.now(), me = teamOf(ME.owner), nt = me && me.tier ? nextTier(me) : "";
+  function offDates() { var now = nowMs(), me = teamOf(ME.owner), nt = me && me.tier ? nextTier(me) : "";
     return (window.MAFFL_KEY_DATES || []).filter(function (d) { return d.dueMs > now && d.dueMs - now < d.leadDays * 864e5 && (!d.tier || d.tier === "All" || d.tier.charAt(0) === nt); }).slice(0, 3).map(function (d) {
       var days = Math.ceil((d.dueMs - now) / 864e5);
       return { id: "deadline:" + d.id, alert: true, scope: "league", c: { eb: "⏰ Key date", t: d.label, face: '<div class="fc"><div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' left</small></div>' +
@@ -3194,7 +3194,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // 🗓️ Next season (commish 12/11): the draft countdown, your 2027 tier (division and schedule once posted), the next key
   // dates, and the 2026 weeks behind a button. Draft week adds the run of show and the ESPN draft room.
   function drawNextSeason() {
-    var me = teamOf(ME.owner), dd = draftDate(), now = Date.now(), days = Math.max(0, Math.ceil((dd.dueMs - now) / 864e5)), mv = moveOf(me), nt = nextTier(me), TN = { U: "Upper", L: "Lower" };
+    var me = teamOf(ME.owner), dd = draftDate(), now = nowMs(), days = Math.max(0, Math.ceil((dd.dueMs - now) / 864e5)), mv = moveOf(me), nt = nextTier(me), TN = { U: "Upper", L: "Lower" };
     var dweek = dd.dueMs - now < 7 * 864e5 && now < dd.dueMs + 5 * 3600e3;
     var h = '<div class="pad"><div class="card"><div class="eb">🗓️ Next season · 2027</div>' +
       (now < dd.dueMs ? '<div class="cd"><b>' + days + '</b><small>day' + (days === 1 ? '' : 's') + ' to the draft</small></div>' : '') +
