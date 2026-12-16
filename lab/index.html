@@ -2463,7 +2463,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (me.tier === "U" && mv === "down") return ["Tough year: you drop to Lower for 2027", "Every year the top Lower teams earn their way back up. Next year that can be you.", sd];
     if (me.tier === "L" && mv === "up") return [fin && /Lower title/.test(fin[3] || "") ? "Lower Tier champs, and you're moving up" : "You earned your way up to Upper", "You play 2027 in Upper, for the MAFFL title.", sd];
     if (mv === "showdown") return ["Your 2027 tier comes down to the " + (me.tier === "U" ? "Relegation" : "Promotion") + " Showdown", "Your series decides where you play next year.", false];
-    return me.w >= me.l ? ["A solid 2026, and a fresh shot at Upper in 2027", "You stay in Lower for 2027. A top-two finish moves you up.", sd] : ["A tough 2026, and a clean slate for 2027", "You stay in Lower for 2027. A top-two finish moves you up.", sd]; }
+    return me.w >= me.l ? ["A solid 2026, and a fresh shot at Upper in 2027", "You stay in Lower for 2027, and a safe finish earned you +5 credits. A top-two finish next year moves you up.", sd] : ["A tough 2026, and a clean slate for 2027", "You stay in Lower for 2027, and a safe finish earned you +5 credits. A top-two finish next year moves you up.", sd]; }
   // One or two highlights from the 2026 games: best week (and whether it led the league that week), biggest win.
   function seasonHighlights(o) { var y = 2026, top = {}, mine = [];
     (window.MATCHUPS_DATA || []).forEach(function (r) { if (r[0] !== y || future(r)) return; var k = r[1]; top[k] = Math.max(top[k] || 0, +r[4], +r[6]);
@@ -2482,9 +2482,15 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     // separate finish and credits cards, so nothing repeats).
     if (me && me.rank) { var mv = moveOf(me), fin = null; try { fin = psFin(psState(me.tier), me); } catch (e) {}
       var won = ev.filter(mineE).reduce(function (a, e) { return a + (+e.amount || 0) / String(e.owner).split("/").length; }, 0);
-      var crE = CREDIT_LOG.filter(function (r) { return norm(r.owner) === norm(ME.owner) && +r.season === 2026 && r.amount > 0 && r.approved !== false; }).reduce(function (a, r) { return a + r.amount; }, 0);
-      var sv = seasonVoice(me, mv, fin), hl = seasonHighlights(me.owner), more = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && !sameO(t.owner, me.owner) && t.credits > me.credits; }).length;
-      var crLine = 'You start 2027 with <b>' + me.credits + ' credit' + (me.credits === 1 ? '' : 's') + '</b>' + (more === 0 ? ', more than anyone in the league.' : more <= 6 ? '. Only ' + more + ' team' + (more === 1 ? ' has' : 's have') + ' more.' : '.');
+      // Credits earned in 2026 (commish 12/16: "Bob gets +5 … finishing safe in the Lower tier"): the finish credits by the
+      // rulebook's Earning Credits table, plus every 2026 bonus in the ledger (weekly highs, season awards). Until the commish
+      // issues the finish credits, they're added here so the card is right on day one; once the ledger has them, it counts them.
+      var OUTC = /safe|championship|playoff|promotion|relegation|consolation/i, log26 = CREDIT_LOG.filter(function (r) { return +r.season === 2026 && r.amount > 0 && r.approved !== false; });
+      var mineL = log26.filter(function (r) { return sameO(r.owner, ME.owner) || norm(r.owner) === norm(ME.owner); }), issued = mineL.some(function (r) { return OUTC.test(r.creditType || ""); });
+      var finCr = fin ? +fin[2] || 0 : me.tier === "L" && me.rank >= 5 ? 5 : 0, crE = issued ? mineL.reduce(function (a, r) { return a + r.amount; }, 0) : finCr + mineL.reduce(function (a, r) { return a + r.amount; }, 0);
+      var start = me.credits + (issued ? 0 : finCr), allIssued = log26.some(function (r) { return OUTC.test(r.creditType || ""); });
+      var sv = seasonVoice(me, mv, fin), hl = seasonHighlights(me.owner), more = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && !sameO(t.owner, me.owner) && t.credits > start; }).length;
+      var crLine = 'You start 2027 with <b>' + start + ' credit' + (start === 1 ? '' : 's') + '</b>' + (!allIssued || !issued ? '.' : more === 0 ? ', more than anyone in the league.' : more <= 6 ? '. Only ' + more + ' team' + (more === 1 ? ' has' : 's have') + ' more.' : '.');
       out.push({ id: "review:season", scope: "me", lead: true, c: { eb: "📖 Your 2026 season", t: sv[0], face: '<div class="fc"><h3>' + sv[0] + '</h3>' +
         (fin && sv[2] ? '<div class="nbadge">' + fin[0] + ' ' + fin[1] + '</div>' : '') + '<p class="fl">' + sv[1] + '</p>' +
         (hl.length ? '<div class="frows">' + hl.map(function (x) { return '<div class="frow"><span style="flex:0 0 26px">' + x[0] + '</span><span style="flex:1">' + x[1] + '</span></div>'; }).join("") + '</div>' : '') +
