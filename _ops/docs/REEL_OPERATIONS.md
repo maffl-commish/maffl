@@ -148,6 +148,7 @@ Staged (seed) rows: id prefix `TSD`/`PSD`/`MSD` or `stage = seed`; block Events 
 | `GITHUB_TOKEN` | Fine-grained PAT (Contents RW on the repo): credit ledger push + `daily-lines` dispatch | Commish (once; rotate before expiry) |
 | `DESK_KEY` | Shared secret for robots → desk posts (also a GitHub secret) | Commish |
 | `CREDIT_SYNC` | `live` = real ledger; anything else = TEST dry run | Commish at go-live |
+| `GOOGLE_CLIENT_ID` | Google sign-in Web client ID (not a secret; same value as `GOOGLE_CLIENT_ID` in the app). Empty = Google button hidden | Commish |
 | `PIN_PEPPER` | HMAC pepper for passphrases (auto-created; also cached 6 h in the script cache) | Backend — **never rotate casually: invalidates every passphrase and device token** |
 | `ESPN_S2`, `SWID` | ESPN cookies for live scores, rosters and the daily run (per-tier variants allowed, `mod_espn.js` `cookie_`) | Commish; renew when the desk says ESPN answered 401/403 (same values as the GitHub secrets) |
 | `LAST_DAILY`, `LAST_TICK`, `LAST_SYNC`, `TICK_DAILY`, `TICK_SENT[_n]`, `ELITE5_POSTED`, `SEED_AT`, `WP_PROBE` | Robot state | Backend |
@@ -188,8 +189,9 @@ watches the chain, retries once, pushes a phone report. **Apps Script time trigg
 3. **Credits:** perk/trade approved on the desk → Offers/Perks rows → ledger JSON pushed to `_ops/inbox/` →
    `credit-sync.yml` → `Credit_Log.csv` (gold) → `credits.html` → app balances. App shows approved-but-unposted
    moves immediately.
-4. **Identity:** commish issues passphrase (desk or Sheet menu) → hash in Owners → owner types it → device token on
-   the phone. New passphrase revokes old devices.
+4. **Identity:** commish texts a claim link (desk 📨 Invite) → owner signs in with Google or an emailed code → email
+   linked in Owners `logins` → device token on the phone. Or a passphrase (desk or Sheet menu) → hash in Owners.
+   New passphrase or Unlink revokes old devices.
 
 ## 4. Running it
 
@@ -330,7 +332,9 @@ After the switch, the **App at root** workflow rebuilds the root `index.html` + 
    passphrase; the desk's Owner access line shows how many are left). `STAGE = "live"` also stops the app honouring the
    `maffl_lab_api` test override. Old passphrases: Desk → Owner access → 🔐 Old passphrases → Turn off (no push).
 8. **Robots:** stop `pulse-draft.yml`'s Claude step; keep the data job.
-9. **Announce:** passphrase emails, launch post. Watch desk + Apps Script executions for the first evening.
+9. **Sign-in:** publish the Google app (Google Auth Platform → Audience → Publish app), set `SIGNIN_NEW = true`, then text
+   each owner their 📨 Invite from the desk.
+10. **Announce:** launch post. Watch desk + Apps Script executions for the first evening.
 
 ### After go-live: how development continues
 

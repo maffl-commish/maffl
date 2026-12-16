@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// 🔐 Sign in with Google or an emailed code, and claim your team (mod_signin). Runs the real backend on the mock.
+//   node _ops/tests/signin.js     → prints PASS/FAIL lines, exits 1 on any FAIL
+const { create } = require("./mock");
+const M = create({ quiet: true });
+let fails = 0;
+const ok = (c, msg, extra) => { console.log((c ? "PASS " : "FAIL ") + msg + (c || extra === undefined ? "" : "  → " + JSON.stringify(extra))); if (!c) fails++; };
+const CID = "123-test.apps.googleusercontent.com";
+const gtok = (claims) => "x." + Buffer.from(JSON.stringify(Object.assign({ aud: CID }, claims))).toString("base64url") + ".y";
+const owners = () => { const d = M.sheet("Owners"), h = d[0]; return d.slice(1).map((r) => Object.fromEntries(h.map((k, i) => [k, r[i]]))); };
+const lastCode = (to) => { const m = M.mail().filter((x) => x.to === to).slice(-1)[0]; return m && (/(\d{6})/.exec(m.subj) || [])[1]; };
+const mike = () => M.post({ action: "login", pin: M.pins()["Mike Murello"] });
+const desk = (tok, extra) => M.post(Object.assign({ action: "deskact", owner: "Mike Murello", pin: tok }, extra));
+
+// ---- email code: unknown address → pick a team → claim waits for the desk
+let r = M.post({ action: "codesend", email: "Stranger@Example.com " });
+ok(r.ok && r.minutes === 10, "code sent", r);
+const code = lastCode("stranger@example.com");
+ok(/^\d{6}$/.test(code || ""), "code email went to the normalized address");
+ok(M.mail().slice(-1)[0].body.indexOf(code) >= 0, "code is in the email body");
+r = M.post({ action: "codecheck", email: "stranger@example.com", code: code === "000000" ? "111111" : "000000" });
+ok(!r.ok && /4 tries left/.test(r.error), "wrong code counts down", r);
+r = M.post({ action: "codecheck", email: "stranger@example.com", code });
+ok(!r.ok && r.needTeam && /^[a-f0-9]{32}$/.test(r.ticket), "right code, no team yet → asks which team", r);
+const ticket = r.ticket;
+r = M.post({ action: "codecheck", email: "stranger@example.com", code });
+ok(!r.ok && /ran out/.test(r.error), "a code works once", r);
+r = M.post({ action: "claim", ticket, owner: "Ed Peters" });
+ok(!r.ok && r.pending && /^[a-f0-9]{40}$/.test(r.key), "claim for a team whose email doesn't match → pending", r);
+const key = r.key;
+ok(M.mail().some((m) => m.to === "commish@maffl.test" && /claims/.test(m.subj)), "commish gets an email about the claim");
+ok(!M.mail().some((m) => /ed@maffl\.test/.test(m.to)), "nothing goes to the owner being claimed");
+r = M.post({ action: "claimstatus", key });
+ok(!r.ok && r.pending, "still pending", r);
+
+// ---- desk sees it, approves it
+const T = mike().token;
+let d = M.post({ action: "desk", owner: "Mike Murello", pin: T });
+ok(d.signin && d.signin.claims.length === 1 && d.signin.claims[0].email === "stranger@example.com", "desk lists the claim", d.signin);
+r = desk(T, { op: "claimok", target: d.signin.claims[0].id });
+ok(r.ok, "approve", r);
+r = desk(T, { op: "claimok", target: d.signin.claims[0].id });
+ok(!r.ok && /Already approved/.test(r.error), "approve twice says already", r);
+r = M.post({ action: "claimstatus", key });
+ok(r.ok && r.owner === "Ed Peters" && /^t\./.test(r.token), "approved claim signs the phone in", r);
+const edTok = r.token;
+ok(M.post({ action: "summary", owner: "Ed Peters", pin: edTok }).ok !== false, "Ed's new token works for the summary");
+r = M.post({ action: "claimstatus", key });
+ok(!r.ok && r.gone, "the claim key works once", r);
+ok(String(owners().find((o) => o.owner === "Ed Peters").logins) === "stranger@example.com", "email linked on Owners");
+
+// ---- linked email signs straight in next time
+M.post({ action: "codesend", email: "stranger@example.com" });
+r = M.post({ action: "codecheck", email: "stranger@example.com", code: lastCode("stranger@example.com") });
+ok(r.ok && r.owner === "Ed Peters" && r.how === "email", "linked email signs straight in", r);
+
+// ---- email on file links at once (mock: first name @maffl.test for 2 of every 3 owners)
+const onFile = owners().find((o) => o.email && !o.logins && !/Murello/.test(o.owner) && !/ghost/i.test(o.team));
+M.post({ action: "codesend", email: onFile.email });
+r = M.post({ action: "codecheck", email: onFile.email, code: lastCode(onFile.email), owner: onFile.owner });
+ok(r.ok && r.owner === onFile.owner, "address on file for the picked team links at once", r);
+
+// ---- Google
+r = M.post({ action: "gsignin", credential: gtok({ email: "g@example.com", nonce: "n1" }), nonce: "n1" });
+ok(!r.ok && /wasn't for MAFFL HQ/.test(r.error), "with no script property, the built-in MAFFL HQ client ID is used", r);
+M.prop("GOOGLE_CLIENT_ID", CID);
+r = M.post({ action: "gsignin", credential: gtok({ email: "g@example.com", nonce: "n1" }), nonce: "n2" });
+ok(!r.ok && /match this phone/.test(r.error), "nonce must match", r);
+r = M.post({ action: "gsignin", credential: gtok({ email: "g@example.com", nonce: "n1", aud: "other" }), nonce: "n1" });
+ok(!r.ok && /wasn't for MAFFL HQ/.test(r.error), "token for another app is refused", r);
+r = M.post({ action: "gsignin", credential: gtok({ email: "g@example.com", nonce: "n1", email_verified: "false" }), nonce: "n1" });
+ok(!r.ok && /verified/.test(r.error), "unverified email is refused", r);
+r = M.post({ action: "gsignin", credential: gtok({ email: "g@example.com", nonce: "n1", bad: 1 }), nonce: "n1" });
+ok(!r.ok && /didn't accept/.test(r.error), "Google rejects a bad token", r);
+
+// invite link: desk makes one for Joe Reilly, Google sign-in with it links + signs in
+r = desk(T, { op: "invite", target: "Joe Reilly" });
+ok(r.ok && /^[A-F0-9]{12}$/.test(r.code), "desk makes an invite code", r);
+const inv = r.code;
+r = M.post({ action: "claimpeek", invite: inv.toLowerCase() });
+ok(r.ok && r.owner === "Joe Reilly", "invite link shows whose team", r);
+const g1 = gtok({ email: "Joe.R@Gmail.com", nonce: "n9" });
+r = M.post({ action: "gsignin", credential: g1, nonce: "n9", invite: inv });
+ok(r.ok && r.owner === "Joe Reilly" && r.how === "google", "Google + invite link signs Joe in", r);
+r = M.post({ action: "gsignin", credential: g1, nonce: "n9", invite: inv });
+ok(!r.ok && /already used/.test(r.error), "a Google token works once", r);
+r = M.post({ action: "gsignin", credential: gtok({ email: "joe.r@gmail.com", nonce: "n10" }), nonce: "n10" });
+ok(r.ok && r.owner === "Joe Reilly", "Joe's Google account signs straight in next time", r);
+r = M.post({ action: "claimpeek", invite: "ABCDEF123456" });
+ok(!r.ok, "a made-up invite code shows nothing", r);
+r = M.post({ action: "gsignin", credential: gtok({ email: "someone@else.com", nonce: "n11" }), nonce: "n11", invite: "ABCDEF123456" });
+ok(!r.ok && r.needTeam && r.inviteBad, "bad invite → asks which team, says the link didn't work", r);
+
+// ---- turn down a claim; unlink signs the team's phones out
+r = M.post({ action: "claim", ticket: r.ticket, owner: "Dan Reilly" });
+ok(r.pending, "second claim pending", r);
+const key2 = r.key;
+d = M.post({ action: "desk", owner: "Mike Murello", pin: T });
+r = desk(T, { op: "claimno", target: d.signin.claims[0].id });
+ok(r.ok, "turn down", r);
+r = M.post({ action: "claimstatus", key: key2 });
+ok(!r.ok && r.denied, "turned-down claim says so", r);
+ok(!(owners().find((o) => o.owner === "Dan Reilly").logins), "turned-down claim links nothing");
+d = M.post({ action: "desk", owner: "Mike Murello", pin: T });
+ok(d.signin.logins["Joe Reilly"] && d.signin.logins["Joe Reilly"][0] === "joe.r@gmail.com", "desk shows Joe's linked email", d.signin.logins);
+r = desk(T, { op: "unlink", target: "Ed Peters", email: "stranger@example.com" });
+ok(r.ok, "unlink", r);
+r = M.post({ action: "summary", owner: "Ed Peters", pin: edTok });
+ok(r.ok === false && r.auth === false, "unlink signs Ed's phones out", r);
+r = M.post({ action: "login", pin: M.pins()["Ed Peters"] });
+ok(r.ok && r.owner === "Ed Peters", "Ed's passphrase still works", r);
+ok(M.post({ action: "summary", owner: "Ed Peters", pin: r.token }).ok !== false, "and its new token works");
+
+// ---- owner with no passphrase at all (Tony Brooks in the mock) can sign in by email and use the app
+r = desk(T, { op: "invite", target: "Tony Brooks" });
+M.post({ action: "codesend", email: "tony@example.com" });
+r = M.post({ action: "codecheck", email: "tony@example.com", code: lastCode("tony@example.com"), invite: r.code });
+ok(r.ok && r.owner === "Tony Brooks", "owner with no passphrase signs in by email", r);
+ok(M.post({ action: "summary", owner: "Tony Brooks", pin: r.token }).ok !== false, "and the app works for him");
+d = M.post({ action: "desk", owner: "Mike Murello", pin: T });
+ok(d.noPin.indexOf("Tony Brooks") < 0, "desk no longer lists him as needing a passphrase", d.noPin);
+
+// ---- limits
+for (let i = 0; i < 3; i++) M.post({ action: "codesend", email: "spam@example.com" });
+r = M.post({ action: "codesend", email: "spam@example.com" });
+ok(!r.ok && /last hour/.test(r.error), "4th code to one address in an hour is refused", r);
+r = M.post({ action: "codesend", email: "not an email" });
+ok(!r.ok, "bad email refused", r);
+M.post({ action: "codesend", email: "five@example.com" });
+for (let i = 0; i < 5; i++) r = M.post({ action: "codecheck", email: "five@example.com", code: "999999" === lastCode("five@example.com") ? "999998" : "999999" });
+r = M.post({ action: "codecheck", email: "five@example.com", code: lastCode("five@example.com") });
+ok(!r.ok, "after 5 wrong tries the right code no longer works", r);
+r = M.post({ action: "desk", owner: "Ed Peters", pin: M.post({ action: "login", pin: M.pins()["Ed Peters"] }).token });
+ok(!r.ok, "desk is commish only");
+r = M.post({ action: "deskact", op: "invite", target: "Ed Peters", owner: "Ed Peters", pin: M.post({ action: "login", pin: M.pins()["Ed Peters"] }).token });
+ok(!r.ok, "invites are commish only");
+ok(!M.sheet("Events").some((e) => e.join(" ").indexOf("@example.com") >= 0), "no email address is written to Events");
+
+console.log(fails ? fails + " FAILED" : "ALL PASS");
+process.exit(fails ? 1 : 0);

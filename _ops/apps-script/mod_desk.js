@@ -96,12 +96,12 @@ function desk_(me) {
   return { ok: true, version: VERSION,
     access: openRequests_().map(function (r) { var o = ownerRow_(r.owner) || {}; return { owner: r.owner, team: o.team, ts: r.ts, note: String(r.note || ""), hasPin: !!o.pin_hash }; }),
     locked: owners.filter(function (o) { return String(o.locked) === "Y"; }).map(function (o) { return o.owner; }),
-    noPin: owners.filter(function (o) { return !o.pin_hash && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
+    noPin: owners.filter(function (o) { return !o.pin_hash && !String(o.logins || "") && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
     oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: legacyOn_(), legacyCan: LEGACY_PINS, // review B6; audit 12/12: desk switch
     post: POST_STEPS_.map(function (x) { var id = "post:" + x[0] + ":" + x[1]; return { id: id, perk: x[0], week: x[1], when: when[id] || x[2], done: !!done[id], at: doneAt[id] || "" }; }), // 🗓️ Season card checklist (commish 12/15)
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_() };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_(), signin: signDeskInfo_(owners) };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -178,6 +178,7 @@ function deskContactsSave_(me, b) {
   return { ok: true, n: plan.length, phones: np, emails: ne, contacts: deskContacts_() };
 }
 function deskAct_(me, b) {
+  if (b.op === "claimok" || b.op === "claimno" || b.op === "invite" || b.op === "unlink") return signDesk_(me, b); // 🔐 mod_signin
   if (b.op === "contacts") return deskContactsSave_(me, b); // 📇 commish enters or imports owner phone numbers (12/12)
   if (b.op === "pulsepick") return pulsePickAct_(me, b);
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };

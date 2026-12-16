@@ -11,6 +11,7 @@ stand-ins. Use them before every push that touches `lab/` or `_ops/apps-script/`
 | `contract.js` | The REEL data contract: fails if `WEEKS`, `SHORT_NAMES`, `REGISTRY_DATA`, `MAFFL`, `OWNERS_DATA` or the rulebook classes go missing. Runs in CI (`backend-check.yml`), the Pulse robot and credit sync. |
 | `postseason_rows.py` | The Weeks 15–17 gold labels the ESPN pull writes (Wild Card/Semifinal/Championship/3rd place vs series and no-stakes games, ties, 👻, missing games). `python3 _ops/tests/postseason_rows.py`. |
 | `regress_expected.txt` | The expected output. Refresh it (in the same commit) only when a behavior change is intended. |
+| `signin.js` | 🔐 Google / emailed-code sign-in and claim your team (`mod_signin.js`) on the mock: codes, limits, Google token checks (fake tokeninfo), invite links, desk approve / turn down / unlink. `node _ops/tests/signin.js`. |
 | `shoot.py` | Phone screenshots (390×844 @2x, iPhone) of `lab/index.html` against the mock, signed in as Mike (commish). Prints JS errors. |
 
 ```

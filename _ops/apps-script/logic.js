@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.19";
+var VERSION = "1.20";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -148,6 +148,7 @@ function route_(b) {
     switch (b.action) {
       case "login":   return (login_(b.owner, b.pin));
       case "request": return (request_(b.owner, b.note));
+      case "gsignin": case "codesend": case "codecheck": case "claim": case "claimstatus": case "claimpeek": return signin_(b); // 🔐 mod_signin
       case "react":   return (withAuth_(b, function (o) { return /[<>]/.test(String(b.emoji || "")) ? { ok: false, error: "Pick an emoji" } : log_(o.owner, "react", b.ref, b.emoji, b.week, b.on ? "on" : "off"); })); // the value is shown to other owners: never markup
       case "vote":    return (withAuth_(b, function (o) { return vote_(o.owner, b.poll, b.choice, b.week); }));
       case "summary": return (withAuth_(b, function (o) { return summary_(b.week, o.owner); }));
@@ -236,8 +237,10 @@ function pinOk_(o, pin) {
 }
 // Device token: handed out at sign-in and kept on the phone instead of the passphrase. Tied to the owner's salt, so a
 // new passphrase signs every old device out. Checking it writes nothing and is never rate-limited.
-function token_(o) { return "t." + hmac_("tok:" + o.salt + ":" + norm_(o.owner), pepper_(true)).slice(0, 40); }
-function tokenOk_(o, t) { var k = pepper_(false); return !!k && !!o.salt && String(t) === "t." + hmac_("tok:" + o.salt + ":" + norm_(o.owner), k).slice(0, 40); }
+// "tokv" (optional, mod_signin unlink) signs a team's phones out without touching its passphrase; empty = the old token.
+function tokSeed_(o) { return "tok:" + o.salt + (o.tokv ? ":" + o.tokv : "") + ":" + norm_(o.owner); }
+function token_(o) { return "t." + hmac_(tokSeed_(o), pepper_(true)).slice(0, 40); }
+function tokenOk_(o, t) { var k = pepper_(false); return !!k && !!o.salt && String(t) === "t." + hmac_(tokSeed_(o), k).slice(0, 40); }
 // Never let typed text become a Sheet formula: a string starting with = + - @ is stored with a leading ' (as text).
 function safe_(s) { s = String(s == null ? "" : s); return /^[=+\-@]/.test(s) ? "'" + s : s; }
 function cells_(row) { return row.map(function (v) { return typeof v === "string" ? safe_(v) : v; }); }
@@ -253,7 +256,7 @@ function setCell_(name, row, header, value) {
 //    (signed-in phones keep working on their tokens) and alerts the commish;
 //  · owner + passphrase: OWNER_FAILS wrong per owner per hour, then that owner's passphrase checks pause for the hour.
 // The commish can still lock someone by hand (Owners "locked" = Y).
-var OWNER_FAILS = 3, LOCK_FREE = { summary: 1, inbox: 1, chat: 1 }, NO_LOCK = { login: 1, board: 1, settings: 1, desk: 1, react: 1, track: 1, usage: 1 };
+var OWNER_FAILS = 3, LOCK_FREE = { summary: 1, inbox: 1, chat: 1 }, NO_LOCK = { login: 1, board: 1, settings: 1, desk: 1, react: 1, track: 1, usage: 1, codesend: 1, claimpeek: 1 }; // codesend: cache + mail only; claimpeek: a read
 function me_(o) { return { ok: true, owner: o.owner, team: o.team, tier: o.tier, commish: String(o.is_commish) === "Y" }; }
 function signedOut_(msg) { return { ok: false, auth: false, error: msg || "You've been signed out (new passphrase?). Sign in again." }; }
 function loginByPhrase_(pin) {
@@ -458,7 +461,7 @@ function menuUnlock() {
 // parts from GitHub one after another before it could answer (the summary behind the desk button included).
 // A part pushed WITHOUT a VERSION bump now waits up to 6 h to go live: always bump.
 // daily.js stays lazy (need_("daily")). Keep every file under ~90 KB.
-var PARTS = ["mod_trades", "mod_espn", "mod_social", "mod_desk", "mod_sched", "mod_offseason"];
+var PARTS = ["mod_trades", "mod_espn", "mod_social", "mod_desk", "mod_sched", "mod_offseason", "mod_signin"];
 // Pre-launch review B4: a part with a syntax error used to be cached as the "last good" copy and then take sign-in down.
 // Now it's compiled (not run) first; a broken one is skipped and the last good copy (6 h) is used instead.
 function compiles_(src) { try { new Function(src); return true; } catch (e) { return false; } }

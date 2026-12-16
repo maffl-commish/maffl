@@ -11,6 +11,7 @@ VERSION: 0.26 (2026-11-09, chat) · Owner: commissioner (Mike) · Status: **prot
 > Nothing here touches the live site until **§9 Go-live** says so; then it moves through MAFFL HQ Ops as normal.
 
 ## 0. Journal (newest on top; one line per decision, dated)
+- 2026-12-15 · **Sign in with Google or an emailed code + claim your team** (commish: a fantasy Hall of Fame site's "claim your team" link with Google sign-in; "Start on sign-in"). Passphrases stay as a backup; Apple later (needs a paid developer account). Details §4d.
 - 2026-12-15 · **Home back to basics** (commish: too busy, three cards said the same thing): no Right now strip and no bar above the cards (the bottom bar's Match button is the way to your game); Saved / Done open from the last card; the result card is the score box and one line; one postseason card per owner a week (your game or series, else the bracket), with the regular season's clinch as its headline.
 - 2026-12-14 · **UX review changes** (commish picked all 12 quick wins and the bigger changes from the UX review, doc "MAFFL HQ UX and design review"): 13px text floor and no all-caps labels; plain words for odds, projections and seeds; Done / Save buttons on reel cards; the ESPN line on Home and Match; a Right now panel on top of Home; a four-stop tour plus "How a MAFFL week works" (also a League page); one alerts switch in Settings with the rest under Choose which alerts; a Large text setting; Credits leads with what you can buy now; badge rules in §2d.
 - 2026-12-15 · **Season card slimmed** (commish: too much data, info and buttons): Season shows only what to act on this week (postseason job checklist with Do it), the Postseason Center button, one next key date and a small switch link. Reference data (seeds, plan, per-team FAAB) lives where it is fixed: ESPN → Fix ESPN.
@@ -199,6 +200,27 @@ for open offers (inbound and outbound). Rules and guardrails: `TRADE_CENTER_DESI
   enters the PIN once more after "Add to Home Screen". New phone / cleared data = asked again. Expected.
 - Server side: peppered passphrase hash in the Sheet; phones hold a device token; every write checks it. No automatic
   lockouts (Journal 11/7): wrong guesses pause sign-in for an hour instead.
+
+## 4d. Sign in with Google or an emailed code (built 12/15, commish)
+
+Backend part `mod_signin.js`; app: the 🔐 block before WELCOME in `lab/index.html`. Off for owners until go-live (`SIGNIN_NEW`).
+
+- **Invite link:** desk → 👥 Owners → Owner access → **📨 Invite** makes a claim link (`APP_LINK#claim=CODE`, 14 days, one per
+  team, a new one replaces it) and a text to send from the commish's phone. Whoever opens it and signs in gets that team
+  (co-owners share it). The hash survives the Jan 6 `lab/` → root forward.
+- **Ways in:** Sign in with Google (full-page trip to Google and back: Home-Screen apps on iPhone can't open popups) or
+  Email me a code (6 digits, 10 min, one use, 5 tries, 3 per address an hour, 40 an hour league-wide, sent from the
+  commish's Gmail). "Have a passphrase? Use it" keeps the old screen.
+- **Linking:** Owners `logins` (lower case, comma-separated, up to 4). A linked email signs straight in. Not linked:
+  invite link → links; picked a team whose `email` on file matches → links; otherwise a **claim** (Claims tab) waits on
+  the desk (🙋 Team claims → Approve / Not theirs; the commish also gets an email). The phone keeps a claim key and is
+  signed in the next time it opens after Approve.
+- Same device token as a passphrase, so nothing else changes. Desk **Unlink** removes an email and signs that team's
+  phones out (Owners `tokv`); the passphrase still works. No email address goes into Events.
+- After an invite in a phone browser: the Home Screen card comes next ("sign in the same way there").
+- Google: Cloud project "MAFFL HQ", Google Auth Platform, External, Web client with the two `maffl-commish.github.io`
+  redirect URIs (`/maffl/lab/`, `/maffl/`). Client ID in `GOOGLE_CLIENT_ID` (app) and the script property of the same
+  name (backend). Keep the consent screen without a logo so publishing needs no review.
 
 ## 4b. Contacts + notifications (decided 11/2)
 

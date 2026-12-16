@@ -299,7 +299,7 @@ function create(opts) {
     CacheService: { getScriptCache: () => ({ get: (k) => { const e = cache[k]; return e && e.until > Date.now() ? e.v : null; }, put: (k, v, s) => { cache[k] = { v: String(v), until: Date.now() + (s || 600) * 1000 }; }, remove: (k) => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, getProperties: () => Object.assign({}, props), deleteProperty: (k) => { delete props[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, hasLock: () => false, releaseLock() {} }) },
-    MailApp: { sendEmail: (to, subj) => { mail.push({ to, subj, at: new Date() }); log("mail →", to, "·", subj); }, getRemainingDailyQuota: () => 100 - mail.length },
+    MailApp: { sendEmail: (to, subj, body) => { mail.push({ to, subj, body: typeof body === "string" ? body : "", at: new Date() }); log("mail →", to, "·", subj); }, getRemainingDailyQuota: () => 100 - mail.length },
     Session: { getEffectiveUser: () => ({ getEmail: () => "commish@maffl.test" }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (s) => ({ body: s, setMimeType() { return this; } }) },
     Utilities: {
@@ -318,6 +318,9 @@ function create(opts) {
   function resp(code, body) { const s = typeof body === "string" ? body : JSON.stringify(body); return { getResponseCode: () => code, getContentText: () => s }; }
   function fetchFake(url, o) {
     let m;
+    if ((m = /^https:\/\/oauth2\.googleapis\.com\/tokeninfo\?id_token=(.*)$/.exec(url))) { // 🔐 Google ID tokens: tests make "x.<base64url JSON claims>.y"
+      let p = null; try { p = JSON.parse(Buffer.from(decodeURIComponent(m[1]).split(".")[1], "base64url").toString()); } catch (e) {}
+      return p && !p.bad ? resp(200, Object.assign({ iss: "https://accounts.google.com", email_verified: "true", exp: String(Math.floor(Date.now() / 1000) + 3600) }, p)) : resp(400, { error: "invalid_token" }); }
     if ((m = /fantasy\.espn\.com\/apis\/v3\/games\/ffl\/seasons\/(?:2026|2027)\/segments\/0\/leagues\/(\d+)\?(.*)$/.exec(url))) return resp(200, espnPayload(LG, D, m[1] === "34467" ? "U" : "L", m[2], T0)); // 2027: the renewed league (off-season desk check)
     if ((m = /lm-api-writes\.fantasy\.espn\.com\/.*\/leagues\/(\d+)\/transactions\/$/.exec(url))) { // 🛠️ LM roster move (lineup / drop; add has no FA pool here)
       const T = LG[m[1] === "34467" ? "U" : "L"]; let tx = {}; try { tx = JSON.parse(o.payload); } catch (e) { return resp(400, "bad body"); }
