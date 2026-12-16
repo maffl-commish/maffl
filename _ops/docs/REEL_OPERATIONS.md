@@ -349,9 +349,18 @@ everyone out of MAFFL HQ while the wrap-up is done.
    It's a curtain, not a lock: ESPN shows the scores and the repo is public.
 2. **Tue ~5 AM:** the ESPN pull publishes Week 17. After any robot push, `site_hold.py status`; if a page lost the
    curtain, `on` again and push.
-3. **Tue morning, commish (curtain up, desk works):** `CREDIT_SYNC=live`, approve Week 17 credit awards, record prizes
-   and payouts, settle promotions/relegations (Showdowns), flip the desk Season switch to Off-season (Your 2026 season
-   cards). Provisional divisions can go up once credits are issued.
+3. **Tue morning, commish (curtain up, desk works), in this order** (audit 12/16: each step needs the one before it):
+   1. `CREDIT_SYNC=live` (Desk → 💳 Credits & perks → Credit mode → Live), so approved credits reach `data/Credit_Log.csv`.
+   2. Approve the 2026 credit awards in To do (weekly highs, Most Points, Blowout, Individual High, Survivor) and wait
+      for the credit sync to post them.
+   3. Settle the Showdowns (desk ⚔️) if ESPN's bracket needs a call.
+   4. Desk → 💳 Credits & perks → 🏁 Season close → **Preview**. Read the plan the robot posts (every team's finish
+      credits, the 2026 prizes, the 2027 dues). Then **Do it…**. The robot (`season-close.yml`) writes Credit_Log,
+      prize.csv, prize.html and Dues_Log, rebuilds credits.html and prize.html, and commits only if the books check
+      passes. Its report lands in `_ops/audit/2026_season_close.md` and `_ops/audit/2026_books_check.md`.
+   5. **📒 Run books check** and wait for "Books check passed" on the desk. Don't switch until it's green.
+   6. Flip the desk Season switch to Off-season (Your 2026 season cards). Provisional divisions can go up now.
+   Still by hand for now: `Division_History` 2026 and the Owner_Seasons rebuild (`gen-owner-seasons.ps1`).
 4. **The switch:** tag `classic-final`, `reel_cutover.py switch`, commit, push; check App at root + Pages. The curtain
    carries over (the root app is built from `lab/index.html`, and `classic.html` keeps it).
 5. **Lift it:** `site_hold.py off`, commit, push. Wait ~10 minutes, then open the site in a private tab (not signed in)
@@ -360,6 +369,17 @@ everyone out of MAFFL HQ while the wrap-up is done.
    or an emailed code and claim their team (an email on file links by itself; others wait on desk 🙋 Team claims).
    Desk → Owner access shows who's in; text the rest. Steps 7, 8 and 10 above still apply; old passphrases off once
    everyone is in.
+
+### The books check (audit 12/16: "an auditable process moving forward")
+
+`python3 _ops/scripts/books_check.py` (read-only) proves every place a number shows agrees with the official files:
+credit balances (log vs credits.html vs Owners_Sheet), games (gold vs the newest ESPN pull), weekly-high and season
+awards, dues ($100 minus winnings), prizes (prize.csv vs prize.html, pool totals), the season close (one finish row per
+team, matching the rulebook), owner names, and every screen data file (no raw `true`/`null`/`undefined`/`NaN`).
+`books-check.yml` runs it on every push that touches data or those pages, every Tuesday morning, and from the desk's
+📒 Run books check; a failure posts to the desk. FAIL = a number disagrees and must be fixed before anyone sees it;
+WARN = worth a look; INFO = known and fine. The app itself also blanks any raw `true`/`false`/`null`/`undefined`/`NaN`
+that reaches a screen and reports it to desk ⚙️ System 🐞, so a bad value never shows on a card.
 
 ### After go-live: how development continues
 

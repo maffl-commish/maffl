@@ -170,11 +170,21 @@ function dLogged_() { // keys like "U:9" for 2026 weekly-high rows already in da
   return out;
 }
 function dAwards_(snap) {
-  var sh = dAwardsTab_(), have = {}; sh.getDataRange().getValues().slice(1).forEach(function (r) { if (r[0]) have[r[0]] = 1; });
+  var sh = dAwardsTab_(), have = {}, vals = sh.getDataRange().getValues(), H = DAILY.AWARD_HEAD;
+  vals.slice(1).forEach(function (r, i) { if (r[0]) have[r[0]] = { row: i + 2, owner: String(r[3]), team: String(r[4]), wk: String(r[7]), detail: String(r[8]), status: String(r[9]) }; });
   var logged = dLogged_(); if (logged === null) return 0; // can't see the official log: don't risk a double award
-  var rows = [], now = new Date(), TN = { U: "Upper", L: "Lower" };
-  var add = function (id, tier, teamId, award, cr, wk, detail) { if (have[id] || teamId == null) return; var t = snap.tiers[tier].teams[teamId] || {}; if (!t.owner) return;
-    rows.push([id, now, tier, t.owner, t.team, award, cr, wk || "", detail, "EARNED", now, "", ""]); have[id] = 1; };
+  var rows = [], now = new Date(), TN = { U: "Upper", L: "Lower" }, fixed = [];
+  var add = function (id, tier, teamId, award, cr, wk, detail) { if (teamId == null) return; var t = snap.tiers[tier].teams[teamId] || {}; if (!t.owner) return;
+    var h = have[id];
+    if (h) { // audit 12/16: an ESPN stat correction after the row was written left two award notes with the old score
+      // (Hadley's Wk 11, Sarge Wk 10). Refresh an award that hasn't been issued yet; an issued one is in the official log.
+      if (h.status !== "EARNED" && h.status !== "PENDING") return;
+      if (h.owner === t.owner && h.team === t.team && h.detail === detail && h.wk === String(wk || "")) return;
+      sh.getRange(h.row, H.indexOf("owner") + 1, 1, 2).setValues([[t.owner, t.team]]);
+      sh.getRange(h.row, H.indexOf("week") + 1, 1, 2).setValues([[wk || "", detail]]);
+      sh.getRange(h.row, H.indexOf("updated_ts") + 1).setValue(now);
+      fixed.push(award + " (" + (h.owner !== t.owner ? h.owner + " → " + t.owner : detail) + ")"); h.owner = t.owner; h.team = t.team; h.detail = detail; h.wk = String(wk || ""); return; }
+    rows.push([id, now, tier, t.owner, t.team, award, cr, wk || "", detail, "EARNED", now, "", ""]); have[id] = { row: 0, owner: t.owner, team: t.team, wk: String(wk || ""), detail: detail, status: "EARNED" }; };
   Object.keys(snap.tiers).forEach(function (tier) { var S = snap.tiers[tier], R = S.races || {};
     (S.highs || []).forEach(function (h) { if (h.wk <= REG_WEEKS && !logged[tier + ":" + h.wk]) add("AW" + tier + ("0" + h.wk).slice(-2), tier, h.id, "Highest Weekly Score", 1, h.wk, TN[tier] + "-Tier Week " + h.wk + " · " + h.pts.toFixed(2)); });
     if (R.pts && R.pts.final) add("AW" + tier + "PTS", tier, R.pts.t, "Most Team Points Scored", 5, "", TN[tier] + "-Tier · " + R.pts.value.toFixed(2) + " regular-season points");
@@ -183,6 +193,7 @@ function dAwards_(snap) {
     if (R.surv && R.surv.final) add("AW" + tier + "SURV", tier, R.surv.t, "Survivor Bonus", 5, "", TN[tier] + "-Tier Survivor winner");
   });
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, DAILY.AWARD_HEAD.length).setValues(rows);
+  if (fixed.length) { MEMO_.Awards = null; deskPost_("note", "🏅 ESPN changed a score, so " + fixed.length + " award" + (fixed.length === 1 ? " was" : "s were") + " updated before issuing: " + fixed.join("; ") + ".", "", "AWARDS_FIX"); }
   var seasonDone = Object.keys(snap.tiers).every(function (t) { return snap.tiers[t].decided.indexOf(17) >= 0; }), flipped = 0;
   if (seasonDone) rows_("Awards").forEach(function (a) { if (a.status === "EARNED") { setCell_("Awards", a._row, "status", "PENDING"); flipped++; } });
   if (flipped) deskPost_("note", "🏅 Season's over: " + flipped + " credit award" + (flipped === 1 ? " is" : "s are") + " ready to issue. Approve them in To do.", "", "AWARDS_READY");

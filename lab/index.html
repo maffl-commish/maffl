@@ -1494,6 +1494,25 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     store("maffl_lab_lasterr", (where + ": " + String(m)).slice(0, 200)); try { tap("error", where + ": " + String(m).slice(0, 60)); } catch (x) {}
   }
   try { localStorage.removeItem("maffl_lab_errs"); } catch (e) {} // the old on-phone list (You → App errors), gone 12/12
+  // 🧹 Raw-value guard (12/16, after Camp Kes showed "true" on Coach of the Week): no card, list or sheet may show a bare
+  // true/false/null/undefined/NaN or [object Object]. The text is blanked before it paints and the desk's ⚙️ System gets a
+  // 🐞 note naming the screen, once per phone per screen and value. Chat stays untouched (owners write what they like).
+  var RAW_EXACT = /^\s*(true|false|null|undefined|NaN)\s*$/, RAW_PART = /\bundefined\b|\bNaN\b|\[object Object\]/g, RAW_SEEN = {};
+  function rawSweep(root) {
+    if (!root || !document.createTreeWalker) return;
+    if (root.nodeType === 3) root = root.parentNode;
+    if (!root || root.nodeType !== 1 || (root.closest && root.closest("#chat"))) return;
+    var tw = document.createTreeWalker(root, 4, null), n, fix = [];
+    while ((n = tw.nextNode())) { var v = n.nodeValue; if (!v || !/[a-zN\]]/.test(v)) continue;
+      var p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(p.nodeName) || (p.closest && p.closest("#chat"))) continue;
+      RAW_PART.lastIndex = 0; if (RAW_EXACT.test(v) || RAW_PART.test(v)) fix.push(n); }
+    fix.forEach(function (n) { var v = n.nodeValue, p = n.parentNode, box = (p.closest && p.closest("[id]")) || p, k = (box.id || p.nodeName) + "|" + v.trim().slice(0, 40);
+      var near = String((p.parentNode || p).textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+      n.nodeValue = RAW_EXACT.test(v) ? "" : v.replace(RAW_PART, "—");
+      if (!RAW_SEEN[k]) { RAW_SEEN[k] = 1; logErr("raw value", (box.id || p.nodeName) + ' showed "' + v.trim().slice(0, 40) + '" in "' + near + '"'); } });
+  }
+  try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") rawSweep(m.target); else for (var i = 0; i < m.addedNodes.length; i++) rawSweep(m.addedNodes[i]); }); })
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
   window.addEventListener("error", function (e) { logErr("page", e.error || e.message); });
   window.addEventListener("unhandledrejection", function (e) { logErr("promise", e.reason); });
   function snag(k) { // a screen that crashed: drop what it was painting from this phone's copy, offer a retry
@@ -2486,7 +2505,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       // rulebook's Earning Credits table, plus every 2026 bonus in the ledger (weekly highs, season awards). Until the commish
       // issues the finish credits, they're added here so the card is right on day one; once the ledger has them, it counts them.
       var OUTC = /safe|championship|playoff|promotion|relegation|consolation/i, log26 = CREDIT_LOG.filter(function (r) { return +r.season === 2026 && r.amount > 0 && r.approved !== false; });
-      var mineL = log26.filter(function (r) { return sameO(r.owner, ME.owner) || norm(r.owner) === norm(ME.owner); }), issued = mineL.some(function (r) { return OUTC.test(r.creditType || ""); });
+      // + awards the commish approved in the app that the official log doesn't show yet (audit 12/16: they were already in
+      // the "You start 2027 with" balance, so the earned tile came up short against it).
+      var mvE = movesOf(me.owner).filter(function (x) { return !x.test && +x.amount > 0 && /earn/i.test(String(x.type || "")); }).map(function (x) { return { amount: +x.amount, creditType: String(x.category || "") + " " + String(x.notes || "") }; });
+      var mineL = log26.filter(function (r) { return sameO(r.owner, ME.owner) || norm(r.owner) === norm(ME.owner); }).concat(mvE), issued = mineL.some(function (r) { return OUTC.test(r.creditType || ""); });
       var finCr = fin ? +fin[2] || 0 : me.tier === "L" && me.rank >= 5 ? 5 : 0, crE = issued ? mineL.reduce(function (a, r) { return a + r.amount; }, 0) : finCr + mineL.reduce(function (a, r) { return a + r.amount; }, 0);
       var start = me.credits + (issued ? 0 : finCr), allIssued = log26.some(function (r) { return OUTC.test(r.creditType || ""); });
       var sv = seasonVoice(me, mv, fin), hl = seasonHighlights(me.owner), more = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—" && !sameO(t.owner, me.owner) && t.credits > start; }).length;
@@ -5402,11 +5424,17 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     $("psheet").classList.add("on"); $("sscrim").classList.add("on"); document.body.style.overflow = "hidden";
   }
   // 🏆 Coach of the Week full report: both tiers' boards, fewest points left on the bench first.
+  // A team that can't be ranked (4+ empty or bye slots) says why in words. The weekly file marks it out: true with a
+  // holes count; the live board gives a reason string. Never print the raw flag (Camp Kes showed "true", 12/16).
+  function coachOut(b) {
+    var why = typeof b.out === "string" && !/^(true|false)$/i.test(b.out) ? b.out : b.holes ? b.holes + " empty or bye slots" : "too many empty or bye slots";
+    return 'Not ranked · ' + esc(why) + (b.scored ? ' · scored ' + f2(b.scored) : '');
+  }
   function coachSheet() {
     var CW = W.coachOfWeek || {}, B = CW.board || [];
-    var sec = function (tier, k) { var w = CW[k], rows = B.filter(function (b) { return b.tier === tier; }); if (!w && !rows.length) return '';
+    var sec = function (tier, k) { var w = CW[k], rows = B.filter(function (b) { return b.tier === tier; }).sort(function (a, b) { return !!a.out - !!b.out; }); if (!w && !rows.length) return '';
       return '<div class="card glist"><div class="eb">' + (tier === "U" ? "Upper" : "Lower") + ' · fewest points left on the bench</div>' + (rows.length ? rows.map(function (b, i) {
-        return '<div class="row' + (norm(b.team) === norm(teamOf(ME.owner).team) ? ' me' : '') + '"><div class="rt" style="margin:0;min-width:26px;text-align:left">' + (b.out ? '–' : i + 1 === 1 ? '🏆' : i + 1) + '</div><div style="flex:1"><div class="nm">' + esc(b.team) + '</div><div class="meta">' + (b.out ? esc(b.out) : 'Scored ' + f2(b.scored || 0)) + '</div></div><div class="rt">' + (b.out ? '' : f2(b.leftOnBench) + '<small>left</small>') + '</div></div>'; }).join("")
+        return '<div class="row' + (norm(b.team) === norm(teamOf(ME.owner).team) ? ' me' : '') + '"><div class="rt" style="margin:0;min-width:26px;text-align:left">' + (b.out ? '–' : i + 1 === 1 ? '🏆' : i + 1) + '</div><div style="flex:1"><div class="nm">' + esc(b.team) + '</div><div class="meta">' + (b.out ? coachOut(b) : 'Scored ' + f2(b.scored || 0)) + '</div></div><div class="rt">' + (b.out ? '' : f2(b.leftOnBench) + '<small>left</small>') + '</div></div>'; }).join("")
         : '<p>' + esc(w.team) + ' · ' + f2(w.leftOnBench) + ' left</p>') + '</div>'; };
     var cwn = (CW.couldHaveWon || []);
     return '<h2 class="sht">🏆 Coach of the Week · Week ' + W.weekNumber + '</h2>' + sec("U", "upper") + sec("L", "lower") +
@@ -6314,8 +6342,13 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       ' ' + (ls && ls.at ? 'Last ledger push ' + (ago(ls.at) === "now" ? "just now" : ago(ls.at) + " ago") + (ls.ok === false ? ' ⚠️ ' + esc(ls.error || "failed") : ' ✓') : 'No ledger push yet.') + '</div>' +
       '<div class="btns"><a class="b sm" href="../credits.html" target="_blank" rel="noopener">Official balances</a>' + (ls && ls.ok === false ? '<button class="b sm pri" data-resync="1">Re-send ledger</button>' : '') + '</div></div>';
     var prices = acc("perkprices", "🎟️ Perk prices", "", PERKS.map(function (p) { return '<div class="ditem"><b>' + p.ic + ' ' + esc(p.name) + '</b> <span class="meta">' + p.cost + ' credit' + (p.cost === 1 ? '' : 's') + (p.unit ? ' ' + esc(p.unit) : '') + ' · ' + esc(p.blurb) + '</span></div>'; }).join("") + '<p class="meta">Full rules: Rulebook → Credit System.</p>');
+    // 🏁 Season close + 📒 Books check (audit 12/16): the season's finish credits, prizes and next season's dues go into the
+    // official files in one robot run (season-close.yml), and the books check proves every place agrees (books-check.yml).
+    var yr = new Date().getMonth() < 6 ? new Date().getFullYear() - 1 : new Date().getFullYear();
+    var close = '<div class="dsk"><div class="dkpoll"><span>🏁 Season close · ' + yr + '</span></div><div class="meta">Once Week 17 is final: writes every team\'s finish credits, the ' + yr + ' prizes and ' + (yr + 1) + ' dues ($100 minus winnings) into the official files, rebuilds the credit and prize pages, and commits only if the books check passes. Preview shows the plan and writes nothing. Award credits (weekly highs, Most Points, Blowout, Individual High, Survivor) still go through To do first' + (mode === "LIVE" ? '.' : ', with Credit mode on Live.') + '</div>' +
+      '<div class="btns"><button class="b sm" data-sclose="preview">Preview</button><button class="b sm pri" data-sclose="write">Do it…</button><button class="b sm" data-sclose="books">📒 Run books check</button></div></div>';
     return dkGroup("credits", "💳 Credits & perks", (mode === "LIVE" ? "Live" : "Test mode") + (earned.length ? " · " + tot + " earned" : ""), ls && ls.ok === false ? "bad" : "",
-      setup + (awardsPanel(d, "earned") || '<div class="dsk"><p class="meta" style="margin:0">🏅 No credit awards earned yet.</p></div>') + deskUndoHTML("perks") + prices);
+      setup + close + (awardsPanel(d, "earned") || '<div class="dsk"><p class="meta" style="margin:0">🏅 No credit awards earned yet.</p></div>') + deskUndoHTML("perks") + prices);
   }
   function dkEspnGroup() {
     var H = HUB.data, can = H ? (H.can || []).filter(function (c) { return c[2] !== "parked"; }) : [], live = can.filter(function (c) { return c[2] === "live"; }).length;
@@ -6500,6 +6533,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         SUM.season = r.season; saveSum(SUM); if (DESK) { DESK.season = r.season; DESK.seasonAt = new Date().toISOString(); }
         seasonRedraw(); toast(r.season === "off" ? "🗓️ MAFFL HQ is in Off-season mode" : "🏈 MAFFL HQ is back In season"); if (DK.open) loadDeskLog(); })
         .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
+  document.addEventListener("click", function (e) { // 🏁 Season close / 📒 Books check (audit 12/16): the robot posts its result to the desk
+    var el = e.target.closest("[data-sclose]"); if (!el || !ME || !ME.commish) return;
+    var m = el.dataset.sclose, yr = new Date().getMonth() < 6 ? new Date().getFullYear() - 1 : new Date().getFullYear();
+    var go = function () { busy(1); api("deskact", Object.assign(creds(), { op: m === "books" ? "bookscheck" : "seasonclose", target: "", season: yr, mode: m })).then(function (r) { busy(0);
+      toast(r.ok ? (m === "books" ? "📒 Books check started. The result posts here in a minute or two." : m === "write" ? "🏁 Season close started. The result posts here in a few minutes." : "🏁 Preview started. The plan posts here in a few minutes.") : (r.error || "Didn't start")); if (DK.open) loadDeskLog(); })
+      .catch(function () { busy(0); toast("Couldn't reach the league server"); }); };
+    if (m !== "write") return go();
+    confirmBox("Close the " + yr + " season?", '<p class="p">The robot writes every team\'s ' + yr + ' finish credits, the ' + yr + ' prizes and the ' + (yr + 1) + ' dues into the official files, rebuilds the credit and prize pages, and commits only if the books check passes. It stops without writing anything if Week 17 isn\'t final. Owners see the new balances and prizes once it\'s done; nobody gets an alert.</p>', "Close the season", false).then(function (yes) { if (yes) go(); }); });
   document.addEventListener("click", function (e) { // 🔐 old passphrases on/off (audit 12/12)
     var el = e.target.closest("[data-oldpins]"); if (!el || !ME || !ME.commish) return;
     var off = el.dataset.oldpins === "off", left = DESK && DESK.oldPin ? DESK.oldPin.length : 0;

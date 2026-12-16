@@ -1,0 +1,53 @@
+# MAFFL Books check — proves the league's books agree, every time they change (audit 12/16/2026).
+#
+# Runs _ops/scripts/books_check.py (read-only): credits in the official log = credits.html = Owners sheet, app credits
+# posted once, gold games = the newest ESPN pull, weekly high scores = issued credits, Dues_Log = prize.html, prizes = the
+# 67/33 pool, every team's finish credit = the bracket once Week 17 is final, owner names, and no raw true/false/NaN in
+# the data the app shows. The full report is in the run summary; desk-notify.yml posts ✅ / ❌ to the commish desk.
+#
+# When: every push to main that touches the books, every Tuesday morning (after the weekly pull), and on demand.
+# Never writes the repo. A ❌ means two places disagree: open the run, fix the gold file, let the robots rebuild.
+name: Books check
+
+on:
+  push:
+    branches: [main]
+    paths: ['data/**', 'credits.html', 'prize.html', 'weekly.html', 'lab/weekfacts-data.js', 'lab/vault-data.js', '_ops/inbox/credit_ledger*.json', '_ops/scripts/books_check.py', '_ops/scripts/season_close.js']
+  schedule:
+    - cron: '30 14 * * 2'   # Tuesday ~9:30 AM ET
+  repository_dispatch:
+    types: [books-check]   # desk 📒 Run books check (mod_desk.js bookscheck)
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season to check (blank = newest in the matchups)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: books-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Books check
+        id: bc
+        env:
+          IN_SEASON: ${{ inputs.season || github.event.client_payload.season }}
+        run: |
+          set +e
+          S="$IN_SEASON"; case "$S" in ''|20[2-9][0-9]) ;; *) echo "Bad season: $S"; exit 1;; esac
+          python3 _ops/scripts/books_check.py ${S:+--season $S} --out /tmp/books_check.md
+          code=$?
+          cat /tmp/books_check.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code

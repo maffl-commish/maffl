@@ -1,0 +1,105 @@
+# MAFFL Season close — writes every team's finish credits, the season's prizes and next season's dues, once a year,
+# the same way every year (audit 12/16/2026). Started from the commish desk (🏁 Season close: Preview / Do it), which
+# sends a repository_dispatch "season-close", or by hand from the Actions tab.
+#
+#   preview  node _ops/scripts/season_close.js <season>: shows what it would write. Commits nothing.
+#   write    1. season_close.js --write: finish rows -> data/Credit_Log.csv, payouts -> data/prize.csv + prize.html,
+#               next season's dues -> data/Dues_Log.csv (each step skips if already done; stops if Week 17 isn't final)
+#            2. apply_credit_ledger.py (empty ledger) recomputes Owners sheet balances from the log
+#            3. build\gen-credits.ps1 -Write (credits.html) and build\gen-prize.ps1 -Write (prize.html dues rows)
+#            4. validate.ps1, the app data contract and the books check must all pass, or nothing is committed
+#            5. commit to main with the season close report in _ops/audit/<season>_season_close.md
+# Award credits (weekly highs, Most Points, Blowout, Individual High, Survivor) are NOT written here: the commish
+# approves them in the desk's To do and the Credit sync robot posts them (CREDIT_SYNC must be live first).
+name: Season close
+
+on:
+  repository_dispatch:
+    types: [season-close]
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season (e.g. 2026)'
+        required: true
+        default: '2026'
+      mode:
+        description: 'preview = show the plan; write = record it in the official files'
+        required: true
+        default: preview
+        type: choice
+        options: [preview, write]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: season-close
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: windows-latest   # build\ scripts need Windows PowerShell 5.1
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Season and mode
+        id: m
+        shell: pwsh
+        env:
+          IN_SEASON: ${{ inputs.season || github.event.client_payload.season }}
+          IN_MODE: ${{ inputs.mode || github.event.client_payload.mode }}
+        run: |
+          $season = "$env:IN_SEASON"; $mode = "$env:IN_MODE"
+          if ($season -notmatch '^\d{4}$') { Write-Output "::error::season must be a year, got '$season'"; exit 1 }
+          if ($mode -notin @('preview', 'write')) { $mode = 'preview' }
+          "season=$season" >> $env:GITHUB_OUTPUT; "mode=$mode" >> $env:GITHUB_OUTPUT
+
+      - name: Preview
+        if: steps.m.outputs.mode == 'preview'
+        shell: pwsh
+        run: |
+          $out = node _ops/scripts/season_close.js ${{ steps.m.outputs.season }} 2>&1
+          $out | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          $out
+
+      - name: Write, rebuild, check
+        if: steps.m.outputs.mode == 'write'
+        shell: pwsh
+        run: |
+          $s = '${{ steps.m.outputs.season }}'
+          $out = node _ops/scripts/season_close.js $s --write --report "_ops/audit/${s}_season_close.md" 2>&1; $code = $LASTEXITCODE
+          $out | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          if ($code -ne 0) { Write-Output "::error::season_close.js stopped (exit $code): nothing committed"; $out; exit 1 }
+          '{"rows":[]}' | Out-File "$env:RUNNER_TEMP\empty.json" -Encoding ascii
+          python _ops/scripts/apply_credit_ledger.py "$env:RUNNER_TEMP\empty.json"; if ($LASTEXITCODE -eq 1) { exit 1 }
+          $g = powershell -ExecutionPolicy Bypass -File build\gen-credits.ps1 -Write 2>&1
+          $p = powershell -ExecutionPolicy Bypass -File build\gen-prize.ps1 -Write 2>&1
+          $v = powershell -ExecutionPolicy Bypass -File build\validate.ps1 2>&1; $vc = $LASTEXITCODE
+          node _ops/tests/contract.js; $cc = $LASTEXITCODE
+          python _ops/scripts/books_check.py --season $s --out "_ops/audit/${s}_books_check.md"; $bc = $LASTEXITCODE
+          Get-Content "_ops/audit/${s}_books_check.md" | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          '<details><summary>Rebuild logs</summary>', '', '```' | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          ($g + $p + $v | ForEach-Object { ($_ | Out-String).TrimEnd() -replace "`e\[[0-9;]*m", '' }) | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          '```', '</details>' | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          if ($vc -ne 0 -or $cc -ne 0 -or $bc -ne 0) { Write-Output "::error::validate ($vc), data contract ($cc) or books check ($bc) failed: nothing committed"; exit 1 }
+          # Standing rule: data refresh = Last Updated date only (no version bump)
+          $d = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Eastern Standard Time')
+          $stamp = $d.ToString('MMMM d, yyyy', [Globalization.CultureInfo]::InvariantCulture)
+          foreach ($f in @('credits.html', 'prize.html')) { $t = [IO.File]::ReadAllText($f)
+            $t = [regex]::Replace($t, '(<span class="meta-pill">Last Updated )[^<]*(</span>)', "`${1}$stamp`${2}", 1); [IO.File]::WriteAllText($f, $t) }
+
+      - name: Commit
+        if: steps.m.outputs.mode == 'write'
+        shell: pwsh
+        run: |
+          git config user.name "maffl-season-robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/Credit_Log.csv data/MAFFL_Owners_Sheet_revised.csv data/prize.csv data/Dues_Log.csv credits.html prize.html _ops/audit
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Output "Nothing to commit (already closed)."; exit 0 }
+          git commit -m "Season close ${{ steps.m.outputs.season }}: finish credits, prizes and next season's dues"
+          for ($i = 0; $i -lt 3; $i++) { git pull --rebase origin main; git push origin HEAD:main; if ($LASTEXITCODE -eq 0) { exit 0 }; Start-Sleep 10 }
+          exit 1

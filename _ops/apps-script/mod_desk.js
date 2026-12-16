@@ -194,6 +194,16 @@ function deskAct_(me, b) {
     setProp_("SEASON", sv); setProp_("SEASON_AT", new Date().toISOString()); log_(me.owner, "season", sv, sv, "", "");
     deskPost_("note", sv === "off" ? "🗓️ MAFFL HQ is in Off-season mode. Owners see the Next season screen and the off-season feed; the daily run stops week wraps, roster moves and waiver posts." : "🗓️ MAFFL HQ is back In season. Week results, roster moves and waiver posts start again with the next daily run.", "", "SEASON");
     return { ok: true, season: sv }; }
+  if (b.op === "seasonclose" || b.op === "bookscheck") { // 🏁 Season close / 📒 Books check (audit 12/16): the robot does the writing
+    // (season-close.yml / books-check.yml) and posts its result to the desk through desk-notify.yml; the backend never writes gold.
+    var yr = Math.round(Number(b.season)), md = b.op === "bookscheck" ? "books" : String(b.mode || "");
+    if (!(yr >= 2026 && yr <= 2100)) return { ok: false, error: "Pick a season" };
+    if (b.op === "seasonclose" && md !== "preview" && md !== "write") return { ok: false, error: "Pick Preview or Do it" };
+    var c3 = CacheService.getScriptCache(), ck = "sclose_" + md; if (c3.get(ck)) return { ok: false, error: "That's already running. The result posts here when it's done." };
+    var dr = b.op === "bookscheck" ? pushDispatch_("books-check", { season: yr }) : pushDispatch_("season-close", { season: yr, mode: md });
+    if (!dr.ok) return dr;
+    c3.put(ck, "1", 120); log_(me.owner, b.op, String(yr), md, "", "");
+    return { ok: true, season: yr, mode: md }; }
   if (b.op === "showdown") { // ⚔️ who won a Showdown series: U = the Upper team that stays up (9 v 10), L = the Lower team that goes up (3 v 4)
     var st = offState_(), tr = String(b.tier || ""), w = String(b.winner || "").trim(); if (tr !== "U" && tr !== "L") return { ok: false, error: "Pick Upper or Lower" };
     if (st.align) return { ok: false, error: "The 2027 divisions are already posted. Take them down first to change a Showdown." };
