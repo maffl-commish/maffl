@@ -332,7 +332,7 @@ After the switch, the **App at root** workflow rebuilds the root `index.html` + 
    passphrase; the desk's Owner access line shows how many are left). `STAGE = "live"` also stops the app honouring the
    `maffl_lab_api` test override. Old passphrases: Desk → Owner access → 🔐 Old passphrases → Turn off (no push).
 8. **Robots:** stop `pulse-draft.yml`'s Claude step; keep the data job.
-9. **Sign-in:** publish the Google app (Google Auth Platform → Audience → Publish app; `SIGNIN_NEW` has been on since 12/15), then text
+9. **Sign-in:** the Google app was published 12/15 (In production, no review needed: one domain, no logo, name + email only) and `SIGNIN_NEW` has been on since 12/15, so just text
    each owner their 📨 Invite from the desk.
 10. **Announce:** launch post. Watch desk + Apps Script executions for the first evening.
 
