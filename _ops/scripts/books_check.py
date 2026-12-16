@@ -16,7 +16,8 @@ Sections (each line is PASS / FAIL / WARN / INFO):
   3. Awards       weekly high scores recounted from gold = issued credits (once issued) = weekly prize counts.
   4. Dues         Dues_Log = prize.html dues rows; next season's dues = $100 minus last season's winnings.
   5. Prizes       prize.csv = prize.html; each season's payouts = the 67/33 pool; one 1st/2nd per tier.
-  6. Season close every team has one finish-credit row and the prize placements match the bracket (once Week 17 is final).
+  6. Season close every team has one finish-credit row, the prize placements match the bracket and Division_History has
+                  every team's final rank and record (once Week 17 is final).
   7. Housekeeping every owner name resolves; no #N/A or half-blank rows.
   8. Screens      no raw true/false/null/undefined/NaN in the data the app and Pulse show.
 FAIL = the books disagree (stop and fix before going live). WARN = tidy-up. INFO = context for the commish.
@@ -391,6 +392,13 @@ def season_close(season, gold, highs):
         add(S, "FAIL", f"{season} prize rows don't match the bracket and weekly highs: missing {list(pw - pz)[:4]}; unexpected {list(pz - pw)[:4]}")
     else:
         add(S, "PASS", f"{season} prize rows match the bracket, division winners and weekly highs ({sum(pw.values())} rows).")
+    dh = [r for r in rd(D("data", "MAFFL_Division_History_2005_2025.csv")) if (r.get("Year") or "").strip() == str(season)]
+    have = collections.Counter((who(r["Owner"]) or r["Owner"], r["Tier"], r["Division"], (r.get("Division_Rank") or "").strip(), (r.get("W") or "").strip(), (r.get("L") or "").strip(), (r.get("T") or "").strip()) for r in dh)
+    need = collections.Counter((who(d["owner"]) or d["owner"], d["tier"], d["division"], str(d["rank"]), str(d["w"]), str(d["l"]), str(d["t"])) for d in plan.get("divisions") or [])
+    if have != need:
+        add(S, "FAIL", f"{season} Division_History rows don't match the final standings: missing {list(need - have)[:3]}; unexpected {list(have - need)[:3]}")
+    else:
+        add(S, "PASS", f"{season} Division_History has every team's final division rank and record ({len(dh)} rows).")
 
 
 # ---------------------------------------------------------------- 7. Housekeeping

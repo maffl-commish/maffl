@@ -353,14 +353,16 @@ everyone out of MAFFL HQ while the wrap-up is done.
    1. `CREDIT_SYNC=live` (Desk → 💳 Credits & perks → Credit mode → Live), so approved credits reach `data/Credit_Log.csv`.
    2. Approve the 2026 credit awards in To do (weekly highs, Most Points, Blowout, Individual High, Survivor) and wait
       for the credit sync to post them.
-   3. Settle the Showdowns (desk ⚔️) if ESPN's bracket needs a call.
-   4. Desk → 💳 Credits & perks → 🏁 Season close → **Preview**. Read the plan the robot posts (every team's finish
-      credits, the 2026 prizes, the 2027 dues). Then **Do it…**. The robot (`season-close.yml`) writes Credit_Log,
-      prize.csv, prize.html and Dues_Log, rebuilds credits.html and prize.html, and commits only if the books check
-      passes. Its report lands in `_ops/audit/2026_season_close.md` and `_ops/audit/2026_books_check.md`.
-   5. **📒 Run books check** and wait for "Books check passed" on the desk. Don't switch until it's green.
-   6. Flip the desk Season switch to Off-season (Your 2026 season cards). Provisional divisions can go up now.
-   Still by hand for now: `Division_History` 2026 and the Owner_Seasons rebuild (`gen-owner-seasons.ps1`).
+   3. Desk → 💳 Credits & perks → 🏁 Season close → **Preview**. Read the plan the robot posts (every team's finish
+      credits, the 2026 prizes, the 2027 dues, the final division standings). Then **Do it…**. The robot
+      (`season-close.yml`) writes Credit_Log, prize.csv, prize.html, Dues_Log and the 2026 rows of `Division_History`
+      (rank and W-L-T), rebuilds credits.html, prize.html and history.html, and commits only if the books check passes.
+      Its report lands in `_ops/audit/2026_season_close.md` and `_ops/audit/2026_books_check.md`.
+      Both Showdowns come from the results: the Relegation Showdown Winner's finish row tells the off-season screens who
+      stayed up, and the Promotion Showdown payout who went up. The desk ⚔️ buttons are only for correcting one.
+   4. **📒 Run books check** and wait for "Books check passed" on the desk. Don't switch until it's green.
+   5. Flip the desk Season switch to Off-season (Your 2026 season cards). Provisional divisions can go up now.
+   Later, not on switch day: the Owner_Seasons rebuild (`gen-owner-seasons.ps1`, needs 2026 rows in `MAFFL_Team_History.csv`).
 4. **The switch:** tag `classic-final`, `reel_cutover.py switch`, commit, push; check App at root + Pages. The curtain
    carries over (the root app is built from `lab/index.html`, and `classic.html` keeps it).
 5. **Lift it:** `site_hold.py off`, commit, push. Wait ~10 minutes, then open the site in a private tab (not signed in)

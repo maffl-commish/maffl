@@ -9,8 +9,13 @@
 //                         weekly high-score counts, from the 67/33 pool ($100 x teams)
 //   prize.html            the same payouts in the prize_events list (the page embeds them; 2025 was entered the same way)
 //   data/Dues_Log.csv     next season's dues: $100 minus this season's winnings; $100+ winnings cover them (Prize-YYYY)
+//   data/MAFFL_Division_History_2005_2025.csv  fills this season's alignment rows (added before the season, rank and
+//                         record blank) with each team's final regular-season Division_Rank and W-L-T. Upper rank is
+//                         within the division by the rulebook's division tiebreaks (the Postseason Center's); Lower rank
+//                         is the Lower standings. W-L-T counts real games only (no Ghost games), like Owner_Seasons.
 // Then the season-close workflow rebuilds credits.html (gen-credits.ps1 -Write), prize.html dues rows (gen-prize.ps1 -Write),
-// Owner_Seasons (gen-owner-seasons.ps1 -Write), runs validate.ps1 and the books check, and commits.
+// Owner_Seasons (gen-owner-seasons.ps1 -Write) and history.html (gen-history.ps1 -Write), runs validate.ps1 and the books
+// check, and commits.
 // Award credits (weekly highs, Most Points, Blowout, Individual High, Survivor) are NOT written here: they go through the
 // desk's To do approvals and the credit robot, like every other app credit.
 //
@@ -30,7 +35,9 @@ const ROOT = path.resolve(opt("--root") || path.join(__dirname, "..", ".."));
 const YEAR = +args.find((a) => /^\d{4}$/.test(a)) || 2026;
 const LAST_REG = 14, FINAL_WK = 17;
 const { bracket, seeds } = require(path.join(ROOT, "_ops/scripts/postseason_bracket.js"));
-const { ownerId } = require(path.join(ROOT, "_ops/scripts/playoff_input.js"));
+const { ownerId, buildInput } = require(path.join(ROOT, "_ops/scripts/playoff_input.js"));
+const PO = require(path.join(ROOT, "lab/playoff-engine.js"));
+const DIVHIST = "data/MAFFL_Division_History_2005_2025.csv";
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), "utf8").replace(/^﻿/, "");
 
 // Finish credits (rulebook; same numbers as postseason_bracket.js CR). Credit Type names follow the 2025 rows.
@@ -71,6 +78,33 @@ function simRows(U, L) {   // TEST ONLY: the higher seed wins every game it need
     });
   }
   return rows;
+}
+
+// Final regular-season standings for Division_History: Upper ranked within each division (rulebook: win %, credits,
+// division win %, points for; the division winner is the Postseason Center's), Lower by the Lower standings.
+function divStandings() {
+  const real = {}, add = (id, k) => { real[id] = real[id] || { w: 0, l: 0, t: 0 }; real[id][k]++; };
+  const reg = goldRows().filter((r) => +r.Week <= LAST_REG && r.Game_Type === "Regular");
+  reg.forEach((r) => { const a = ownerId(r.Winner_Owner), b = ownerId(r.Loser_Owner);
+    if (+r.Winner_Score === +r.Loser_Score) { add(a, "t"); add(b, "t"); } else { add(a, "w"); add(b, "l"); } });
+  const out = [];
+  ["U", "L"].forEach((T) => {
+    const inp = buildInput(YEAR, T, LAST_REG), info = {}; inp.teams.forEach((t) => { info[t.id] = t; });
+    const sn = PO.seedNow(inp).filter((s) => s.id !== "ghost");
+    sn.forEach((s) => { if (!real[s.id]) real[s.id] = { w: 0, l: 0, t: 0 }; });
+    if (T === "L") { sn.forEach((s, i) => out.push({ tier: "Lower", division: "Lower Tier", rank: i + 1, id: s.id, owner: canon[s.id] || info[s.id].owner, team: s.team, ...real[s.id] })); return; }
+    const pct = (s) => (s.w + s.l + s.t ? (s.w + s.t / 2) / (s.w + s.l + s.t) : 0);
+    [...new Set(sn.map((s) => info[s.id].div))].sort().forEach((d) => {
+      const mates = sn.filter((s) => info[s.id].div === d), ids = new Set(mates.map((s) => s.id));
+      const dr = {}; mates.forEach((s) => { dr[s.id] = { w: 0, l: 0, t: 0 }; });
+      reg.forEach((r) => { const a = ownerId(r.Winner_Owner), b = ownerId(r.Loser_Owner); if (!ids.has(a) || !ids.has(b)) return;
+        if (+r.Winner_Score === +r.Loser_Score) { dr[a].t++; dr[b].t++; } else { dr[a].w++; dr[b].l++; } });
+      const win = mates.find((s) => s.why === "div");
+      const rest = mates.filter((s) => s !== win).sort((a, b) => (pct(b) - pct(a)) || (b.cr - a.cr) || (pct(dr[b.id]) - pct(dr[a.id])) || (b.pf - a.pf));
+      [win].concat(rest).forEach((s, i) => out.push({ tier: "Upper", division: "Division " + d, rank: i + 1, id: s.id, owner: canon[s.id] || info[s.id].owner, team: s.team, ...real[s.id] }));
+    });
+  });
+  return out;
 }
 
 function plan() {
@@ -124,7 +158,7 @@ function plan() {
   const win = {}; prizes.forEach((p) => { win[p.owner] = (win[p.owner] || 0) + p.amount; });
   const dues = final ? U.concat(L).map((t) => { const o = slashed(t.owner), w = win[o] || 0; return { owner: o, won: w, obligation: w >= 100 ? 100 : 100 - w, covered: w >= 100 }; }) : [];
   const tot = (tier) => prizes.filter((p) => p.tier === tier + "-Tier").reduce((s, p) => s + p.amount, 0);
-  return { year: YEAR, final, status, simulated: !!sim, credits, prizes, dues, ties, pool: { teams: nTeams, total: pool, upper: poolU, lower: poolL, paidUpper: tot("Upper"), paidLower: tot("Lower") },
+  return { year: YEAR, final, status, simulated: !!sim, credits, prizes, dues, ties, divisions: divStandings(), pool: { teams: nTeams, total: pool, upper: poolU, lower: poolL, paidUpper: tot("Upper"), paidLower: tot("Lower") },
            seeds: { Upper: U.map((t) => t.team), Lower: L.map((t) => t.team) } };
 }
 
@@ -186,6 +220,35 @@ function appendDues(dues) {
   return `Dues_Log: added ${add.length} ${next} rows.`;
 }
 
+function fillDivisionHistory(divs) {   // fills the season's alignment rows in place; never adds or removes a row
+  const p = path.join(ROOT, DIVHIST), raw = fs.readFileSync(p, "utf8"), nl = raw.includes("\r\n") ? "\r\n" : "\n";
+  const lines = raw.split(nl), hdr = lines[0].replace(/^\uFEFF/, ""), H = hdr.split(",");
+  const col = (k) => { const i = H.indexOf(k); if (i < 0) throw new Error(DIVHIST + ": no " + k + " column"); return i; };
+  const cY = col("Year"), cT = col("Tier"), cD = col("Division"), cR = col("Division_Rank"), cTm = col("Team"), cO = col("Owner"), cW = col("W"), cL = col("L"), cX = col("T");
+  const mine = []; lines.forEach((ln, i) => { if (ln.startsWith(YEAR + ",")) mine.push(i); });
+  if (!mine.length) throw new Error(`${DIVHIST}: no ${YEAR} alignment rows to fill (they're added when the season's divisions are set)`);
+  const parsed = mine.map((i) => ({ i, f: csv(hdr + "\n" + lines[i] + "\n")[0] }));
+  if (parsed.some((x) => String(x.f.Division_Rank || "").trim() !== "")) return `Division_History already has ${YEAR} standings; skipped.`;
+  if (parsed.length !== divs.length) throw new Error(`${DIVHIST}: ${parsed.length} ${YEAR} rows but ${divs.length} teams in the standings`);
+  const used = new Set();
+  divs.forEach((d) => {
+    const hit = parsed.filter((x) => ownerId(x.f.Owner) === d.id);
+    if (hit.length !== 1) throw new Error(`${DIVHIST}: ${hit.length} ${YEAR} rows for ${d.team}`);
+    const x = hit[0], f = H.map((k) => x.f[k]);
+    if (x.f.Tier !== d.tier || x.f.Division !== d.division) throw new Error(`${DIVHIST}: ${d.team} is ${x.f.Tier} ${x.f.Division} in the file but ${d.tier} ${d.division} in the standings`);
+    f[cR] = d.rank; f[cW] = d.w; f[cL] = d.l; f[cX] = d.t; lines[x.i] = line(f); used.add(x.i);
+  });
+  if (used.size !== parsed.length) throw new Error(`${DIVHIST}: some ${YEAR} rows match no team`);
+  // earlier seasons list each division best to worst: do the same when the season's rows sit together
+  if (mine[mine.length - 1] - mine[0] === mine.length - 1) {
+    const key = (ln) => { const f = csv(hdr + "\n" + ln + "\n")[0]; return [f.Tier === "Upper" ? 0 : 1, f.Division, +f.Division_Rank]; };
+    const cmp = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0) || x[2] - y[2]; };
+    lines.splice(mine[0], mine.length, ...mine.map((i) => lines[i]).sort(cmp));
+  }
+  fs.writeFileSync(p, lines.join(nl));
+  return `Division_History: filled ${used.size} ${YEAR} rows (rank and W-L-T).`;
+}
+
 // ---------------------------------------------------------------- report
 function md(P, done) {
   const L = [`# ${P.year} season close${P.simulated ? " (SIMULATED TEST: higher seed wins every game)" : ""}`, "",
@@ -197,6 +260,8 @@ function md(P, done) {
     "| Owner | Tier | Prize | Amount |", "|---|---|---|---|");
   P.prizes.forEach((z) => L.push(`| ${z.owner} | ${z.tier} | ${z.category}${z.detail ? " · " + z.detail : ""}${z.count ? " x" + z.count : ""} | $${z.amount} |`));
   if (P.ties.length) L.push("", "Tied weekly high scores (each tied team got the week): " + P.ties.join(", "));
+  if (P.divisions && P.divisions.length) { L.push("", "## Final standings for Division_History", "", "| Tier | Division | Rank | Team | W-L-T |", "|---|---|---|---|---|");
+    P.divisions.forEach((d) => L.push(`| ${d.tier} | ${d.division} | ${d.rank} | ${d.team} | ${d.w}-${d.l}-${d.t} |`)); }
   if (P.dues.length) { L.push("", `## ${P.year + 1} dues`, "", "| Owner | ${P.year} winnings | Dues |".replace("${P.year}", P.year), "|---|---|---|");
     P.dues.forEach((d) => L.push(`| ${d.owner} | $${d.won} | ${d.covered ? "$100, covered by winnings" : "$" + d.obligation} |`)); }
   return L.join("\n") + "\n";
@@ -213,7 +278,7 @@ let done = null;
 if (has("--write")) {
   if (!P.final) { process.stderr.write(`Season ${YEAR} isn't final (${P.status}); nothing written.\n`); process.exit(2); }
   if (P.simulated && !opt("--root")) { process.stderr.write("--sim results are for tests: use --root on a copy.\n"); process.exit(2); }
-  done = [insertCreditRows(P.credits), appendPrizeCsv(P.prizes), insertPrizeHtml(P.prizes), appendDues(P.dues)];
+  done = [insertCreditRows(P.credits), appendPrizeCsv(P.prizes), insertPrizeHtml(P.prizes), appendDues(P.dues), fillDivisionHistory(P.divisions)];
 }
 const out = md(P, done);
 process.stdout.write(out);

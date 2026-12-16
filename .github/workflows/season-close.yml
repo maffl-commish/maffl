@@ -4,9 +4,11 @@
 #
 #   preview  node _ops/scripts/season_close.js <season>: shows what it would write. Commits nothing.
 #   write    1. season_close.js --write: finish rows -> data/Credit_Log.csv, payouts -> data/prize.csv + prize.html,
-#               next season's dues -> data/Dues_Log.csv (each step skips if already done; stops if Week 17 isn't final)
+#               next season's dues -> data/Dues_Log.csv, final division ranks and records -> the season's rows of
+#               data/MAFFL_Division_History_2005_2025.csv (each step skips if already done; stops if Week 17 isn't final)
 #            2. apply_credit_ledger.py (empty ledger) recomputes Owners sheet balances from the log
-#            3. build\gen-credits.ps1 -Write (credits.html) and build\gen-prize.ps1 -Write (prize.html dues rows)
+#            3. build\gen-credits.ps1 -Write (credits.html), build\gen-prize.ps1 -Write (prize.html dues rows) and
+#               build\gen-history.ps1 -Write (history.html embeds Division_History)
 #            4. validate.ps1, the app data contract and the books check must all pass, or nothing is committed
 #            5. commit to main with the season close report in _ops/audit/<season>_season_close.md
 # Award credits (weekly highs, Most Points, Blowout, Individual High, Survivor) are NOT written here: the commish
@@ -77,6 +79,7 @@ jobs:
           python _ops/scripts/apply_credit_ledger.py "$env:RUNNER_TEMP\empty.json"; if ($LASTEXITCODE -eq 1) { exit 1 }
           $g = powershell -ExecutionPolicy Bypass -File build\gen-credits.ps1 -Write 2>&1
           $p = powershell -ExecutionPolicy Bypass -File build\gen-prize.ps1 -Write 2>&1
+          $p += powershell -ExecutionPolicy Bypass -File build\gen-history.ps1 -Write 2>&1
           $v = powershell -ExecutionPolicy Bypass -File build\validate.ps1 2>&1; $vc = $LASTEXITCODE
           node _ops/tests/contract.js; $cc = $LASTEXITCODE
           python _ops/scripts/books_check.py --season $s --out "_ops/audit/${s}_books_check.md"; $bc = $LASTEXITCODE
@@ -88,7 +91,7 @@ jobs:
           # Standing rule: data refresh = Last Updated date only (no version bump)
           $d = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Eastern Standard Time')
           $stamp = $d.ToString('MMMM d, yyyy', [Globalization.CultureInfo]::InvariantCulture)
-          foreach ($f in @('credits.html', 'prize.html')) { $t = [IO.File]::ReadAllText($f)
+          foreach ($f in @('credits.html', 'prize.html', 'history.html')) { $t = [IO.File]::ReadAllText($f)
             $t = [regex]::Replace($t, '(<span class="meta-pill">Last Updated )[^<]*(</span>)', "`${1}$stamp`${2}", 1); [IO.File]::WriteAllText($f, $t) }
 
       - name: Commit
@@ -97,9 +100,9 @@ jobs:
         run: |
           git config user.name "maffl-season-robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/Credit_Log.csv data/MAFFL_Owners_Sheet_revised.csv data/prize.csv data/Dues_Log.csv credits.html prize.html _ops/audit
+          git add data/Credit_Log.csv data/MAFFL_Owners_Sheet_revised.csv data/prize.csv data/Dues_Log.csv data/MAFFL_Division_History_2005_2025.csv credits.html prize.html history.html _ops/audit
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Output "Nothing to commit (already closed)."; exit 0 }
-          git commit -m "Season close ${{ steps.m.outputs.season }}: finish credits, prizes and next season's dues"
+          git commit -m "Season close ${{ steps.m.outputs.season }}: finish credits, prizes, next season's dues and division history"
           for ($i = 0; $i -lt 3; $i++) { git pull --rebase origin main; git push origin HEAD:main; if ($LASTEXITCODE -eq 0) { exit 0 }; Start-Sleep 10 }
           exit 1
