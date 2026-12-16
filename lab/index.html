@@ -1053,7 +1053,7 @@
     <div class="tmbar" id="tmbar" hidden>🧪 Test mode · only you see this · <a href="#" id="tmoff">Turn off</a></div>
   </header>
   <main id="views">
-    <div id="boot" class="boot"><img alt="" src="../maffl-logo-192.png"><span class="spin lg"></span><b>Loading the league…</b><small id="bootmsg">Getting this week's Pulse</small></div>
+    <div id="boot" class="boot"><img alt="" src="../maffl-logo-192.png"><span class="spin lg"></span><b>Loading the league…</b><small id="bootmsg">Getting the latest scores and stories</small></div>
     <section class="view" id="v-home"></section>
     <section class="view" id="v-match"></section>
     <section class="view" id="v-team"></section>
@@ -3048,7 +3048,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       '<div class="vs"><div><div class="tn">' + esc(mine.team) + '</div>' + recLine(mine) + scoreCell(mine, lead >= 0) + '<div class="rec">' + sub(mine) + '</div>' + bonusBits(mine) + '</div>' +
       '<div class="mid">VS</div>' +
       (opp ? '<div><div class="tn">' + esc(opp.team) + '</div>' + recLine(opp) + scoreCell(opp, lead < 0) + '<div class="rec">' + sub(opp) + '</div>' + bonusBits(opp) + '</div>' : '<div><div class="tn">Bye</div></div>') + '</div>' +
-      (fin ? '<div class="wpl" style="justify-content:center;margin-top:10px"><span>' + (opp ? esc(lead >= 0 ? mine.team : opp.team) + ' by ' + f2(Math.abs(lead)) : 'Bye week') + '</span></div>' :
+      (fin || !opp ? '<div class="wpl" style="justify-content:center;margin-top:10px"><span>' + (opp ? esc(lead >= 0 ? mine.team : opp.team) + ' by ' + f2(Math.abs(lead)) : 'Bye week') + '</span></div>' : // a bye has no chance to win (rehearsal 12/16 showed 50%)
         '<div class="wp"><i style="width:' + share + '%"></i></div><div class="wpl"><span>' + (sameTeam(mine.team, myName) ? 'Your chance to win: ' : esc(mine.team) + ': ') + share + '%</span><span>' + (opp ? esc(opp.team) + ': ' : '') + (100 - share) + '%</span></div>') + '</div>';
     // ⚔️ Head to head and 💬 Talk trash as named buttons under the score (UX review 12/14; they were 44px icons inside the score)
     var hb = (mo && oo ? '<button class="b" data-riv-push="' + esc(mo) + '|' + esc(oo) + '">⚔️ Head to head</button>' : '') +
@@ -3332,6 +3332,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // 📅 How a MAFFL week works (UX review 12/14, bigger change C): where each job lives, day by day. Last stop of the tour and a League page.
   function weekHTML(page) {
     var row = function (i, d, t, x) { return '<li><span>' + i + '</span><p><b>' + d + '</b>' + t + (x ? '<br>' + x : '') + '</p></li>'; };
+    // Off-season (Jan 5 rollout rehearsal 12/16): owners first open the app in the off-season, so the tour's "A MAFFL week"
+    // becomes the off-season in four lines (commish 12/11: provisional divisions, Division Swap to the Aug 22 freeze, dues by the draft).
+    if (offSeason()) return '<ul class="wkrhy' + (page ? ' page' : '') + '">' +
+      row("🏆", "Right now: your 2026 season.", " Final results, prizes and credits are on Home through January.") +
+      row("🔁", "All off-season: divisions.", " Your 2027 division goes up once credits are in, and Division Swap stays open until the freeze in late August.") +
+      row("🗓️", "Labor Day: the auction draft.", " Dues are due by the draft. Match counts down to it.") +
+      row("📱", "ESPN, once the season starts:", " lineups, free agents and waivers. Everything else is here.") + '</ul>' +
+      (page ? '<div class="btns" style="margin-top:14px"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : '');
     return '<ul class="wkrhy' + (page ? ' page' : '') + '">' +
       row("🏈", "Game days (Thursday, Sunday, Monday):", " set your lineup on ESPN before kickoff, then watch your game live here on Match.") +
       row("📊", "Tuesday: results.", " Scores go final, standings update, and the week\'s stories land on Home.") +
@@ -7456,7 +7464,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (TR.t === "welcome" && TR.i == null) return tourCard();
     if (TR.t === "welcome") { var s = TR.steps[TR.i]; if (!s) return tourEnd();
       if (s[0] && CUR_TAB !== s[0]) { tab(s[0]); o.className = "tour"; o.innerHTML = ""; var at = TR.i; setTimeout(function () { if (TR && TR.i === at) tourDraw(); }, 350); return; } // let the tab paint first
-      if (s[1] === "@week") return tourPaint("", '<div class="twel"><div class="tkick">How it fits with ESPN</div><h2>A MAFFL week</h2>' + weekHTML() +
+      if (s[1] === "@week") return tourPaint("", '<div class="twel"><div class="tkick">' + (offSeason() ? 'Until the draft' : 'How it fits with ESPN') + '</div><h2>' + (offSeason() ? 'The MAFFL off-season' : 'A MAFFL week') + '</h2>' + weekHTML() +
         '<div class="tbtn"><button id="tskip">Skip</button><small>' + (TR.i + 1) + ' / ' + TR.steps.length + '</small><button class="go" id="tnext">Next ›</button></div></div>');
       var el = document.querySelector(s[1]); if (!el || !el.getClientRects().length) return tourNext();
       var nav = tourNavTop(), r = el.getBoundingClientRect();
