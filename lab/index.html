@@ -541,8 +541,10 @@
   .pslink b{display:block;font:700 15px/1.2 var(--display);color:var(--navy)}
   .ltop small{font-size:13px;color:var(--muted);line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .llist{padding:2px 12px}.llist .row{width:100%;gap:10px}
-  .lchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}.lchip{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font:600 15px/1.1 var(--display);color:var(--navy)}
-  .lchip span{font-size:17px;line-height:1}.lall{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;padding:12px 2px;background:none;border:0;border-top:1px solid var(--border);font-weight:600;font-size:15px;color:var(--navy);text-align:left}
+  .lgl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.lgt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:104px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;text-align:left;box-shadow:0 1px 3px var(--navy-shadow,rgba(0,0,0,.06));min-width:0}
+  .lgt .lgk{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.lgt b{font:700 20px/1.1 var(--display);color:var(--navy)}.lgt small{font-size:13px;line-height:1.3;color:var(--ink,#334);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .lic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;margin-top:6px}.lic button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font-size:13px;font-weight:600;color:var(--navy);min-width:0}
+  .lic button span{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:16px;background:var(--surface);border:1px solid var(--border);font-size:26px;box-shadow:0 1px 3px var(--navy-shadow,rgba(0,0,0,.06))}.lic button.soon{opacity:.45}
   .stt td{padding:6px 4px}.stt .tn{display:block;max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stt .tw{display:block;font-size:13px;color:var(--muted);font-weight:500}
   .stt tr.dvh td,.stt tr.cut td{font:600 13px var(--body);color:var(--muted);padding:9px 4px 3px;border-top:2px solid var(--border)}
   .stt tr.cut td{color:var(--navy)}
@@ -3273,27 +3275,41 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   var LEAGUE_SUB = "", LFROM = "", LFOCUS = "", LQ = "";
   var PZ = { view: "", q: "", dues: "all", sort: "total", cats: { Placement: 1, "Weekly High Score": 1, Division: 1, Coach: 1 }, places: { 1: 1, 2: 1, 3: 1 } };
   var PS_NAME = "Postseason Center"; // commish 12/12 picked the name (it was the Playoff Center, inside Standings)
-  // Every League page: [key, icon, name, group, search words]. Adding a page = one line here (plus its page code in renderLeague).
-  // It shows up in League search and on All pages, never as a new button on the League landing (commish 12/16: no button wall).
-  // The landing shows only the season's 3 shortcuts (lShortcuts) and the owner's last few pages (lRecent).
-  var LPAGES = [["standings", "📊", "Standings", "now", "seeds divisions records wins losses table"], ["post", "🏆", PS_NAME, "now", "playoffs postseason bracket scenarios what if series relegation promotion showdown"],
-    ["credits", "💳", "Credit Tracker", "now", "credits races balance leaders"], ["dates", "🗓️", "Key Dates", "now", "calendar schedule deadlines dates"],
-    ["prizes", "💰", "Dues & Prizes", "now", "dues prizes money payouts paid owed earnings"],
-    ["rules", "📋", "Rules", "how", "rulebook constitution"], ["week", "📅", "How a MAFFL week works", "how", "week lineups espn waivers free agents trades game days"],
-    ["seasons", "📚", "Seasons", "past", "history champions years"], ["records", "📈", "Records", "past", "all-time bests high score"],
-    ["owners", "👤", "Owners", "past", "profiles team names"], ["rivals", "⚔️", "Rivalries", "past", "head to head rivalry vs"], ["draft", "💸", "Auction Draft", "past", "draft picks auction prices"]];
-  var LGROUPS = [["now", "This season"], ["how", "How it works"], ["past", "History"]];
+  // Every League page: [key, icon, name, group, search words, short name]. Adding a page = one line here (plus its page code in
+  // renderLeague); it joins League search and the icon grid as one more icon (commish 12/16, "At a glance": no lists, no button wall).
+  var LPAGES = [["standings", "📊", "Standings", "now", "seeds divisions records wins losses table", "Standings"], ["post", "🏆", PS_NAME, "now", "playoffs postseason bracket scenarios what if series relegation promotion showdown", "Postseason"],
+    ["credits", "💳", "Credit Tracker", "now", "credits races balance leaders", "Credits"], ["dates", "🗓️", "Key Dates", "now", "calendar schedule deadlines dates", "Dates"],
+    ["prizes", "💰", "Dues & Prizes", "now", "dues prizes money payouts paid owed earnings", "Dues"],
+    ["rules", "📋", "Rules", "how", "rulebook constitution", "Rules"], ["week", "📅", "How a MAFFL week works", "how", "week lineups espn waivers free agents trades game days", "Your week"],
+    ["seasons", "📚", "Seasons", "past", "history champions years", "Seasons"], ["records", "📈", "Records", "past", "all-time bests high score", "Records"],
+    ["owners", "👤", "Owners", "past", "profiles team names", "Owners"], ["rivals", "⚔️", "Rivalries", "past", "head to head rivalry vs", "Rivals"], ["draft", "💸", "Auction Draft", "past", "draft picks auction prices", "Draft"]];
   function lPage(k) { return LPAGES.filter(function (x) { return x[0] === k; })[0]; }
-  // The season's three shortcuts. In season: Standings, the Postseason Center (Credit Tracker before it opens in Week 10), Rules.
-  // Off-season: Key Dates, Dues & Prizes, Rules.
-  function lShortcuts() { return offSeason() ? ["dates", "prizes", "rules"] : ["standings", psSoon() ? "credits" : "post", "rules"]; }
-  // Pages this phone opened lately, newest first (any route: a reel card link, search, a shortcut, All pages).
-  function lRecent() { try { return (JSON.parse(localStorage.getItem("maffl_lrecent") || "[]") || []).filter(function (k) { return lPage(k); }); } catch (e) { return []; } }
-  function lRemember(k) { try { var r = lRecent().filter(function (x) { return x !== k; }); r.unshift(k); localStorage.setItem("maffl_lrecent", JSON.stringify(r.slice(0, 6))); } catch (e) {} }
-  function lPageRow(x) { return '<button class="row" data-lsub="' + x[0] + '"' + (x[0] === "post" && psSoon() ? ' disabled style="opacity:.5"' : '') + '><span class="lsi">' + x[1] + '</span><div style="flex:1;min-width:0;text-align:left"><div class="nm">' + esc(x[2]) + '</div><div class="meta">' + esc(lHint(x[0])) + '</div></div><span class="rv">›</span></button>'; }
-  function lAllHTML() {
-    return '<div class="pad">' + LGROUPS.map(function (g) { var rows = LPAGES.filter(function (x) { return x[3] === g[0]; });
-      return rows.length ? '<div class="eb lsh">' + g[1] + '</div><div class="card llist">' + rows.map(lPageRow).join("") + '</div>' : ''; }).join("") + '</div>';
+  // ---- League landing, "At a glance" (commish 12/16 picked it after the shortcuts version left "all that blank space"):
+  // search; four live tiles with the owner's own news, each opening its page; then every other page as a 4-across icon grid.
+  // A tile: [page, label, value, line]. Tile 1 follows the season: Standings in the regular season, the Postseason Center
+  // from Week 14 final, Standings (2026 final) in the off-season.
+  function lGlance() {
+    var me = ME && ME.owner && TEAMS.filter(function (t) { return isMe(t.owner) && !/ghost/i.test(t.team); })[0], off = offSeason(), T = [];
+    var tierNm = function (t) { return t.tier === "U" ? "Upper" : "Lower"; }, seedNm = function (t) { return t.tier === "U" ? "#" + t.rank + " seed" : "#" + t.rank + " in Lower"; };
+    if (me && me.rank && !off && psPost()) { var S = psState(me.tier), st = psStand(S, me), fin = psWeek() >= 18 && psFin(S, me);
+      T.push(["post", "Your postseason", seedNm(me), fin ? fin[1] : st ? st.c.t : "Bracket & every series"]); }
+    else if (me && me.rank) T.push(["standings", off ? "Your 2026 finish" : "Your season", off ? "#" + me.rank + " in " + tierNm(me) : seedNm(me), rec(me) + (off ? " · 2026 final" : " · " + tierNm(me) + (me.div && me.tier === "U" ? ", Div " + me.div : ""))]);
+    else T.push(["standings", "Standings", off ? "2026 final" : "This season", "Records, seeds and credits"]);
+    var cl = lHint("credits"); T.push(["credits", "Credits", me ? me.credits + " credit" + (me.credits === 1 ? "" : "s") : "Credit races", cl]);
+    var nd = lDatesSeason().filter(function (x) { return x.dueMs > Date.now(); })[0];
+    if (!nd) nd = lDates().filter(function (x) { return x.dueMs > Date.now(); })[0];
+    if (nd) { var dd = Math.max(0, Math.ceil((nd.dueMs - Date.now()) / 864e5)); T.push(["dates", "Next date", dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : "In " + dd + " days", nd.label]); }
+    else T.push(["dates", "Key dates", "Season calendar", "Every deadline in one place"]);
+    var d = lDues(), r = d && ME && d.rows.filter(function (x) { return norm(x.owner) === norm(ME.owner); })[0];
+    T.push(["prizes", "Dues & prizes", r ? (r.status === "PAID" || !(+r.owed > 0) ? d.year + " paid ✓" : "$" + r.owed + " owed") : "Payouts", r && r.status !== "PAID" && +r.owed > 0 ? "Due by the Labor Day draft" : "Who won what since 2013"]);
+    return T;
+  }
+  function lGlanceHTML() {
+    var T = lGlance(), used = {}; T.forEach(function (x) { used[x[0]] = 1; });
+    return '<div class="eb lsh">At a glance</div><div class="lgl">' + T.map(function (x) { var P = lPage(x[0]);
+        return '<button class="lgt" data-lsub="' + x[0] + '"><span class="lgk">' + P[1] + ' ' + esc(x[1]) + '</span><b>' + esc(x[2]) + '</b><small>' + esc(String(x[3]).replace(/<[^>]+>/g, "")) + '</small></button>'; }).join("") + '</div>' +
+      '<div class="eb lsh">Everything else</div><div class="lic">' + LPAGES.filter(function (x) { return !used[x[0]]; }).map(function (x) { var soon = x[0] === "post" && psSoon();
+        return '<button data-lsub="' + x[0] + '"' + (soon ? ' class="soon" disabled' : '') + ' aria-label="' + esc(x[2]) + '"><span>' + x[1] + '</span>' + esc(x[5]) + '</button>'; }).join("") + '</div>';
   }
   // Open a League page from anywhere: spec = "page" or "page:focus" (standings:div, standings:U, standings:L; old standings:seed opens Upper;
   // post, post:U / post:L opens that tier (the other one unfolds), post:wi opens What If).
@@ -4444,22 +4460,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function renderLeague() {
     leagueTier = leagueTier || ME.tier;
     if (LEAGUE_SUB === "board" || LEAGUE_SUB === "history" || LEAGUE_SUB === "weeks" || LEAGUE_SUB === "vault") LEAGUE_SUB = ""; // old pages: Board moved to League chat
-    var B = LEAGUE_SUB === "all" ? ["all", "🗂️", "All pages"] : lPage(LEAGUE_SUB), h;
+    var B = lPage(LEAGUE_SUB), h;
     if (!B) { LEAGUE_SUB = ""; LFROM = "";
-      // Landing (commish 12/16, "Shortcuts and search"): search, the season's 3 shortcuts, the last pages this phone opened, one All pages link.
-      // New pages never add a button here; they join search and All pages.
-      var sc = lShortcuts(), rc = lRecent().filter(function (k) { return sc.indexOf(k) < 0; }).slice(0, 3), busy = (LQ || "").trim().length >= 2;
+      var busy = (LQ || "").trim().length >= 2;
       h = '<div class="pad lhome"><input class="field" id="lq" type="search" placeholder="Search the league: rules, teams, owners, years, players" value="' + esc(LQ) + '" autocomplete="off">' +
-        '<div id="lres">' + lSearch(LQ) + '</div><div id="lrest"' + (busy ? ' hidden' : '') + '>' +
-        '<div class="eb lsh">Right now</div><div class="lchips">' + sc.map(function (k) { var x = lPage(k);
-          return '<button class="lchip" data-lsub="' + k + '"><span>' + x[1] + '</span>' + esc(x[2] === PS_NAME ? "Postseason" : x[2]) + '</button>'; }).join("") + '</div>' +
-        (rc.length ? '<div class="eb lsh">You opened lately</div><div class="card llist">' + rc.map(function (k) { return lPageRow(lPage(k)); }).join("") + '</div>' : '') +
-        '<button class="lall" data-lsub="all">All ' + LPAGES.length + ' pages <span class="rv">›</span></button></div></div>';
+        '<div id="lres">' + lSearch(LQ) + '</div><div id="lrest"' + (busy ? ' hidden' : '') + '>' + lGlanceHTML() + '</div></div>';
     } else {
-      if (LEAGUE_SUB !== "all") lRemember(LEAGUE_SUB);
       h = '<div class="lhead"><button class="lback" ' + (LFROM ? 'data-lfrom="1">‹ Back' : 'data-lsub="">‹ League') + '</button><h2>' + B[1] + ' ' + esc(B[2]) + '</h2></div>';
-      if (LEAGUE_SUB === "all") h += lAllHTML();
-      else if (LEAGUE_SUB === "standings") h += lStandings();
+      if (LEAGUE_SUB === "standings") h += lStandings();
       else if (LEAGUE_SUB === "post") h += psPage();
       else if (LEAGUE_SUB === "credits") h += ctPage();
       else {
