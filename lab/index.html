@@ -4483,10 +4483,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // sent to their email, and the team is theirs (the code says which team). Without a link they pick their team and the claim
   // waits on the desk (🙋 Team claims) until the commish approves it. Passphrases still work (Use a passphrase).
   // Google is a full-page trip to Google's own page and back (no popup: a Home-Screen app on iPhone can't open one).
-  // SIGNIN_NEW=false until go-live: owners still see the passphrase screen. The commish tries the new screens from the desk
-  // (🧪 Try the new sign-in, kept on his phone) or from an invite link, which always uses them.
+  // SIGNIN_NEW: true = everyone opens on Google / Email me a code (passphrase one tap away). false = owners get the
+  // passphrase screen and the commish tries the new screens from the desk (🧪 Try it now) or an invite link.
   var GOOGLE_CLIENT_ID = "649366292906-nrlv7p9shcu4e6ovu1hknjng3uhqkr29.apps.googleusercontent.com"; // Google Auth Platform → Clients → the Web client (not a secret). Same value is the backend default (mod_signin.js).
-  var SIGNIN_NEW = false;
+  var SIGNIN_NEW = true; // on in the lab since 12/15 (commish: "Turn it on now")
   function newSignin() { if (!API_URL) return false; if (SIGNIN_NEW || SI.claim) return true; try { return localStorage.getItem("maffl_signin_try") === "1"; } catch (e) { return false; } }
   function siRand(n) { var a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   var SI = { claim: "", peek: null, gret: null, email: "", ticket: "", inviteBad: false, cancel: null };

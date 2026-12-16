@@ -203,7 +203,7 @@ for open offers (inbound and outbound). Rules and guardrails: `TRADE_CENTER_DESI
 
 ## 4d. Sign in with Google or an emailed code (built 12/15, commish)
 
-Backend part `mod_signin.js`; app: the 🔐 block before WELCOME in `lab/index.html`. Off for owners until go-live (`SIGNIN_NEW`).
+Backend part `mod_signin.js`; app: the 🔐 block before WELCOME in `lab/index.html`. On for everyone in the lab since 2026-12-15 (`SIGNIN_NEW`); the Google app stays in Testing (test users only) until it is published before Jan 6.
 
 - **Invite link:** desk → 👥 Owners → Owner access → **📨 Invite** makes a claim link (`APP_LINK#claim=CODE`, 14 days, one per
   team, a new one replaces it) and a text to send from the commish's phone. Whoever opens it and signs in gets that team
