@@ -25,7 +25,7 @@ const norm = (o) => JSON.stringify(o, null, 0)
 // The tick's ESPN job only runs every other 15-minute window (and DMs owners when it does): mask it so the result
 // doesn't depend on the clock.
 const clockFree = (k, v) => k === "deskact tick" ? JSON.parse(JSON.stringify(v).replace(/"espn \d+",?/g, "")) : v;
-const pins = m.pins(), me = { owner: "Mike Murello", pin: "GRONK-PISTOL" };
+const pins = m.pins(), me = { owner: "Mike Murello", pin: pins["Mike Murello"] }; // device tokens: passphrases retired 12/17
 const out = (k, r) => console.log(k.padEnd(28), norm(clockFree(k, r)).slice(0, 4000));
 const G = (q) => m.get(q), P = (b) => m.post(b);
 out("get version", G({}));
@@ -39,7 +39,7 @@ out("get rosters L", G({ action: "rosters", tier: "L" }));
 out("get live U", G({ action: "live", tier: "U" }));
 out("get live U wk8", G({ action: "live", tier: "U", week: 8 }));
 out("get ledger", G({ action: "ledger" }));
-out("login", P({ action: "login", pin: "GRONK-PISTOL" }));
+out("login", P({ action: "login", pin: m.phrases()["Mike Murello"] })); // 🔐 retired 12/17: refused
 out("login bad", P({ action: "login", pin: "NOPE-NOPE" }));
 let s = P(Object.assign({ action: "summary" }, me)); out("summary", s);
 out("settings", P(Object.assign({ action: "settings" }, me)));
@@ -87,7 +87,7 @@ out("taplog",P(Object.assign({ action: "taplog", taps: [["tab", "home", "Home"]]
   out("track signed out", P({ action: "track", owner: "Dan Reilly", pin: "nope", ev: [{ k: "open", w: "app" }] }).ok);
   out("usage owner", P(Object.assign({ action: "usage" }, tb)).error);
   const u = P(Object.assign({ action: "usage", days: 7 }, me));
-  out("usage commish", { ok: u.ok, days: u.days, rows: (u.rows || []).map((r) => r.slice(1)), people: (u.people || []).length, noPass: (u.people || []).filter((p) => !p.hasPass).map((p) => p.owner), commish: (u.people || []).filter((p) => p.commish).map((p) => p.owner) }); }
+  out("usage commish", { ok: u.ok, days: u.days, rows: (u.rows || []).map((r) => r.slice(1)), people: (u.people || []).length, noPass: (u.people || []).filter((p) => !p.linked).map((p) => p.owner), commish: (u.people || []).filter((p) => p.commish).map((p) => p.owner) }); }
 out("resync", P(Object.assign({ action: "resync" }, me)));
 out("request", P({ action: "request", owner: "Tony Brooks", note: "pls" }));
 out("botpost badkey", P({ action: "botpost", key: "nope", title: "x" }));

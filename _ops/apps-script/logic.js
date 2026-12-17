@@ -5,9 +5,9 @@
  *
  * Contract with the loader: this file is run as the body of `function (M) { ... }` and must
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
- * Rules: passphrases stored only as salted hashes; Events is append-only; never writes league gold.
+ * Rules: passphrases (retired 12/17) were stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.22";
+var VERSION = "1.23";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -36,6 +36,10 @@ var LEGACY_PINS = true;
 // 🔐 Go-live (audit 12/12): the commish turns old passphrases off from the desk (Owner access → Turn off old passphrases)
 // once every owner has a new one. Script property OLD_PASSPHRASES = "off" wins over LEGACY_PINS; "on" puts them back.
 function legacyOn_() { return LEGACY_PINS && prop_("OLD_PASSPHRASES") !== "off"; }
+// 🔐 Passphrases retired (commish 12/17: "Remove them"). Sign-in is Google, an emailed code or the commish's Invite link
+// (mod_signin). No passphrase is checked anywhere while this is false; phones already signed in keep their device token
+// (token_ never used the passphrase), so nobody is signed out. The old pin_hash cells stay in the Sheet, unused.
+var PASSPHRASES = false;
 // Public GETs take a week number from anyone: only 1–18 counts, so made-up weeks can't skip the caches (audit 12/12).
 function wk_(w) { var n = Math.floor(Number(w)); return n >= 1 && n <= 18 ? n : ""; }
 // 💤 REEL mode (commish 11/24: REEL waits for the off-season; finish 2026 on classic MAFFL HQ).
@@ -89,7 +93,7 @@ function doGet(e) {
     if (p.action === "summary") { // public counts: cached a minute so anonymous calls can't keep the Sheet busy
       var pc = CacheService.getScriptCache(); p.week = wk_(p.week); var pk = "pubsum:" + p.week, hit = pc.get(pk); if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
       var pub = JSON.stringify(summary_(p.week, null)); try { pc.put(pk, pub, 60); } catch (e) {} return ContentService.createTextOutput(pub).setMimeType(ContentService.MimeType.JSON); }
-    if (p.action === "live") { try { return json(live_(p.tier, wk_(p.week))); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // public counts only; private data needs POST + passphrase
+    if (p.action === "live") { try { return json(live_(p.tier, wk_(p.week))); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // public counts only; private data needs POST + a signed-in phone
     if (p.action === "rosters") { try { return json(rosters_(p.tier)); } catch (err) { return json({ ok: false, setup: /^SETUP/.test(String(err.message)), error: String(err.message).replace(/^SETUP: /, "") }); } } // what ESPN shows on each roster (public to the league anyway)
     if (p.action === "daily") { need_("daily"); return json(DAILY.view()); } // scores, standings, Coach, Survivor, moves, card lines (league-public)
     if (p.action === "ledger") return json({ ok: true, mode: syncMode_(), rows: ledger_(p.mode === "live" ? "live" : p.mode === "test" ? "test" : syncMode_()) }); // credit moves are public anyway
@@ -122,7 +126,7 @@ function doPost(e) {
   var b = {};
   try { b = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { return json({ ok: false, error: "bad json" }); }
   // Reads that change nothing (summary, inbox) skip the script lock, so one owner's slow call never queues the
-  // whole league behind it. A phone still holding a passphrase (not a token) gets its token back with the summary.
+  // whole league behind it. (Until 12/17 a phone still holding a passphrase got its token back with the summary.)
   if (LOCK_FREE[b.action]) {
     var fast = auth_(b.owner, b.pin);
     if (!fast.ok) return json(fast);
@@ -231,6 +235,7 @@ function hmac_(text, key) { return hex_(Utilities.computeHmacSha256Signature(tex
 function hashV1_(salt, pin) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ":" + normPin_(pin))); }
 function hash_(salt, pin) { return "h2:" + hmac_(salt + ":" + normPin_(pin), pepper_(true)); }
 function pinOk_(o, pin) {
+  if (!PASSPHRASES) return false; // retired 12/17
   var h = String(o.pin_hash || ""); if (!h || !normPin_(pin)) return false;
   if (h.indexOf("h2:") !== 0) return legacyOn_() && hashV1_(o.salt, pin) === h;
   var k = pepper_(false); return !!k && "h2:" + hmac_(o.salt + ":" + normPin_(pin), k) === h;
@@ -250,7 +255,8 @@ function setCell_(name, row, header, value) {
 }
 
 // ---------------------------------------------------------------- auth
-// Two ways in: a device token (normal: every call from a signed-in phone) or a passphrase (sign-in, older phones).
+// One way in since 12/17: a device token (every call from a signed-in phone; handed out by mod_signin after Google, an
+// emailed code or an invite). Until then a passphrase also worked; with PASSPHRASES = true the notes below apply again.
 // Wrong tokens and wrong passphrases never lock an owner out for good (anyone could do that to anyone). Instead:
 //  · passphrase-only sign-in: MAX_FAILS_PER_HOUR wrong guesses league-wide pauses passphrase checks for the hour
 //    (signed-in phones keep working on their tokens) and alerts the commish;
@@ -258,7 +264,8 @@ function setCell_(name, row, header, value) {
 // The commish can still lock someone by hand (Owners "locked" = Y).
 var OWNER_FAILS = 3, LOCK_FREE = { summary: 1, inbox: 1, chat: 1 }, NO_LOCK = { login: 1, board: 1, settings: 1, desk: 1, react: 1, track: 1, usage: 1, codesend: 1, claimpeek: 1 }; // codesend: cache + mail only; claimpeek: a read
 function me_(o) { return { ok: true, owner: o.owner, team: o.team, tier: o.tier, commish: String(o.is_commish) === "Y" }; }
-function signedOut_(msg) { return { ok: false, auth: false, error: msg || "You've been signed out (new passphrase?). Sign in again." }; }
+function signedOut_(msg) { return { ok: false, auth: false, error: msg || "You've been signed out. Sign in again." }; }
+var RETIRED_ = "Passphrases are retired. Sign in with Google or an emailed code.";
 function loginByPhrase_(pin) {
   var cache = CacheService.getScriptCache(), fails = Number(cache.get("fails") || 0);
   if (fails >= MAX_FAILS_PER_HOUR) return { ok: false, paused: true, error: "Too many wrong tries league-wide, so sign-in needs your name too for a bit. Pick your name and try again." }; // review F6: the app then signs in by name (3 tries an hour per owner)
@@ -278,8 +285,9 @@ function auth_(owner, pin) {
   if (!owner) return signedOut_("Sign in first.");
   var o = ownerRow_(owner);
   if (!o) return { ok: false, auth: false, error: "Unknown owner" };
-  if (String(o.locked) === "Y") return signedOut_("Locked by the commish. Text him for a new passphrase.");
+  if (String(o.locked) === "Y") return signedOut_("Locked by the commish. Text him.");
   if (/^t\./.test(String(pin || ""))) return tokenOk_(o, pin) ? me_(o) : signedOut_();
+  if (!PASSPHRASES) return signedOut_(); // 🔐 retired 12/17: only a device token (Google / emailed code / invite) gets in
   var cache = CacheService.getScriptCache(), key = "of:" + norm_(o.owner), n = Number(cache.get(key) || 0);
   if (n >= OWNER_FAILS) return signedOut_("Too many wrong tries. Wait an hour, or text the commish.");
   if (!o.pin_hash) return signedOut_("No passphrase yet. Request one on the sign-in screen.");
@@ -288,6 +296,7 @@ function auth_(owner, pin) {
   return signedOut_("That passphrase didn't work. Sign in again.");
 }
 function login_(owner, pin) {
+  if (!PASSPHRASES) return { ok: false, retired: true, error: RETIRED_ }; // 🔐 12/17
   var r = owner ? auth_(owner, pin) : loginByPhrase_(pin);
   if (!r.ok) return r;
   var o = r.viaPhrase || ownerRow_(r.owner); delete r.viaPhrase;
@@ -317,6 +326,7 @@ function vote_(owner, poll, choice, week) {
   return log_(owner, "vote", poll, choice, week, "");
 }
 function request_(owner, note) {
+  if (!PASSPHRASES) return { ok: false, retired: true, error: RETIRED_ }; // 🔐 12/17: nothing to request any more
   var o = ownerRow_(owner);
   if (!o) return { ok: false, error: "Pick your name from the list" };
   var dayAgo = Date.now() - 864e5, v = sheet_("Requests").getDataRange().getValues(), recent = 0; // by position: ts, owner (header names vary)
@@ -433,6 +443,7 @@ function pickOwner_(title) {
   return o;
 }
 function menuSetPin() {
+  if (!PASSPHRASES) { SpreadsheetApp.getUi().alert("Passphrases are retired (12/17). Owners sign in with Google or an emailed code. To get someone in, open the app's desk → Owner access → 📨 Invite."); return; }
   var ui = SpreadsheetApp.getUi(), o = pickOwner_("Set / reset a passphrase");
   if (!o) return;
   if (o.pin_hash && ui.alert("Replace " + o.owner + "'s existing passphrase?", ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
@@ -448,7 +459,7 @@ function menuRequestDone() {
 function menuUnlock() {
   var o = pickOwner_("Unlock an owner"); if (!o) return;
   setCell_("Owners", o._row, "failed_tries", 0); setCell_("Owners", o._row, "locked", ""); CacheService.getScriptCache().remove("of:" + norm_(o.owner));
-  SpreadsheetApp.getUi().alert(o.owner + " is unlocked. Their passphrase didn't change.");
+  SpreadsheetApp.getUi().alert(o.owner + " is unlocked.");
 }
 
 // ---------------------------------------------------------------- parts: the rest of the backend, in this same scope

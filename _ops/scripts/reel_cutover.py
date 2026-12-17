@@ -19,7 +19,7 @@ Commands (run from the repo root):
   python3 _ops/scripts/reel_cutover.py rollback  Undo the switch: classic.html back to index.html, root sw.js removed,
                                                  LIVE_AT_ROOT = false, APP_URL back to /lab/, VERSION bumped. Commit + push.
 
-Nothing here emails, texts or alerts anyone. Backend switches (OWNER_EMAILS, CREDIT_SYNC, old passphrases on the desk)
+Nothing here emails, texts or alerts anyone. Backend switches (OWNER_EMAILS, CREDIT_SYNC)
 stay separate go-live steps; `switch` prints them as a reminder.
 """
 import os, re, shutil, subprocess, sys, tempfile
@@ -183,7 +183,7 @@ def main():
         print("  1. git tag classic-final HEAD   (before committing; push the tag too)")
         print("  2. node --check _ops/apps-script/logic.js; regress diff (version + APP_URL lines only); commit; push")
         print("  3. Open %s on a phone: the app, signed in. Open %slab/: forwards to the root." % (SITE, SITE))
-        print("  Separate go-live steps (not done here): owner texts, desk → Old passphrases → Turn off, OWNER_EMAILS,")
+        print("  Separate go-live steps (not done here): owner texts, OWNER_EMAILS,")
         print("  CREDIT_SYNC, Pulse robot's Claude step. Lab Home Screen icons (Mike, beta crew) need re-adding from the root.")
         return
     if cmd == "rollback":

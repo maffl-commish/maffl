@@ -1,4 +1,4 @@
-// Go-live guards (audit 12/12): daily-run retry stop, health check, old-passphrase switch, robot-failure email,
+// Go-live guards (audit 12/12): daily-run retry stop, health check, passphrases retired (12/17), robot-failure email,
 // public week clamp. Runs the REAL backend against the mock. Prints "ok"/"FAIL" lines; exit 1 on any FAIL.
 //   node _ops/tests/golive_guards.js 2>/dev/null
 process.env.MAFFL_DATA = process.env.MAFFL_DATA || require("path").join(__dirname, "fixtures");
@@ -10,7 +10,7 @@ process.env.MAFFL_DATA = process.env.MAFFL_DATA || require("path").join(__dirnam
 const quiet = console.log; console.log = () => {};
 const m = require("./mock.js").create({}); const G = (q) => m.get(q), P = (b) => m.post(b);
 let fails = 0; const check = (name, cond, extra) => { quiet((cond ? "ok   " : "FAIL ") + name + (cond ? "" : "  " + JSON.stringify(extra || "").slice(0, 300))); if (!cond) fails++; };
-const me = { owner: "Mike Murello", pin: "GRONK-PISTOL" };
+const me = { owner: "Mike Murello", pin: m.pins()["Mike Murello"] }; // device token (passphrases retired 12/17)
 m.prop("DESK_KEY", "k"); m.tick();
 const slot = m.daily().slot(), ago = (min) => new Date(Date.now() - min * 6e4).toISOString();
 
@@ -34,11 +34,16 @@ h = G({ action: "health" }); check("healthy again after the daily run finishes",
 m.prop("LAST_DAILY", JSON.stringify({ at: ago(60 * 15), slot: slot, ver: "x" }));
 h = G({ action: "health" }); check("an old daily run is not healthy", h.healthy === false && h.dailyStuck === false, h);
 
-// 🔐 old passphrases: on until the desk turns them off
-check("old passphrase signs in today", P({ action: "login", pin: me.pin }).ok === true);
-let r = P(Object.assign({ action: "deskact", op: "oldpins", on: false }, me)); check("desk turns old passphrases off", r.ok && r.legacyPins === false, r);
-check("old passphrase refused once off", P({ action: "login", pin: me.pin }).ok !== true);
-m.prop("OLD_PASSPHRASES", "on"); check("back on works", P({ action: "login", pin: me.pin }).ok === true);
+// 🔐 passphrases retired (commish 12/17): no passphrase signs in anywhere; signed-in phones keep their device token
+const phrase = m.phrases()["Mike Murello"];
+check("passphrase sign-in is refused", P({ action: "login", pin: phrase }).ok !== true && P({ action: "login", owner: "Mike Murello", pin: phrase }).ok !== true);
+check("a phone holding a passphrase gets no token", P({ action: "summary", owner: "Mike Murello", pin: phrase }).auth === false);
+check("a phone holding a device token stays signed in", P(Object.assign({ action: "summary" }, me)).ok === true);
+let r = P(Object.assign({ action: "deskact", op: "issue", target: "Ed Peters" }, me)); check("desk can't issue a passphrase", r.ok === false && !r.pin, r);
+r = P(Object.assign({ action: "deskact", op: "oldpins", on: true }, me)); check("old-passphrase switch is gone", r.ok === false, r);
+m.prop("OLD_PASSPHRASES", "on"); check("even with the old switch on", P({ action: "login", pin: phrase }).ok !== true);
+check("passphrase requests are refused", P({ action: "request", owner: "Tony Brooks", note: "x" }).ok === false);
+r = P(Object.assign({ action: "desk" }, me)); check("desk has no passphrase lists", r.ok && !r.oldPin && !r.legacyCan && (r.access || []).length === 0, { oldPin: r.oldPin, legacyCan: r.legacyCan, access: r.access });
 
 // 🤖 a failed robot emails the commish (good key only)
 const mail1 = m.mail().length;

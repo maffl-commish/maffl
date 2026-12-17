@@ -1,5 +1,5 @@
 // MAFFL HQ backend part: 🔐 sign in with Google or an emailed code, and claim your team (commish 12/15).
-// Evaluated inside logic.js's scope (see PARTS), so it uses the core's helpers by plain name. Passphrases still work as a backup.
+// Evaluated inside logic.js's scope (see PARTS), so it uses the core's helpers by plain name. Since 12/17 this is the only way in (passphrases retired).
 // Design: _ops/docs/APP_DESIGN.md §4d.
 //  · Google: the app sends the phone to Google's own sign-in page (a full-page trip, no popup: Home-Screen apps on iPhone
 //    break popups) and Google sends it back with an ID token. Google's tokeninfo endpoint checks the token's signature and
@@ -11,7 +11,7 @@
 //    co-owners and a second address fit). An email that isn't linked yet claims a team: with the commish's invite link
 //    (one code per team, 14 days) or an address already on file for that team (Owners "email"), it links at once;
 //    otherwise the claim waits on the desk (🙋 Team claims) for the commish's Approve.
-//  · The phone gets the same device token as a passphrase sign-in (token_), so everything else in the app is unchanged.
+//  · The phone gets the same device token the old passphrase sign-in gave (token_), so everything else in the app is unchanged.
 var GOOGLE_CLIENT_ID = prop_("GOOGLE_CLIENT_ID") || "649366292906-nrlv7p9shcu4e6ovu1hknjng3uhqkr29.apps.googleusercontent.com"; // Google Auth Platform → Clients → the Web client. Not a secret. Empty = Google sign-in off.
 // Set it in the lab page (GOOGLE_CLIENT_ID) and in Apps Script → Project Settings → Script properties (same name).
 var CLAIM_HEAD = ["claim_id", "ts", "owner", "email", "how", "status", "decided_ts", "key_hash"];
@@ -58,7 +58,7 @@ function afterId_(id, b) {
 function signInAs_(o, how, email) {
   if (!o) return { ok: false, error: "Unknown owner" };
   if (String(o.locked) === "Y") return { ok: false, error: "Locked by the commish. Text him." };
-  if (!o.salt) { var s = Utilities.getUuid(); setCell_("Owners", o._row, "salt", s); o.salt = s; } // never had a passphrase: the token needs a salt
+  if (!o.salt) { var s = Utilities.getUuid(); setCell_("Owners", o._row, "salt", s); o.salt = s; } // no salt yet (never had a passphrase): the token needs one
   log_(o.owner, "signin", how, "", "", "");
   firstSeen_(o, how, email);
   var r = me_(o); r.token = token_(o); r.how = how; return r;
@@ -75,8 +75,8 @@ function linkEmail_(o, email, how, via) {
 // ---------------------------------------------------------------- 👋 first sign-in email to the commish (commish 12/16)
 // "Email me upon each person's first login… first impressions." From go-live (FIRSTMAIL_FROM, Tue Jan 5 2027 midnight ET;
 // a Script property of that name moves it), the first time each person signs in, the commish (and only the commish) gets
-// one email. A person = an email address (Google and a code with the same address count once); a passphrase sign-in
-// counts once per team, since a passphrase can't tell co-owners apart. The commish's own sign-ins never send one.
+// one email. A person = an email address (Google and a code with the same address count once). The commish's own
+// sign-ins never send one. (Passphrase sign-ins counted once per team until passphrases were retired 12/17.)
 // Who's been counted lives in the FIRST_SEEN Script property as hashed keys (no addresses), so nothing is sent twice.
 var FIRSTMAIL_FROM = Date.UTC(2027, 0, 5, 5);
 function firstSeen_(o, how, email) {
@@ -89,7 +89,7 @@ function firstSeen_(o, how, email) {
     seen[key] = norm_(o.owner); setProp_("FIRST_SEEN", JSON.stringify(seen));
     var people = Object.keys(seen).length, teams = {}; Object.keys(seen).forEach(function (k) { teams[seen[k]] = 1; });
     var all = owners_().filter(function (x) { return !ghostRow_(x) && x.team; }).length, nt = Object.keys(teams).length;
-    var when = Utilities.formatDate(new Date(), "America/New_York", "EEE MMM d, h:mm a"), via = how === "google" ? "Google" : how === "passphrase" ? "a passphrase" : "an emailed code";
+    var when = Utilities.formatDate(new Date(), "America/New_York", "EEE MMM d, h:mm a"), via = how === "google" ? "Google" : "an emailed code";
     if (mailLeft_() < 20) return;
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "MAFFL HQ 👋 First sign-in: " + o.owner + " (" + (o.team || o.owner) + ")",
       o.owner + " just signed in to MAFFL HQ for the first time.\n\n" +
@@ -229,7 +229,7 @@ function signDesk_(me, b) {
     log_(me.owner, "invite", o2.owner, "made", "", inv.expires.slice(0, 10));
     return { ok: true, owner: o2.owner, team: o2.team, code: inv.code, expires: inv.expires, phone: ct.phone || "", email: ct.email || "" }; // the code is shown once, to the commish
   }
-  if (b.op === "unlink") { // take an email off a team, and sign that team's phones out (the passphrase keeps working)
+  if (b.op === "unlink") { // take an email off a team, and sign that team's phones out
     var em = emailNorm_(b.email), l = loginsOf_(o2); if (!em || l.indexOf(em) < 0) return { ok: false, error: "That email isn't on " + (o2.team || o2.owner) };
     setCell_("Owners", o2._row, "logins", l.filter(function (x) { return x !== em; }).join(", "));
     ensureCol_("Owners", "tokv"); setCell_("Owners", o2._row, "tokv", rand_(8));

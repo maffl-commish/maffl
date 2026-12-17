@@ -38,7 +38,7 @@
   MAFFL HQ app — PROTOTYPE v0 (lab). Read-only, real data, not linked from the site.
   Design: _ops/docs/APP_DESIGN.md. Reads: ../weekly.html (latest WEEKS object, at runtime),
   ../schedule-data.js, ../matchups-data.js, ../key-dates-data.js, playoff-engine.js. Writes nothing.
-  Identity is "pick your team" (stored on this phone) until passphrases are connected.
+  Identity: sign in with Google or an emailed code (passphrases retired 12/17); demo mode is "pick your team".
 -->
 <style>
   :root{--surface:#fff;--page-bg:#f8f9fb;--navy:#1a2e50;--navy-soft:rgba(26,46,80,.07);--navy-shadow:rgba(26,46,80,.10);
@@ -1206,18 +1206,18 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function api(action, body, quiet) {
     body = Object.assign({ action: action }, body || {});
     return tracked(timed(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }, READ_CALLS[action] ? 20000 : action === "deskact" ? 360000 : 60000), quiet || QUIET[action])
-      .then(function (r) { if (r && r.auth === false && action !== "login" && action !== "request") staleSignOut(r.error); if (r && r.ok && MOMENTS[action]) { var m = MOMENTS[action]; setTimeout(function () { nudge(m[0], m[1]); }, 1800); }
+      .then(function (r) { if (r && r.auth === false) staleSignOut(r.error); if (r && r.ok && MOMENTS[action]) { var m = MOMENTS[action]; setTimeout(function () { nudge(m[0], m[1]); }, 1800); }
         // An ESPN write that arrived while the last one was still finishing comes back { wait: n }: queue it and re-send by itself (up to 3 times).
         if (r && r.wait && action === "deskact" && (body._tries || 0) < 3) { toast("⏳ Queued: ESPN is finishing the last change. Sending in " + r.wait + "s…");
           return new Promise(function (res) { setTimeout(res, r.wait * 1000 + 400); }).then(function () { return api(action, Object.assign({}, body, { _tries: (body._tries || 0) + 1 }), quiet); }); }
         return r; });
   }
-  // The server says this phone's sign-in no longer works (new passphrase, or locked): stop calling, forget the
-  // private copy, and ask for the passphrase again. Once, however many calls come back that way.
+  // The server says this phone's sign-in no longer works (unlinked, or locked): stop calling, forget the
+  // private copy, and show the sign-in screen again. Once, however many calls come back that way.
   function staleSignOut(msg) {
     if (!store("maffl_lab_pin")) return;
     store("maffl_lab_pin", ""); try { localStorage.removeItem("maffl_lab_sum"); localStorage.removeItem("maffl_lab_commish"); } catch (e) {}
-    showWelcome("pin", msg || "You've been signed out. Sign in again.");
+    showWelcome("signin", msg || "You've been signed out. Sign in again.");
   }
   function apiGet(q, quiet) { return tracked(timed(API_URL + "?" + new URLSearchParams(q).toString(), {}, 20000), quiet); }
   function ld(msg, cls) { return '<div class="ld' + (cls ? " " + cls : "") + '"><span class="spin"></span><span>' + esc(msg || "Loading…") + '</span></div>'; }
@@ -1604,7 +1604,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var early = EARLY_SUM && norm(store("maffl_lab_owner")) === norm(ME.owner) ? EARLY_SUM : null; EARLY_SUM = null; // already on its way
     (early || api("summary", creds())).then(function (r) {
       if (!r.ok) { if (!SUM_OK) { SUM_FAIL = true; refreshTeam(); if (CH.open && CH.view === "inbox") drawInbox(); } return; } // busy or an error: say so, with Try again (audit 12/12)
-      if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } // older phones swap their passphrase for a device token
+      if (r.token) delete r.token; // (until 12/17 an older phone swapped its passphrase for a device token here)
       SUM = sumFix(r); SUM_OK = true; saveSum(r); movesSync(); ME.commish = !!r.commish; commishSave(ME.commish); fbOn(); tourStampCheck(r.tour); deskBadge(); if (ME.commish && Date.now() - DESK_AT > 6e4) loadDesk(); deskMode(r.mode); loadBoard(); renderHome(); refreshTeam(); paint(); chatBadge();
       if (CH.open && CH.view === "inbox") drawInbox();
       if (DEEP_OFFER) { var el = document.querySelector('[data-oid="' + DEEP_OFFER + '"]'); DEEP_OFFER = null;
@@ -4574,19 +4574,18 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // ---------- MORE ----------
   function renderMore() {
     $("v-more").innerHTML = (API_URL ? '<div class="sh"><h2>Talk to the commish</h2></div><div class="list"><button id="mIdea"><span>💡</span>Ideas &amp; feedback</button></div>' : '') +
-      '<div class="sh"><h2>You</h2></div><div class="list">' + (API_URL ? '<button id="mSet"><span>⚙️</span>Settings</button>' : '') + '<button id="mSwitch"><span>🔄</span>' + (API_URL ? 'Sign out' : 'Switch team') + '</button><button id="mReq"><span>🔑</span>Passphrase help</button><button id="mTour"><span>👋</span>Show the tour again</button></div>' +
+      '<div class="sh"><h2>You</h2></div><div class="list">' + (API_URL ? '<button id="mSet"><span>⚙️</span>Settings</button>' : '') + '<button id="mSwitch"><span>🔄</span>' + (API_URL ? 'Sign out' : 'Switch team') + '</button><button id="mTour"><span>👋</span>Show the tour again</button></div>' +
       '<div class="sh"><h2>About MAFFL HQ</h2></div><div class="pad"><p class="p">' + 'The league\'s app: live scores from ESPN, this week\'s stories, trades and credits, and every game since 2005.' +
         (API_URL ? '' : ' Demo mode: reactions stay on this phone.') + '</p><p class="meta" id="srvver" style="margin-top:6px"></p></div>';
     if (API_URL && ME && ME.commish) apiGet({}).then(function (r) { if (r && r.version) $("srvver").textContent = "League server v" + r.version + (r.logic === "repo" ? " (auto-updates from the repo)" : ""); }).catch(function () {});
     $("mSwitch").onclick = function () {
       if (!API_URL) { store("maffl_lab_pin", ""); store("maffl_lab_owner", ""); showWelcome(); return; }
-      confirmBox("Sign out?", '<p class="p">' + (newSignin() ? 'You\'ll sign back in with Google, an emailed code or your passphrase.' : 'You\'ll need your passphrase to sign back in.') + ' Everything the app saved on this phone (contacts, chats, scores) is cleared.</p>', "Sign out", true).then(function (ok) {
+      confirmBox("Sign out?", '<p class="p">You\'ll sign back in with Google or an emailed code. Everything the app saved on this phone (contacts, chats, scores) is cleared.</p>', "Sign out", true).then(function (ok) {
         if (!ok) return;
         try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("maffl_lab_") === 0) localStorage.removeItem(k); }); } catch (e) {}
         location.reload(); // a clean start: nothing of this owner left in memory either
       });
     };
-    $("mReq").onclick = function () { showWelcome(true); };
     $("mTour").onclick = function () { tourClear(); toast("👋 Here's the tour"); tab("home"); };
     if ($("mSet")) $("mSet").onclick = openSettings;
     if ($("mIdea")) $("mIdea").onclick = function () { ideaBox(); };
@@ -4595,13 +4594,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // ---------- 🔐 SIGN IN WITH GOOGLE OR AN EMAILED CODE + CLAIM YOUR TEAM (commish 12/15; backend mod_signin, APP_DESIGN §4c) ----------
   // The commish's invite text carries a link that ends #claim=CODE. The owner opens it, signs in with Google or a 6-digit code
   // sent to their email, and the team is theirs (the code says which team). Without a link they pick their team and the claim
-  // waits on the desk (🙋 Team claims) until the commish approves it. Passphrases still work (Use a passphrase).
+  // waits on the desk (🙋 Team claims) until the commish approves it. Passphrases were retired 12/17 (commish: "Remove them").
   // Google is a full-page trip to Google's own page and back (no popup: a Home-Screen app on iPhone can't open one).
-  // SIGNIN_NEW: true = everyone opens on Google / Email me a code (passphrase one tap away). false = owners get the
-  // passphrase screen and the commish tries the new screens from the desk (🧪 Try it now) or an invite link.
   var GOOGLE_CLIENT_ID = "649366292906-nrlv7p9shcu4e6ovu1hknjng3uhqkr29.apps.googleusercontent.com"; // Google Auth Platform → Clients → the Web client (not a secret). Same value is the backend default (mod_signin.js).
-  var SIGNIN_NEW = true; // on in the lab since 12/15 (commish: "Turn it on now")
-  function newSignin() { if (!API_URL) return false; if (SIGNIN_NEW || SI.claim) return true; try { return localStorage.getItem("maffl_signin_try") === "1"; } catch (e) { return false; } }
   function siRand(n) { var a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   var SI = { claim: "", peek: null, gret: null, email: "", ticket: "", inviteBad: false, cancel: null };
   (function () { // read (then wipe from the address bar) Google's answer or an invite code, before the hash routes anything
@@ -4630,12 +4625,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (GOOGLE_CLIENT_ID ? '<button class="b sig" id="siG">' + GLOGO + '<span>Sign in with Google</span></button>' : '') +
       '<button class="b sig" id="siE"><span class="em">✉️</span><span>Email me a code</span></button></div>' +
       '<p class="fhint" style="text-align:center">' + (p ? 'Use the Google account or email you want to sign in with from now on.' : 'Use the email the league email came to, and you\'re in right away.') + '</p>' +
-      '<p style="text-align:center;margin-top:22px"><button class="rv" id="siP">Have a passphrase? Use it ›</button></p>' +
       (SI.cancel ? '<p style="text-align:center;margin-top:10px"><button class="rv" id="siX">Cancel</button></p>' : '');
     siShow(h);
     if ($("siG")) $("siG").onclick = siGoogle;
     $("siE").onclick = function () { siEmail(); };
-    $("siP").onclick = function () { showWelcome("phrase"); };
     if ($("siX")) $("siX").onclick = SI.cancel;
   }
   function siGoogle() {
@@ -4759,16 +4752,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (k && !store("maffl_lab_pin")) { siClaimCheck(false); return true; }
     return false;
   }
-  function siTry(on) { // 🧪 desk: try the new sign-in on this phone without signing out (Cancel goes back)
-    try { on ? localStorage.setItem("maffl_signin_try", "1") : localStorage.removeItem("maffl_signin_try"); } catch (e) {}
-    if (!on) { toast("New sign-in preview off on this phone"); drawDesk(); return; }
-    SI.cancel = function () { SI.cancel = null; $("welcome").classList.remove("on"); };
-    siHome();
-  }
 
-  // ---------- WELCOME (pick team; PINs connect to the league Sheet) ----------
+  // ---------- WELCOME (signed out: the Home Screen card, then Google / emailed code; demo mode: pick your team) ----------
   // 📲 Add to Home Screen card (rollout guide 12/11). On iPhone the Home-Screen app can keep its own sign-in, apart from Safari,
-  // so the card comes before the passphrase screen: owners add the icon first and sign in once, inside it.
+  // so the card comes before the sign-in screen: owners add the icon first and sign in once, inside it.
   function a2hsCard(el, h) {
     var ios = phoneOS() === "ios", share = '<svg viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M8 13V1M4.5 4.5 8 1l3.5 3.5M5 8H2v11h12V8h-3"/></svg>';
     var steps = ios ? ['Tap <b>Share</b> ' + share + ' at the bottom of Safari. Only see <b>&bull;&bull;&bull;</b>? Tap that first, then Share.',
@@ -4779,72 +4766,23 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       '<p class="meta" style="text-align:center;margin-top:14px">Already have the MAFFL HQ icon? Just open it.</p>' +
       '<p style="text-align:center;margin-top:18px"><button class="rv" id="a2hsSkip">Continue in ' + (ios ? 'Safari' : 'the browser') + ' instead ›</button></p>';
     el.innerHTML = h; el.classList.add("on"); el.scrollTop = 0;
-    $("a2hsSkip").onclick = function () { try { sessionStorage.setItem("maffl_a2hs_skip", "1"); } catch (e) {} showWelcome("pin"); };
+    $("a2hsSkip").onclick = function () { try { sessionStorage.setItem("maffl_a2hs_skip", "1"); } catch (e) {} showWelcome("signin"); };
   }
   function showWelcome(requestMode, msg) {
     var el = $("welcome"), h = '<img class="logo" src="../maffl-logo-192.png" alt=""><h1>MAFFL HQ</h1>';
-    if (requestMode === true) {
-      h += '<p class="p">Need your passphrase? Tell the commish who you are and he\'ll text it to you.</p>' +
-        '<select class="field" id="rqOwner"><option value="">Which owner are you?</option>' + TEAMS.slice().sort(function (a, b) { return a.owner.localeCompare(b.owner); }).map(function (t) { return '<option>' + esc(t.owner) + '</option>'; }).join("") + '</select>' +
-        '<input class="field" id="rqNote" placeholder="Anything else? (optional)">' +
-        '<div class="btns"><button class="b" id="rqBack">Back</button><button class="b pri" id="rqSend">Send request</button></div>' +
-        '<p class="meta" style="margin-top:12px;text-align:center">' + (API_URL ? 'The commish gets an email and texts you your passphrase.' : 'Demo mode: nothing is sent.') + '</p>';
-      el.innerHTML = h; el.classList.add("on");
-      $("rqBack").onclick = function () { showWelcome(); };
-      $("rqSend").onclick = function () {
-        if (!$("rqOwner").value) { toast("Pick an owner first"); return; }
-        if (!API_URL) { toast("Demo mode: nothing sent"); showWelcome(); return; }
-        $("rqSend").disabled = true;
-        api("request", { owner: $("rqOwner").value, note: $("rqNote").value }).then(function (r) {
-          if (r.ok) { toast("Sent ✓ The commish will text you your passphrase."); showWelcome(); } else { toast(r.error || "Didn't send"); $("rqSend").disabled = false; }
-        }).catch(function () { toast("Couldn't reach the league server"); $("rqSend").disabled = false; });
-      };
-      return;
+    if (API_URL) { // 🔐 Google / emailed code (passphrases retired 12/17)
+      if (requestMode !== "signin" && !msg && a2hsWanted()) { a2hsCard(el, h); return; }
+      siHome(msg); return;
     }
-    if (requestMode === "phrase" || requestMode === "pin" || (API_URL && !requestMode)) {
-      if (requestMode !== "phrase" && !msg && a2hsWanted()) { a2hsCard(el, h); return; }
-      if (requestMode !== "phrase" && newSignin()) { siHome(msg); return; } // 🔐 Google / emailed code first; the passphrase is one tap away
-      // UX review quick win 2 (commish 12/13): a labeled empty box (the old grey sample passphrase read like a filled-in value),
-      // the hint under it, and help as a real button instead of small gold link text
-      h += '<p class="p">The league\'s own app, alongside ESPN.</p>' +
-        '<label class="flbl" for="pin">Your passphrase</label>' +
-        '<input class="field pinpad" id="pin" type="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40">' +
-        '<p class="fhint">It\'s in the text the commish sent you. Caps, spaces and dashes don\'t matter.</p>' +
-        '<p id="pinErr" role="alert" style="text-align:center;margin-top:8px;color:#b42318;font-weight:700;min-height:1px">' + esc(msg || "") + '</p>' +
-        '<div class="btns"><button class="b pri" id="pGo">Sign in</button></div>' +
-        '<div class="btns"><button class="b" id="wReq">I can\'t find my passphrase</button></div>' +
-        (newSignin() ? '<p style="text-align:center;margin-top:16px"><button class="rv" id="wOther">‹ Sign in with Google or an emailed code</button></p>' : '');
-      el.innerHTML = h; el.classList.add("on"); setTimeout(function () { $("pin").focus(); }, 50);
-      if ($("wOther")) $("wOther").onclick = function () { siHome(); };
-      $("wReq").onclick = function () { showWelcome(true); };
-      $("pin").onkeydown = function (ev) { if (ev.key === "Enter") $("pGo").click(); };
-      $("pGo").onclick = function () {
-        var pin = $("pin").value.trim(); if (!pin) return; $("pGo").disabled = true;
-        var who = $("pinOwner") && $("pinOwner").value;
-        if ($("pinOwner") && !who) { $("pinErr").textContent = "Pick your name first"; $("pGo").disabled = false; return; }
-        api("login", who ? { owner: who, pin: pin } : { pin: pin }).then(function (r) {
-          if (!r.ok && r.paused && !$("pinOwner")) { // review F6: league-wide guesses paused → sign in with your name (3 tries an hour per owner)
-            $("pin").insertAdjacentHTML("beforebegin", '<select class="field" id="pinOwner" style="margin-bottom:8px"><option value="">Which owner are you?</option>' + TEAMS.slice().sort(function (a, b) { return a.owner.localeCompare(b.owner); }).map(function (t) { return '<option>' + esc(t.owner) + '</option>'; }).join("") + '</select>');
-            $("pinErr").textContent = r.error; $("pGo").disabled = false; $("pinOwner").focus(); return; }
-          if (r.ok) { store("maffl_lab_owner", r.owner); store("maffl_lab_pin", r.token || pin); commishSave(!!r.commish); el.classList.remove("on"); start(); toast("Welcome, " + teamOf(r.owner).team + " ✓"); }
-          else { $("pinErr").textContent = r.error || "That passphrase didn't work"; $("pGo").disabled = false; $("pin").select(); }
-        }).catch(function () { $("pinErr").textContent = "Couldn't reach the league server. Try again."; $("pGo").disabled = false; });
-      };
-      $("pin").oninput = function () { $("pinErr").textContent = ""; };
-      return;
-    }
-    h += '<p class="p">Which team is yours?</p><p class="meta" style="text-align:center;margin-top:4px">' + (API_URL ? '' : 'Demo mode: no PIN. Your pick is remembered on this phone.') + '</p>';
+    h += '<p class="p">Which team is yours?</p><p class="meta" style="text-align:center;margin-top:4px">' + (API_URL ? '' : 'Demo mode: no sign-in. Your pick is remembered on this phone.') + '</p>';
     ["U", "L"].forEach(function (tier) {
       h += '<div class="grp">' + (tier === "U" ? "Upper" : "Lower") + ' tier</div>' + TEAMS.filter(function (t) { return t.tier === tier; }).sort(function (a, b) { return a.team.localeCompare(b.team); })
         .map(function (t) { return '<button class="pick" data-owner="' + esc(t.owner) + '"><b>' + esc(t.team) + '</b><small>' + esc(t.owner) + '</small></button>'; }).join("");
     });
-    h += '<p style="text-align:center;margin-top:18px"><button class="rv" id="wReq">Need your passphrase? Request it ›</button></p>';
     el.innerHTML = h; el.classList.add("on"); el.scrollTop = 0;
     el.querySelectorAll(".pick").forEach(function (b) { b.onclick = function () {
       store("maffl_lab_owner", b.dataset.owner); store("maffl_lab_pin", "");
-      if (API_URL) { showWelcome("pin"); return; }
       el.classList.remove("on"); start(); }; });
-    $("wReq").onclick = function () { showWelcome(true); };
   }
 
   // =====================================================================
@@ -5761,7 +5699,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function deskLine(l) {
     if (l.kind === "offer") return "🤝 Trade waiting for your review";
     if (l.kind === "perk") return l.event === "CANCELED" ? "Perk request canceled" : "🎟️ New perk request";
-    if (l.kind === "access") return "🔑 Passphrase request";
+    if (l.kind === "access") return "🔑 Sign-in help request"; // old posts (passphrase requests ended 12/17)
     if (l.kind === "lock") return "🔒 Owner locked out";
     if (l.kind === "alert") return ALERT_T[l.event] || "⚠️ Alert";
     if (l.kind === "robot") return (l.event === "FAIL" ? "❌ " : "🤖 ") + String(l.text || "").split("\n")[0];
@@ -5790,22 +5728,17 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var ps = deskOpenPerks(); if (ps.length) h += acc("perks", "🎟️ Perks to approve", ps.length, ps.map(function (p) { return perkCard(p, true); }).join(""), 1);
     var rv = deskReview(); if (rv.length) h += acc("review", "🤝 Trades in review", rv.length, rv.map(function (o) { var hrs = (Date.now() - new Date(o.updated || o.ts).getTime()) / 36e5;
       return '<p class="meta" style="margin-top:6px">' + (hrs >= 24 ? '✅ Review over' : '⏳ ' + Math.max(1, Math.ceil(24 - hrs)) + ' h left') + ' · ' + ((d.moved || []).indexOf(o.id) >= 0 ? '✅ moved on ESPN' : 'not moved on ESPN yet') + '</p>' + tradeMini(o, true); }).join(""), 1);
-    if ((d.access || []).length) h += acc("access", "🔑 Passphrase requests", d.access.length, d.access.map(function (a) {
-      return '<div class="ditem"><b>' + esc(a.team || a.owner) + '</b> <span class="meta">' + ago(a.ts) + (a.hasPin ? ' · forgot it' : '') + '</span>' +
-        (a.note ? '<p class="meta">“' + esc(a.note) + '”</p>' : '') + '<div class="btns">' + deskBtn("dismiss", a.owner, "Dismiss") + deskBtn("issue", a.owner, "🔑 Issue", 1) + '</div></div>'; }).join(""), 1);
     var cl = (d.signin || {}).claims || []; if (cl.length) h += acc("claims", "🙋 Team claims", cl.length, cl.map(function (c) { // 🔐 someone signed in and says a team is theirs
       return '<div class="ditem"><b>' + esc(c.team) + '</b> <span class="meta">' + esc(c.owner) + ' · ' + ago(c.ts) + '</span><p class="meta">' + esc(c.email) + ' · ' + (c.how === "google" ? 'Google' : 'emailed code') + '</p>' +
         '<div class="btns">' + deskBtn("claimno", c.id, "Not theirs", 0, ' data-team="' + esc(c.team) + '" data-email="' + esc(c.email) + '"') + deskBtn("claimok", c.id, "✓ Approve", 1, ' data-team="' + esc(c.team) + '" data-email="' + esc(c.email) + '"') + '</div></div>'; }).join("") +
       '<p class="meta">Approve only if that email is really theirs. Text them if you\'re not sure.</p>', 1);
     if ((d.locked || []).length) h += acc("locked", "🔒 Locked out", d.locked.length, d.locked.map(function (o) {
-      return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b><div class="btns">' + deskBtn("unlock", o, "Unlock") + deskBtn("issue", o, "New passphrase", 1) + '</div></div>'; }).join(""), 1);
+      return '<div class="ditem"><b>' + esc(teamOf(o).team || o) + '</b><div class="btns">' + deskBtn("unlock", o, "Unlock", 1) + '</div></div>'; }).join(""), 1);
     var en = espnNow(); if (en.length) h += acc("espn", "🏈 Do on ESPN", en.length, en.map(espnItem).join(""), 1);
     var ls = d.sync && d.sync.last; if (ls && ls.ok === false) h += acc("sync", "💳 Credit sync failed", 1, '<div class="ditem">⚠️ ' + esc(ls.error || "Last push failed") + '<div class="btns"><button class="b pri" data-resync="1">Re-send ledger</button></div></div>', 1);
     var el = espnLater(); if (el.length) h += acc("sched", "📅 Coming up", el.length, el.map(espnItem).join("") + '<p class="meta">Moves to To do on its day.</p>');
     return h;
   }
-  // 🔐 Go-live switch (audit 12/12): turn the old two-word passphrases off once every owner has a new one. Lives in the 👥 Owners card.
-  function deskOldPinsHTML(d) { if (!d.legacyCan) return ""; return '<div class="dsk"><div class="dkpoll"><span>🔐 Old passphrases: ' + (d.legacyPins ? 'still work' : 'off') + '</span><button class="b sm' + (d.legacyPins ? ' pri' : '') + '" data-oldpins="' + (d.legacyPins ? 'off' : 'on') + '">' + (d.legacyPins ? 'Turn off' : 'Turn back on') + '</button></div><div class="meta">' + (d.legacyPins ? 'Turn these off once every owner has a passphrase from the desk (go-live night).' : 'Only passphrases issued from the desk work. Signed-in phones stay signed in.') + '</div></div>'; }
   // Chat's "Commish desk" room (commish 12/12): it used to repeat To do, awards, owners and robots above the log. Now one line
   // that opens the desk; the room keeps the log and your notes to self.
   function deskChatCard() { if (!ME || !ME.commish) return ""; var n = DESK ? deskTodo() : 0;
@@ -5920,22 +5853,22 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       return '<div class="ditem"><b>' + esc(f.mood || (f.kind === "rate" ? "💡" : "💬")) + ' ' + esc(f.team || f.owner) + '</b> <span class="meta">' + esc(f.kind === "rate" ? "Ideas & feedback" : f.where || "Feedback button") + ' · ' + ago(f.ts) + (ago(f.ts) === "now" ? "" : " ago") + '</span>' +
         (f.note ? '<p class="p" style="margin:4px 0 0">' + esc(f.note) + '</p>' : '') + '</div>'; }).join("") : '<p class="meta" style="padding:8px 0">No feedback yet.</p>', 0);
   }
+  // 🔑 Owner access (12/17: passphrases retired). A team can sign in when an email is linked (🟢) or one is on file (🟡: signing
+  // in with it links it at once). ⚪ = neither: send an 📨 Invite (or approve their claim when it comes in).
   function dkAccess(d) {
-    var no = {}, old = {}; (d.oldPin || []).forEach(function (o) { old[norm(o)] = 1; }); (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; });
+    var no = {}; (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; });
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; });
-    return { total: owners.length, can: owners.filter(function (t) { return !no[norm(t.owner)] && (d.legacyPins !== false || !old[norm(t.owner)]); }).length }; }
+    return { total: owners.length, can: owners.filter(function (t) { return !no[norm(t.owner)]; }).length }; }
   function deskAccessHTML(d) {
-    var no = {}, lock = {}, req = {}, old = {}; (d.oldPin || []).forEach(function (o) { old[norm(o)] = 1; }); (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; }); (d.locked || []).forEach(function (o) { lock[norm(o)] = 1; }); (d.access || []).forEach(function (a) { req[norm(a.owner)] = 1; });
+    var no = {}, lock = {}, file = {}; (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; }); (d.locked || []).forEach(function (o) { lock[norm(o)] = 1; }); (d.onFile || []).forEach(function (o) { file[norm(o)] = 1; });
     var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; }).sort(function (a, b) { return a.team.localeCompare(b.team); });
-    var can = owners.filter(function (t) { return !no[norm(t.owner)] && (d.legacyPins !== false || !old[norm(t.owner)]); }).length, nOld = owners.filter(function (t) { return old[norm(t.owner)]; }).length;
-    return '<div class="dsk"><details><summary>🔑 Owner access · ' + can + ' of ' + owners.length + ' can sign in' + ((d.locked || []).length ? ' · ' + d.locked.length + ' locked' : '') + (nOld ? ' · ⚠️ ' + nOld + ' on an old passphrase' : '') + '</summary>' +
-      (nOld ? '<p class="meta" style="margin:6px 0">⚠️ ' + nOld + ' owner' + (nOld === 1 ? ' is' : 's are') + ' on an old two-word passphrase (easy to guess). Give ' + (nOld === 1 ? 'it' : 'each') + ' a New passphrase before go-live; then old ones get switched off.</p>' : '') + // review B6
-      siDeskTry() +
-      owners.map(function (t) { var o = t.owner, lg = ((d.signin || {}).logins || {})[o] || [], st = lock[norm(o)] ? ["🔒", "Locked out"] : lg.length ? ["🟢", "Signs in with " + (lg.length === 1 ? "an email" : lg.length + " emails")] : no[norm(o)] ? ["⚪", "Not signed up yet"] : old[norm(o)] ? ["🟠", "Old two-word passphrase"] : ["🟢", "Can sign in"];
-        return '<div class="ditem"><b>' + esc(t.team) + '</b> <span class="meta">' + esc(o) + ' · ' + st[0] + ' ' + st[1] + (req[norm(o)] ? ' · asked for help' : '') + '</span>' +
+    var can = owners.filter(function (t) { return !no[norm(t.owner)]; }).length;
+    return '<div class="dsk"><details><summary>🔑 Owner access · ' + can + ' of ' + owners.length + ' can sign in' + ((d.locked || []).length ? ' · ' + d.locked.length + ' locked' : '') + '</summary>' +
+      owners.map(function (t) { var o = t.owner, lg = ((d.signin || {}).logins || {})[o] || [], st = lock[norm(o)] ? ["🔒", "Locked out"] : lg.length ? ["🟢", "Signs in with " + (lg.length === 1 ? "an email" : lg.length + " emails")] : file[norm(o)] ? ["🟡", "Email on file, not signed in yet"] : ["⚪", "Needs an invite"];
+        return '<div class="ditem"><b>' + esc(t.team) + '</b> <span class="meta">' + esc(o) + ' · ' + st[0] + ' ' + st[1] + '</span>' +
           lg.map(function (m) { return '<p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:4px">✉️ <span style="flex:1;word-break:break-all">' + esc(m) + '</span><button class="rv" data-dact="unlink" data-target="' + esc(o) + '" data-email="' + esc(m) + '">Unlink</button></p>'; }).join("") +
-          '<div class="btns">' + (lock[norm(o)] ? deskBtn("unlock", o, "Unlock") : '') + deskBtn("issue", o, no[norm(o)] && !lg.length ? "🔑 Passphrase" : "New passphrase") + deskBtn("invite", o, "📨 Invite", !lg.length) + '</div></div>'; }).join("") +
-      '<p class="meta">📨 Invite makes a claim link for that team (works 14 days) with a button to text it. Whoever opens it and signs in gets the team, so send it only to that owner. New passphrase replaces the old one; you see it once.</p></details></div>';
+          '<div class="btns">' + (lock[norm(o)] ? deskBtn("unlock", o, "Unlock") : '') + deskBtn("invite", o, "📨 Invite", !lg.length) + '</div></div>'; }).join("") +
+      '<p class="meta">Owners sign in with Google or an emailed code. 🟡 signing in with the email on file links it right away. 📨 Invite makes a claim link for that team (works 14 days) with a button to text it. Whoever opens it and signs in gets the team, so send it only to that owner.</p></details></div>';
   }
   // 🗓️ Schedule (commish 12/2, ported from SPL HQ): any league's weeks from ESPN; tap a team, then the team to swap with (same game =
   // flip home/away), Save → one ESPN write, read back. Real leagues stay read-only until the test league proves playoff-week edits.
@@ -6367,7 +6300,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   }
   function dkOwnersGroup(d) { var a = dkAccess(d), fb = fbRecent(d);
     return dkGroup("owners", "👥 Owners", a.can + " of " + a.total + " can sign in" + ((d.locked || []).length ? " · " + d.locked.length + " locked" : "") + (fb ? " · " + fb + " new idea" + (fb === 1 ? "" : "s") : ""), (d.locked || []).length ? "hot" : "",
-      deskAccessHTML(d) + deskContactsHTML(d) + deskOldPinsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
+      deskAccessHTML(d) + deskContactsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
   function dkSystemGroup(d) {
     var R = robotRows(d), bad = R.filter(function (r) { return r[5] === "bad"; }).length, warn = R.filter(function (r) { return r[5] === "warn"; }).length, ls = d.sync && d.sync.last;
     var rows = '<div class="dsk"><div class="dkpoll"><span>🤖 Robots</span></div>' + R.map(function (r) { return '<button class="dkrb ' + r[5] + '" data-dktile="' + r[0] + '"><span>' + r[1] + '</span><div><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></div><i>' + esc(r[4]) + ' ›</i></button>'; }).join("") +
@@ -6552,16 +6485,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       .catch(function () { busy(0); toast("Couldn't reach the league server"); }); };
     if (m !== "write") return go();
     confirmBox("Close the " + yr + " season?", '<p class="p">The robot writes every team\'s ' + yr + ' finish credits, the ' + yr + ' prizes, the ' + (yr + 1) + ' dues and the ' + yr + ' division standings into the official files, rebuilds the credit, prize and history pages, and commits only if the books check passes. It stops without writing anything if Week 17 isn\'t final. Owners see the new balances and prizes once it\'s done; nobody gets an alert.</p>', "Close the season", false).then(function (yes) { if (yes) go(); }); });
-  document.addEventListener("click", function (e) { // 🔐 old passphrases on/off (audit 12/12)
-    var el = e.target.closest("[data-oldpins]"); if (!el || !ME || !ME.commish) return;
-    var off = el.dataset.oldpins === "off", left = DESK && DESK.oldPin ? DESK.oldPin.length : 0;
-    confirmBox(off ? "Turn off old passphrases?" : "Turn old passphrases back on?", '<p class="p">' + (off
-      ? (left ? '<b>' + left + ' owner' + (left === 1 ? '' : 's') + ' still on an old passphrase</b> won\'t be able to sign in on a new phone until you issue a new one. ' : '') + 'Phones already signed in stay signed in.'
-      : 'The old two-word passphrases will sign in again. They are easy to guess.') + '</p>', off ? "Turn off" : "Turn back on", off).then(function (ok) {
-      if (!ok) return; busy(1);
-      api("deskact", Object.assign(creds(), { op: "oldpins", target: "", on: !off })).then(function (r) { busy(0);
-        if (!r.ok) { toast(r.error || "Didn't save"); return; } if (DESK) DESK.legacyPins = r.legacyPins; toast(r.legacyPins ? "🔓 Old passphrases work again" : "🔐 Old passphrases are off"); if (DK.open) drawDesk(); })
-        .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
   // 📣 Commish alert (desk): one announcement into every group chat (league + both tiers), pinned on top of each.
   function deskAlertHTML() { return '<div class="dsk"><div class="dkpoll"><span>📣 Commish alert</span><button class="b sm pri" id="dkalert">＋ New alert</button></div><div class="meta">Posts to League chat and both tier chats, pinned on top.</div></div>'; }
   function alertForm() {
@@ -6715,11 +6638,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!f.who && !f.scr) {
       var ever = {}; d.rows.forEach(function (r) { ever[r[1]] = 1; });
       var never = d.people.filter(function (p) { return !ever[p.owner] && (f.me || !p.commish); }), quiet = d.people.filter(function (p) { return ever[p.owner] && !act[p.owner] && (f.me || !p.commish); });
-      var withPass = never.filter(function (p) { return p.hasPass; }), noPass = never.filter(function (p) { return !p.hasPass; }), names = function (l) { return l.map(function (p) { return esc(nm(p.owner)); }).join(", "); };
+      var withPass = never.filter(function (p) { return p.linked; }), noPass = never.filter(function (p) { return !p.linked; }), names = function (l) { return l.map(function (p) { return esc(nm(p.owner)); }).join(", "); };
       if (never.length || quiet.length) h += '<div class="dsk"><div class="dsec" style="margin-top:2px">😴 Missing</div>' +
-        (withPass.length ? '<p class="meta" style="margin:4px 0"><b>Have a passphrase, never opened it (' + withPass.length + '):</b> ' + names(withPass) + '</p>' : '') +
+        (withPass.length ? '<p class="meta" style="margin:4px 0"><b>Signed up, never opened it (' + withPass.length + '):</b> ' + names(withPass) + '</p>' : '') +
         (quiet.length ? '<p class="meta" style="margin:4px 0"><b>Not in ' + rangeTxt + ' (' + quiet.length + '):</b> ' + names(quiet) + '</p>' : '') +
-        (noPass.length ? '<p class="meta" style="margin:4px 0"><b>No passphrase yet (' + noPass.length + '):</b> ' + names(noPass) + '</p>' : '') + '</div>';
+        (noPass.length ? '<p class="meta" style="margin:4px 0"><b>Not signed up yet (' + noPass.length + '):</b> ' + names(noPass) + '</p>' : '') + '</div>';
     }
     // ---- the log: latest 60 things in the filter
     var when = function (t) { return new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }); };
@@ -6834,7 +6757,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (m.kind === "perk" && m.perk) { var p = m.perk, live = p.status === "REQUESTED" && deskOpenPerks().some(function (x) { return x.id === p.id; });
       hd = m.event === "CANCELED" ? "Perk request canceled" : "🎟️ " + (teamOf(p.owner).team || p.owner) + " wants " + ((PERK_BY[p.perk] || {}).name || p.perk);
       body = '<div class="cbot">' + esc(((PERK_BY[p.perk] || {}).name || p.perk) + " · " + p.cost + " cr") + (perkLine(p) ? " · " + perkLine(p) : "") + '\n<b>' + esc(live ? "Waiting on you · see To do above" : (PST[p.status] || [p.status])[0]) + '</b></div>'; }
-    else if (m.kind === "access") { hd = "🔑 " + (teamOf(m.ref).team || m.ref) + " asked for a passphrase"; body = m.text ? '<div class="cbot">“' + esc(m.text) + '”</div>' : ''; }
+    else if (m.kind === "access") { hd = "🔑 " + (teamOf(m.ref).team || m.ref) + " asked for help signing in"; body = m.text ? '<div class="cbot">“' + esc(m.text) + '”</div>' : ''; }
     else if (m.kind === "lock") hd = "🔒 " + (teamOf(m.ref).team || m.ref) + " is locked out (5 wrong tries)";
     else if (m.kind === "alert") body = '<div class="cbot fail">' + esc(m.text) + '</div>';
     else if (m.kind === "robot") { var parts = String(m.text || "").split("\n"); hd = (m.event === "FAIL" ? "❌ " : m.event === "OK" ? "✅ " : "🤖 ") + parts[0];
@@ -6851,10 +6774,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     return (early || soon("desk") || api("desk", creds())).then(function (r) { CH.deskBusy = false; if (r && r.ok) { store("maffl_lab_deskjson", JSON.stringify(r)); DESK_AT = Date.now(); } if (!r.ok) return; var sig = JSON.stringify(r) !== JSON.stringify(DESK); DESK = r; deskBadge(); if (sig && DK.open) drawDesk();
       if (sig && CH.open && CH.room === "desk") drawThread(); if (CH.open && CH.view === "inbox") drawInbox(); }).catch(function () { CH.deskBusy = false; });
   }
-  // 🔐 desk: try the new sign-in on this phone (the commish only; owners still see the passphrase screen until go-live)
-  function siDeskTry() { if (SIGNIN_NEW) return ''; var on = false; try { on = localStorage.getItem("maffl_signin_try") === "1"; } catch (e) {}
-    return '<div class="ditem"><b>🧪 New sign-in (Google or an emailed code)</b><p class="meta">Owners still get the passphrase screen until you switch it on at go-live.' + (on ? ' This phone shows the new one when signed out.' : '') + (GOOGLE_CLIENT_ID ? '' : ' Google isn\'t set up yet, so it shows Email me a code only.') + '</p>' +
-      '<div class="btns">' + (on ? '<button class="b" data-dact="sitry" data-target="off">Stop previewing</button>' : '') + '<button class="b pri" data-dact="sitry" data-target="on">Try it now</button></div></div>'; }
   function inviteBox(r) { // 📨 the first text an owner gets, from the commish's own phone (MAFFL HQ never texts owners)
     var first = function (x) { return String(x || "").split(/[ \/]/)[0]; }, link = APP_LINK + "#claim=" + r.code, how = GOOGLE_CLIENT_ID ? "your Google account or your email" : "your email";
     var msg = "Hey " + first(r.owner) + ", it's " + first(ME && ME.owner) + ". MAFFL HQ has a new league app. Tap this on your phone to claim " + (r.team || "your team") + ": " + link +
@@ -6866,16 +6785,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (r.phone || r.email ? '' : '<p class="meta" style="margin-top:4px">No number or email on file; you\'ll pick the contact.</p>') + '<div class="btns"><button class="b pri" id="cno">Done</button></div>';
     $("cwrap").classList.add("on"); $("cno").onclick = function () { $("cwrap").classList.remove("on"); };
     $("invCopy").onclick = function (ev) { ev.preventDefault(); try { navigator.clipboard.writeText(msg).then(function () { toast("Copied ✓"); }, function () { toast("Couldn't copy"); }); } catch (e) { toast("Couldn't copy"); } };
-  }
-  function issueBox(r) {
-    var msg = "Your MAFFL HQ passphrase: " + r.pin + "\nSign in at " + APP_LINK + " (caps and dashes don't matter).";
-    // 📨 Invite (rollout guide 12/11): the first text an owner gets, with the link, the passphrase and what the app walks them through.
-    var first = function (x) { return String(x || "").split(/[ \/]/)[0]; }, invite = "Hey " + first(r.owner) + ", it's " + first(ME && ME.owner) + ". MAFFL HQ has a new league app. Open this on your phone: " + APP_LINK +
-      "\nYour passphrase: " + r.pin + " (caps and dashes don't matter)\nThe app shows you how to put it on your Home Screen" + (OWNER_ALERTS ? " and turn on alerts" : "") + ". Takes two minutes.";
-    $("cbox").innerHTML = '<h3>Passphrase for ' + esc(r.team || r.owner) + '</h3><p class="p" style="font:700 22px var(--display);text-align:center;margin:10px 0">' + esc(r.pin) + '</p>' +
-      '<p class="meta">' + (r.self ? 'Your new passphrase: write it down. This phone stays signed in; your other phones will ask for it.' : 'Shown once. It isn\'t stored anywhere readable. Their old one (if any) stopped working.') + '</p><div class="nudge">' + (r.self ? '' : '<a href="' + esc(smsHref(r.phone, invite)) + '">📨 Text the invite</a>') + '<a href="' + esc(smsHref(r.phone, msg)) + '">💬 Text ' + (r.self ? 'it' : 'just the passphrase') + '</a><a href="' + esc(mailHref(r.email, "Your MAFFL HQ passphrase", msg)) + '">✉️ Email it</a></div>' +
-      (r.phone || r.email ? '' : '<p class="meta" style="margin-top:4px">No number or email on file; you\'ll pick the contact.</p>') + '<div class="btns"><button class="b pri" id="cno">Done</button></div>';
-    $("cwrap").classList.add("on"); $("cno").onclick = function () { $("cwrap").classList.remove("on"); };
   }
   document.addEventListener("change", function (e) {
     var el = e.target.closest && e.target.closest("[data-espnwhen]"); if (!el || !el.value) return; var id = el.dataset.espnwhen, v = el.value;
@@ -6956,26 +6865,24 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         api("deskact", Object.assign(creds(), { op: "tour", target: who })).then(function (r) { busy(0);
           toast(r.ok ? "👋 Tour reset for " + (who === "*" ? "everyone (" + r.n + ")" : t) : (r.error || "Didn't work")); DESK = null; loadDesk(); if (DK.open) loadDeskLog(); })
           .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
-    if (op === "sitry") { siTry(who === "on"); return; }
     if (op === "invite" || op === "claimok" || op === "claimno" || op === "unlink") { // 🔐 mod_signin
       var tm = el.dataset.team || t, em = el.dataset.email || "";
       var S = { invite: ["Make an invite for " + t + "?", "You get a claim link to text " + (shortOf(who) || who) + ". It works for 14 days. Any earlier invite for this team stops working. Nothing is sent until you tap Text.", "Make it", false],
         claimok: ["Approve " + em + "?", em + " signs in as " + tm + " from now on. The phone that asked is in the next time it opens the app.", "Approve", false],
         claimno: ["Turn down this claim?", em + " won't get " + tm + ". The app tells them to text you.", "Turn down", true],
-        unlink: ["Unlink " + em + "?", em + " can't sign in as " + t + " anymore, and " + t + "'s phones are signed out. Their passphrase (if any) still works.", "Unlink", true] }[op];
+        unlink: ["Unlink " + em + "?", em + " can't sign in as " + t + " anymore, and " + t + "'s phones are signed out.", "Unlink", true] }[op];
       confirmBox(S[0], '<p class="p">' + esc(S[1]) + '</p>', S[2], S[3]).then(function (yes) { if (!yes) return; busy(1);
         api("deskact", Object.assign(creds(), { op: op, target: who, email: em })).then(function (r) { busy(0); if (!r.ok) { toast(r.error || "Didn't work"); return; }
           if (op === "invite") inviteBox(r); else toast({ claimok: "Approved ✓", claimno: "Turned down", unlink: "Unlinked ✓" }[op]);
           DESK = null; loadDesk(); if (DK.open) loadDeskLog(); }).catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
-    var C = { issue: ["Issue a new passphrase?", "For " + t + ". Any old passphrase stops working. You'll see the new one once, with a button to text it.", "Issue it", false],
-      unlock: ["Unlock " + t + "?", "Their passphrase stays the same; the wrong-try count resets.", "Unlock", false],
+    var C = { unlock: ["Unlock " + t + "?", "They can sign in again; the wrong-try count resets.", "Unlock", false],
       dismiss: ["Dismiss this request?", "Marks it done without issuing anything.", "Dismiss", true],
       espn: ["Done on ESPN?", "Ticks it off your list. Nothing else changes.", "Yes, it's done", false] }[op];
     confirmBox(C[0], '<p class="p">' + esc(C[1]) + '</p>', C[2], C[3]).then(function (yes) {
       if (!yes) return; busy(1);
       api("deskact", Object.assign(creds(), { op: op, target: who, perk_id: el.dataset.pid || "" })).then(function (r) {
         busy(0); if (!r.ok) { toast(r.error || "Didn't work"); return; }
-        if (op === "issue") { if (r.token) store("maffl_lab_pin", r.token); issueBox(r); } else toast({ unlock: "Unlocked ✓", dismiss: "Dismissed", espn: "Ticked off ✓" }[op]);
+        toast({ unlock: "Unlocked ✓", dismiss: "Dismissed", espn: "Ticked off ✓" }[op]);
         DESK = null; loadDesk(); CH.sig = null; if (CH.open && CH.view === "thread") loadRoom(); if (DK.open) loadDeskLog();
       }).catch(function () { busy(0); toast("Couldn't reach the league server"); });
     });

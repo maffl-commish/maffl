@@ -11,6 +11,7 @@ VERSION: 0.26 (2026-11-09, chat) · Owner: commissioner (Mike) · Status: **prot
 > Nothing here touches the live site until **§9 Go-live** says so; then it moves through MAFFL HQ Ops as normal.
 
 ## 0. Journal (newest on top; one line per decision, dated)
+- 2026-12-17 · **🔑 Passphrases retired** (commish: "Remove them"). Sign-in is Google, an emailed code or the desk's 📨 Invite link only. Backend `PASSPHRASES = false` (v1.23): `login` and `request` refuse, no passphrase is checked anywhere, the desk can't issue one, and the old-passphrase switch is gone. Phones already signed in keep their device token (it never used the passphrase). Owner access now shows 🟢 email linked · 🟡 email on file (links on first sign-in) · ⚪ needs an invite. The app lost the passphrase screen, "Passphrase help", the request form and the desk's Passphrase / New passphrase buttons.
 - 2026-12-16 · **👋 First sign-in email to the commish** (commish: "email me upon each person's first login… first impressions"): from go-live (Tue Jan 5 2027; Script property FIRSTMAIL_FROM moves it) the commish, and only the commish, gets one email the first time each person signs in: who, team, when, how (Google, code with the address, or passphrase) and how many teams are in. Once per email address; a passphrase counts once per team. His own sign-ins never send one. Backend v1.21. Co-owners: each signs in with his own email (up to 4 per team); an address on file links at once, any other waits for 🙋 Team claims, even when the team is already claimed.
 - 2026-12-15 · **Sign in with Google or an emailed code + claim your team** (commish: a fantasy Hall of Fame site's "claim your team" link with Google sign-in; "Start on sign-in"). Passphrases stay as a backup; Apple later (needs a paid developer account). Details §4d.
 - 2026-12-15 · **Home back to basics** (commish: too busy, three cards said the same thing): no Right now strip and no bar above the cards (the bottom bar's Match button is the way to your game); Saved / Done open from the last card; the result card is the score box and one line; one postseason card per owner a week (your game or series, else the bracket), with the regular season's clinch as its headline.
@@ -211,13 +212,13 @@ Backend part `mod_signin.js`; app: the 🔐 block before WELCOME in `lab/index.h
   (co-owners share it). The hash survives the Jan 6 `lab/` → root forward.
 - **Ways in:** Sign in with Google (full-page trip to Google and back: Home-Screen apps on iPhone can't open popups) or
   Email me a code (6 digits, 10 min, one use, 5 tries, 3 per address an hour, 40 an hour league-wide, sent from the
-  commish's Gmail). "Have a passphrase? Use it" keeps the old screen.
+  commish's Gmail). (Until 12/17 "Have a passphrase? Use it" kept the old screen; passphrases are retired.)
 - **Linking:** Owners `logins` (lower case, comma-separated, up to 4). A linked email signs straight in. Not linked:
   invite link → links; picked a team whose `email` on file matches → links; otherwise a **claim** (Claims tab) waits on
   the desk (🙋 Team claims → Approve / Not theirs; the commish also gets an email). The phone keeps a claim key and is
   signed in the next time it opens after Approve.
-- Same device token as a passphrase, so nothing else changes. Desk **Unlink** removes an email and signs that team's
-  phones out (Owners `tokv`); the passphrase still works. No email address goes into Events.
+- Same device token the old passphrase sign-in gave, so nothing else changes. Desk **Unlink** removes an email and signs that
+  team's phones out (Owners `tokv`). No email address goes into Events.
 - After an invite in a phone browser: the Home Screen card comes next ("sign in the same way there").
 - Google: Cloud project "MAFFL HQ", Google Auth Platform, External, Web client with the two `maffl-commish.github.io`
   redirect URIs (`/maffl/lab/`, `/maffl/`). Client ID in `GOOGLE_CLIENT_ID` (app) and the script property of the same
@@ -351,8 +352,8 @@ interactions (trades for now, §4b).
   (logs + emails the commish), `react`, `vote` (POST, text/plain JSON); `summary` (GET: reaction counts, your
   reactions, poll tallies, active polls; POST adds your chat inbox). Chat (v0.11): `chat` (one room + mark read),
   `chatsend`, `chatmod` (delete / pin), `inbox` (§4c).
-- Passphrases: two football words + 3 digits (GRONK-PISTOL-427; older two-word ones still work), case/spaces/dashes ignored; peppered HMAC-SHA256 (older: salted SHA-256); phones keep a device token; wrong guesses pause, never lock (Journal 11/7).
-  Commish menu in the Sheet: **MAFFL → Set / reset a passphrase** (shows it once to text it), **Mark request done**, **Unlock an owner**.
+- Passphrases (**retired 12/17**, `PASSPHRASES = false`; kept for the record): two football words + 3 digits (GRONK-PISTOL-427; older two-word ones still work), case/spaces/dashes ignored; peppered HMAC-SHA256 (older: salted SHA-256); phones keep a device token; wrong guesses pause, never lock (Journal 11/7).
+  Commish menu in the Sheet: **MAFFL → Unlock an owner** (Set / reset a passphrase now just says they're retired; Code.gs keeps the item).
 - Events is append-only (reactions toggle by appending on/off; last write wins).
 - Client: `lab/index.html` `API_URL` (empty = demo mode). A phone can point at a test URL via
   `localStorage.maffl_lab_api`.
@@ -483,16 +484,16 @@ Tuesday Ghost write on MAFFL Lower with read-back + desk report; (3) approved RE
 |---|---|---|
 | 🎟️ Perks to approve | Perks tab, REQUESTED | Deny (reason) · Approve (same confirm as Team → Credits) |
 | 🤝 Trades in review | Offers, ACCEPTED | Negate (reason) · Approve |
-| 🔑 Passphrase requests | Requests tab, OPEN | Dismiss · **Issue passphrase** → shown once + 💬 Text it / ✉️ Email it (prefilled, from your phone) |
-| 🔒 Locked out | Owners, locked = Y | Unlock · New passphrase |
+| 🙋 Team claims | Claims tab, PENDING | Not theirs · Approve |
+| 🔒 Locked out | Owners, locked = Y | Unlock |
 | 🏈 Do on ESPN | Approved perks without an `espn_done` event | Open ESPN · ✓ Done (logs it) |
 | 💳 Credit sync | LAST_SYNC failed | Re-send ledger |
 
-Plus a folded list of owners without a passphrase yet (Issue buttons, for go-live day) and a status line (backend version,
+Plus Owner access (each team: 🟢 email linked · 🟡 email on file · ⚪ needs an 📨 Invite) and a status line (backend version,
 credits TEST/LIVE, last ledger push).
 
-**Below = the log.** MAFFL HQ posts a card when: a perk is requested or canceled · a trade is accepted (review) · someone asks for a
-passphrase · an owner locks himself out · 25 wrong guesses pause sign-in · a ledger push fails · ESPN refuses the cookies (once per 6 h) ·
+**Below = the log.** MAFFL HQ posts a card when: a perk is requested or canceled · a trade is accepted (review) · someone claims a
+team · a ledger push fails · ESPN refuses the cookies (once per 6 h) ·
 a robot finishes. You can type notes to yourself there. Unread counts ride the Chat tab like any room.
 
 **Robots → desk.** `desk-notify.yml` runs after ESPN weekly pull, Pulse draft and Credit sync and posts ✅/❌ + a hint + a run link
@@ -507,7 +508,7 @@ trigger) can post the same way.
 | Weekly Pulse | ✅ Robot drafts PR (Tue), Claude scheduled task kicks it off; you merge | Desk card when the PR is up (✅ desk-notify) |
 | Credit perk requests | ✅ App request → desk → approve → credit sync robot → Credit_Log, credits.html | Same, LIVE at go-live |
 | Trade credit legs | ✅ Offer → accept → desk review → approve → credit sync | Same |
-| Passphrases / lockouts | ✅ Desk (issue, text, unlock) | — |
+| Sign-in / lockouts | ✅ Desk (📨 Invite, approve claims, unlink, unlock) | — |
 | ESPN side of perks (FAAB, DPB adjustment, swap) | Desk checklist, you do it on ESPN | §10b ESPN writes: robot does it, desk shows the read-back |
 | Ghost weekly score | Manual on ESPN | §10b, first experiment |
 | Weekly-high credit, season awards | By hand in Credit_Log | Tuesday robot writes ledger rows; desk "approve" card first season |

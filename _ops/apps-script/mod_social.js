@@ -75,7 +75,7 @@ function usage_(me, b) {
   v.forEach(function (r) { var t = r[0] ? new Date(r[0]).getTime() : 0; if (t >= since) rows.push([t, String(r[1]), String(r[2]).charAt(0), String(r[3] || ""), String(r[4] || ""), Number(r[5]) || 0]); });
   rows.sort(function (a, c) { return a[0] - c[0]; });
   var capped = rows.length > USAGE_RAW_MAX; if (capped) rows = rows.slice(rows.length - USAGE_RAW_MAX);
-  var people = owners_().filter(function (o) { return String(o.owner || "").trim(); }).map(function (o) { return { owner: String(o.owner), team: String(o.team || ""), tier: String(o.tier || ""), commish: String(o.is_commish) === "Y", hasPass: !!o.pin_hash }; });
+  var people = owners_().filter(function (o) { return String(o.owner || "").trim(); }).map(function (o) { return { owner: String(o.owner), team: String(o.team || ""), tier: String(o.tier || ""), commish: String(o.is_commish) === "Y", linked: !!String(o.logins || "").trim() }; });
   return { ok: true, days: days, rows: rows, people: people, capped: capped };
 }
 // 15-min robot, once a day: drop rows older than USAGE_KEEP_D days (rows are appended in time order).

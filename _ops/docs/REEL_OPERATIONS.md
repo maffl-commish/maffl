@@ -73,7 +73,7 @@ flowchart LR
 | Static site, no build server | Free, zero-ops, survives neglect | All data is pre-baked or fetched client-side; generators run in Actions or on Windows |
 | Google Sheet as the database | Commish can read/fix rows by hand; free; email built in | Row-scan performance; 6-min execution and quota limits; one global lock |
 | Loader pattern (`Code.gs` fetches `logic.js` from `main`) | Ship backend by `git push`, no Apps Script redeploys | **Pushing backend code = deploying it.** 5-min cache, 6-h last-good fallback |
-| Passphrase, not accounts | No passwords, no OAuth, typed once per phone | Salted, peppered HMAC hashes; device tokens; rate-limited guesses |
+| Google or an emailed code, no passwords | Nothing to remember; passphrases retired 12/17 | Google token checked server-side; 6-digit codes hashed, one use; device tokens |
 | ESPN is truth for rosters/scores; REEL is truth for credits | REEL never writes lineups or rosters | Approved trades become a "Do on ESPN" step for the commish |
 | Gold → derived, never hand-edit | Historical numbers must agree everywhere | Changes go through generators (`build\*.ps1`, `_ops/scripts/*.py`) |
 
@@ -132,7 +132,7 @@ server; robot actions (`botpost`, `putlines`) need `DESK_KEY`.
 | **Chat** | msg_id, ts, room, owner, kind, text, ref, event, mentions, reply_to, deleted, pinned (+ stage) | Chat, bots | Rooms: league, tier U/L, DMs, desk |
 | **Reads** | owner, room, ts | Chat | Unread counts |
 | **Polls** | question, options, scope, closes… | Desk | Votes go to Events |
-| **Requests** | ts, owner, note, status… | Public `request` action | Passphrase requests; rate-limited |
+| **Requests** | ts, owner, note, status… | (none since 12/17) | Old passphrase requests; the `request` action is retired |
 | **Feedback** | fb_id, ts, owner, tier, kind, mood, where, note, ctx | 🧪 beta kit, 💡 Ideas & feedback | |
 | **TapLog** | ts, owner, session, type, what, where | App (batched 60 s) | Beta analytics; grows fast |
 | **Daily** | key → JSON (split across columns past 50k) | `daily.js` | Snapshots, drops, `faab_<tier>`, `pstart_<tier>`, `lines_w<N>`, `elite5_hist` |
@@ -149,7 +149,7 @@ Staged (seed) rows: id prefix `TSD`/`PSD`/`MSD` or `stage = seed`; block Events 
 | `DESK_KEY` | Shared secret for robots → desk posts (also a GitHub secret) | Commish |
 | `CREDIT_SYNC` | `live` = real ledger; anything else = TEST dry run | Commish at go-live |
 | `GOOGLE_CLIENT_ID` | Google sign-in Web client ID (not a secret; same value as `GOOGLE_CLIENT_ID` in the app). Empty = Google button hidden | Commish |
-| `PIN_PEPPER` | HMAC pepper for passphrases (auto-created; also cached 6 h in the script cache) | Backend — **never rotate casually: invalidates every passphrase and device token** |
+| `PIN_PEPPER` | HMAC pepper for passphrases (auto-created; also cached 6 h in the script cache) | Backend — **never rotate casually: signs every phone out (invalidates every device token and emailed code)** |
 | `ESPN_S2`, `SWID` | ESPN cookies for live scores, rosters and the daily run (per-tier variants allowed, `mod_espn.js` `cookie_`) | Commish; renew when the desk says ESPN answered 401/403 (same values as the GitHub secrets) |
 | `LAST_DAILY`, `LAST_TICK`, `LAST_SYNC`, `TICK_DAILY`, `TICK_SENT[_n]`, `ELITE5_POSTED`, `SEED_AT`, `WP_PROBE` | Robot state | Backend |
 
@@ -190,8 +190,9 @@ watches the chain, retries once, pushes a phone report. **Apps Script time trigg
    `credit-sync.yml` → `Credit_Log.csv` (gold) → `credits.html` → app balances. App shows approved-but-unposted
    moves immediately.
 4. **Identity:** commish texts a claim link (desk 📨 Invite) → owner signs in with Google or an emailed code → email
-   linked in Owners `logins` → device token on the phone. Or a passphrase (desk or Sheet menu) → hash in Owners.
-   New passphrase or Unlink revokes old devices.
+   linked in Owners `logins` → device token on the phone. An email already on file (Owners `email`) links at once.
+   Unlink revokes that team's devices. Passphrases were retired 12/17 (`PASSPHRASES = false` in logic.js): none is
+   checked anywhere, phones already signed in keep their device token, the old `pin_hash` cells sit unused.
 
 ## 4. Running it
 
@@ -204,7 +205,7 @@ watches the chain, retries once, pushes a phone report. **Apps Script time trigg
 | Mon 5 PM ET | 🧮 Tonight's math drop | None |
 | Tue 5:07 AM ET | ESPN pull → Pulse draft → auto-merge; vault refresh Wed | Read the phone report; fix if it failed |
 | Tuesdays | Desk "Do on ESPN" steps (Ghost score, Double Bonus, approved trades) | **Commish does these in ESPN** |
-| On demand | Approve trades/perks, passphrase requests, polls | Commish, from the desk |
+| On demand | Approve trades/perks, team claims, polls | Commish, from the desk |
 
 ### 4b. Health checks
 
@@ -226,7 +227,7 @@ watches the chain, retries once, pushes a phone report. **Apps Script time trigg
 | Ship a backend change | Edit `_ops/apps-script/*`, bump `VERSION`, `node --check`, run regression diff, push to `main`. Live ≤5 min (Sheet menu → Load latest logic now to force) |
 | Ship an app change | Edit `lab/index.html`, `node --check` inline scripts, `shoot.py` at 390 px, push. Phones pick it up via the update check |
 | New part file | Push the part alone first, then the core that loads it (raw GitHub lag) |
-| Reset a passphrase | Desk → 🔑 Sign-in help → issue (or Sheet menu). Text it to the owner |
+| Get an owner (back) in | Desk → 👥 Owners → Owner access → 📨 Invite, text it. Or approve their 🙋 Team claim |
 | Unlock an owner | Desk or Sheet menu → Unlock |
 | Roll back the backend | `git revert` the commit and push; the loader picks it up in 5 min. A push that won't compile falls back to the 6-h last-good copy automatically (any file) and emails you. "Load latest logic now" is a Sheet menu: desktop browser only (UNVERIFIED in the Sheets phone app) |
 | Undo a mistaken approval | Team → Trades / Credits → the approved card → ↩️ Reverse (reason required). Offsetting ledger rows; the original stays in Credit_Log. Players / ESPN side: undo by hand on ESPN |
@@ -328,9 +329,8 @@ After the switch, the **App at root** workflow rebuilds the root `index.html` + 
    `?stay=0` undoes). Same site, so owners stay signed in. Lab Home Screen icons (commish, beta crew) need re-adding
    from the root, and alerts turning on again there.
 6. **Retired pages** (`stats.html`, `overview.html`, later `speakup.html`) → small redirect stubs, never 404s.
-7. **Backend flips:** `CREDIT_SYNC=live`, `OWNER_EMAILS="live"`, `LEGACY_PINS = false` (after every owner has a new
-   passphrase; the desk's Owner access line shows how many are left). `STAGE = "live"` also stops the app honouring the
-   `maffl_lab_api` test override. Old passphrases: Desk → Owner access → 🔐 Old passphrases → Turn off (no push).
+7. **Backend flips:** `CREDIT_SYNC=live`, `OWNER_EMAILS="live"`. `STAGE = "live"` also stops the app honouring the
+   `maffl_lab_api` test override. (No passphrase step: passphrases were retired 12/17.)
 8. **Robots:** stop `pulse-draft.yml`'s Claude step; keep the data job.
 9. **Sign-in:** the Google app was published 12/15 (In production, no review needed: one domain, no logo, name + email only) and `SIGNIN_NEW` has been on since 12/15, so just text
    each owner their 📨 Invite from the desk.
@@ -369,8 +369,7 @@ everyone out of MAFFL HQ while the wrap-up is done.
    to see what owners see.
 6. **Go:** the commish sends the league email with https://maffl-commish.github.io/maffl/. Owners sign in with Google
    or an emailed code and claim their team (an email on file links by itself; others wait on desk 🙋 Team claims).
-   Desk → Owner access shows who's in; text the rest. Steps 7, 8 and 10 above still apply; old passphrases off once
-   everyone is in.
+   Desk → Owner access shows who's in; text the rest. Steps 7, 8 and 10 above still apply.
 
 ### The books check (audit 12/16: "an auditable process moving forward")
 

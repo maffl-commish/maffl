@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------- 🛡️ Commish desk (APP_DESIGN §10d)
 // One chat room only the commish sees. Every robot and every owner action that needs him posts a card here
 // (kind perk | offer | access | lock | alert | robot | note). desk_ returns the live to-do list on top of it;
-// deskAct_ does the jobs that used to need the Sheet menu (issue a passphrase, unlock) and ticks off ESPN steps.
+// deskAct_ does the jobs that used to need the Sheet menu (unlock; issuing passphrases until 12/17) and ticks off ESPN steps.
 function deskPost_(kind, text, ref, event) { try { post_("desk", BOT, kind, text, ref, event, [], ""); } catch (e) {} if (kind === "alert") alertMail_(text); }
 // Review F3: an alert only on the desk is seen whenever the commish next opens the app. Email it too: at most 5 per
 // 6 hours, and never when the day's mail quota is nearly gone (owner emails need it more).
@@ -94,10 +94,12 @@ function desk_(me) {
   var owners = owners_(), last = {};
   try { last = JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_SYNC") || "{}"); } catch (e) {}
   return { ok: true, version: VERSION,
-    access: openRequests_().map(function (r) { var o = ownerRow_(r.owner) || {}; return { owner: r.owner, team: o.team, ts: r.ts, note: String(r.note || ""), hasPin: !!o.pin_hash }; }),
+    access: !PASSPHRASES ? [] : openRequests_().map(function (r) { var o = ownerRow_(r.owner) || {}; return { owner: r.owner, team: o.team, ts: r.ts, note: String(r.note || ""), hasPin: !!o.pin_hash }; }),
     locked: owners.filter(function (o) { return String(o.locked) === "Y"; }).map(function (o) { return o.owner; }),
-    noPin: owners.filter(function (o) { return !o.pin_hash && !String(o.logins || "") && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
-    oldPin: owners.filter(function (o) { return o.pin_hash && String(o.pin_hash).indexOf("h2:") !== 0; }).map(function (o) { return o.owner; }), legacyPins: legacyOn_(), legacyCan: LEGACY_PINS, // review B6; audit 12/12: desk switch
+    // 🔐 12/17 (passphrases retired): noPin = no linked email and no email on file, so they need an 📨 Invite (or a claim
+    // you approve); onFile = not linked yet, but signing in with the email on file links them at once.
+    noPin: owners.filter(function (o) { return !String(o.logins || "").trim() && !String(o.email || "").trim() && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
+    onFile: owners.filter(function (o) { return !String(o.logins || "").trim() && String(o.email || "").trim() && !/ghost/i.test(String(o.team || "") + String(o.owner || "")); }).map(function (o) { return o.owner; }),
     post: POST_STEPS_.map(function (x) { var id = "post:" + x[0] + ":" + x[1]; return { id: id, perk: x[0], week: x[1], when: when[id] || x[2], done: !!done[id], at: doneAt[id] || "" }; }), // 🗓️ Season card checklist (commish 12/15)
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
@@ -184,6 +186,7 @@ function deskAct_(me, b) {
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
     pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }
   if (b.op === "pushtest") return pushSend_([me.owner], { title: "🔔 Test push", body: "It works. Your icon shows " + (Number(b.badge) || 0) + ".", badge: b.badge, hash: "#desk", tag: "test" });
+  if ((b.op === "oldpins" || b.op === "issue") && !PASSPHRASES) return { ok: false, error: "Passphrases are retired. Use 📨 Invite to get someone in." }; // 🔐 12/17
   if (b.op === "oldpins") { // 🔐 old two-word passphrases on/off (audit 12/12: go-live step, after every owner has a new one)
     var op = b.on === true || b.on === "true" ? "on" : "off"; setProp_("OLD_PASSPHRASES", op); log_(me.owner, "oldpins", op, op, "", "");
     deskPost_("note", op === "off" ? "🔐 Old passphrases are off. Only passphrases issued from the desk work now; signed-in phones stay signed in." : "🔓 Old passphrases work again.", "", "PINS");
@@ -251,7 +254,7 @@ function deskAct_(me, b) {
     if (norm_(o.owner) === norm_(me.owner)) { out.token = token_(o); out.self = true; } // your own: keep this phone signed in
     return out;
   }
-  if (b.op === "unlock") { setCell_("Owners", o._row, "failed_tries", 0); setCell_("Owners", o._row, "locked", ""); CacheService.getScriptCache().remove("of:" + norm_(o.owner)); deskPost_("note", o.owner + " unlocked (same passphrase).", o.owner, "UNLOCKED"); return { ok: true }; }
+  if (b.op === "unlock") { setCell_("Owners", o._row, "failed_tries", 0); setCell_("Owners", o._row, "locked", ""); CacheService.getScriptCache().remove("of:" + norm_(o.owner)); deskPost_("note", o.owner + " unlocked.", o.owner, "UNLOCKED"); return { ok: true }; }
   if (b.op === "dismiss") { closeRequests_(o.owner); return { ok: true }; }
   if (b.op === "tour") { tourStamp_(o); deskPost_("note", "👋 Welcome tour reset for " + o.owner + " (replays on their next open).", o.owner, "TOUR"); return { ok: true }; }
   return { ok: false, error: "issue, unlock, dismiss, tour or espn" };
@@ -676,7 +679,7 @@ function iconCount_(owner) {
   } catch (e) { return null; }
 }
 function iconCounts_(owners) { var out = {}; (owners || []).forEach(function (o) { var n = iconCount_(o); if (n != null) out[o] = n; }); return out; }
-// Server copy of the app's deskTodo() (keep the two in step): perks REQUESTED, trades ACCEPTED, passphrase requests,
+// Server copy of the app's deskTodo() (keep the two in step): perks REQUESTED, trades ACCEPTED, sign-in help requests (none since 12/17),
 // lockouts, ESPN steps due today or earlier, a failed credit sync, credit awards PENDING, an open headline pick (3 days).
 function deskCount_() {
   var d = desk_({}), today = etDay_(new Date()), out = [];
@@ -684,7 +687,7 @@ function deskCount_() {
   var due = function (p) { return p.when || ((p.perk === "double" || p.perk === "ghost") && p.week ? tue(p.week) : p.perk === "swap" && p.week ? tue(p.week - 1) : etDay_(new Date(p.approved || Date.now()))); };
   rows_("Perks").forEach(function (r) { if (r.status === "REQUESTED" && !isSeedRow_(r)) out.push("🎟️ Perk to approve"); });
   if (sheetGet_("Offers")) rows_("Offers").forEach(function (r) { if (r.status === "ACCEPTED" && !isSeedRow_(r)) out.push("🤝 Trade to approve"); });
-  (d.access || []).forEach(function () { out.push("🔑 Passphrase request"); });
+  (d.access || []).forEach(function () { out.push("🔑 Sign-in help request"); });
   (d.locked || []).forEach(function () { out.push("🔒 Owner locked out"); });
   (d.espn || []).forEach(function (p) { if (due(p) <= today) out.push(p.perk === "ghost" ? "👻 Week " + p.week + " Ghost score" : p.perk === "postsched" ? "🏁 Set Week " + p.week + " matchups" : p.perk === "postfaab" ? "💰 Reset FAAB to $100" : "🏈 Step on ESPN"); });
   if (d.sync && d.sync.last && d.sync.last.ok === false) out.push("💳 Credit sync failed");

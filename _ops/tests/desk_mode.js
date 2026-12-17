@@ -3,7 +3,7 @@
 process.env.MAFFL_DATA = process.env.MAFFL_DATA || require("path").join(__dirname, "fixtures");
 const m = require("./mock.js").create({ mode: "desk" });
 const ok = (c, msg) => { if (!c) { console.log("FAIL:", msg); process.exit(1); } console.log("ok  ", msg); };
-const me = { owner: "Mike Murello", pin: "GRONK-PISTOL" };
+const me = { owner: "Mike Murello", pin: m.pins()["Mike Murello"] }; // device token (passphrases retired 12/17)
 const rows = (n) => (m.sheet(n) || []).slice(1).filter((r) => r.join("") !== "");
 m.prop("DESK_KEY", "k");
 ok(rows("Offers").length + rows("Chat").length > 0, "mock starts with test offers / chat");

@@ -9,7 +9,7 @@ const CID = "123-test.apps.googleusercontent.com";
 const gtok = (claims) => "x." + Buffer.from(JSON.stringify(Object.assign({ aud: CID }, claims))).toString("base64url") + ".y";
 const owners = () => { const d = M.sheet("Owners"), h = d[0]; return d.slice(1).map((r) => Object.fromEntries(h.map((k, i) => [k, r[i]]))); };
 const lastCode = (to) => { const m = M.mail().filter((x) => x.to === to).slice(-1)[0]; return m && (/(\d{6})/.exec(m.subj) || [])[1]; };
-const mike = () => M.post({ action: "login", pin: M.pins()["Mike Murello"] });
+const mike = () => ({ ok: true, token: M.pins()["Mike Murello"] }); // the commish's phone, already signed in (passphrases retired 12/17)
 const desk = (tok, extra) => M.post(Object.assign({ action: "deskact", owner: "Mike Murello", pin: tok }, extra));
 
 // ---- email code: unknown address → pick a team → claim waits for the desk
@@ -107,9 +107,8 @@ r = desk(T, { op: "unlink", target: "Ed Peters", email: "stranger@example.com" }
 ok(r.ok, "unlink", r);
 r = M.post({ action: "summary", owner: "Ed Peters", pin: edTok });
 ok(r.ok === false && r.auth === false, "unlink signs Ed's phones out", r);
-r = M.post({ action: "login", pin: M.pins()["Ed Peters"] });
-ok(r.ok && r.owner === "Ed Peters", "Ed's passphrase still works", r);
-ok(M.post({ action: "summary", owner: "Ed Peters", pin: r.token }).ok !== false, "and its new token works");
+r = M.post({ action: "login", pin: M.phrases()["Ed Peters"] });
+ok(!r.ok && r.retired && !r.token, "Ed's old passphrase doesn't sign him back in (retired 12/17)", r);
 
 // ---- owner with no passphrase at all (Tony Brooks in the mock) can sign in by email and use the app
 r = desk(T, { op: "invite", target: "Tony Brooks" });
@@ -118,7 +117,7 @@ r = M.post({ action: "codecheck", email: "tony@example.com", code: lastCode("ton
 ok(r.ok && r.owner === "Tony Brooks", "owner with no passphrase signs in by email", r);
 ok(M.post({ action: "summary", owner: "Tony Brooks", pin: r.token }).ok !== false, "and the app works for him");
 d = M.post({ action: "desk", owner: "Mike Murello", pin: T });
-ok(d.noPin.indexOf("Tony Brooks") < 0, "desk no longer lists him as needing a passphrase", d.noPin);
+ok(d.noPin.indexOf("Tony Brooks") < 0, "desk no longer lists him as needing an invite", d.noPin);
 
 // ---- limits
 for (let i = 0; i < 3; i++) M.post({ action: "codesend", email: "spam@example.com" });
@@ -130,9 +129,9 @@ M.post({ action: "codesend", email: "five@example.com" });
 for (let i = 0; i < 5; i++) r = M.post({ action: "codecheck", email: "five@example.com", code: "999999" === lastCode("five@example.com") ? "999998" : "999999" });
 r = M.post({ action: "codecheck", email: "five@example.com", code: lastCode("five@example.com") });
 ok(!r.ok, "after 5 wrong tries the right code no longer works", r);
-r = M.post({ action: "desk", owner: "Ed Peters", pin: M.post({ action: "login", pin: M.pins()["Ed Peters"] }).token });
+r = M.post({ action: "desk", owner: "Ed Peters", pin: M.pins()["Ed Peters"] });
 ok(!r.ok, "desk is commish only");
-r = M.post({ action: "deskact", op: "invite", target: "Ed Peters", owner: "Ed Peters", pin: M.post({ action: "login", pin: M.pins()["Ed Peters"] }).token });
+r = M.post({ action: "deskact", op: "invite", target: "Ed Peters", owner: "Ed Peters", pin: M.pins()["Ed Peters"] });
 ok(!r.ok, "invites are commish only");
 ok(!M.sheet("Events").some((e) => e.join(" ").indexOf("@example.com") >= 0), "no email address is written to Events");
 
@@ -165,12 +164,10 @@ ok(lg.indexOf("owner1@example.com") >= 0 && lg.indexOf("owner2@example.com") >= 
 ok(first().length === 2, "co-owner 2 gets his own first sign-in email", first().map((m) => m.subj));
 r = signCode("owner1@example.com");
 ok(r.ok && r.owner === co.owner && first().length === 2, "co-owner 1 signing in again sends nothing new", first().length);
-r = M.post({ action: "login", pin: M.pins()["Ed Peters"] });
-ok(r.ok && first().length === 3 && /a passphrase/.test(first()[2].body), "a passphrase sign-in counts too", first().map((m) => m.subj));
-M.post({ action: "login", pin: M.pins()["Ed Peters"] });
-ok(first().length === 3, "and only once per team", first().length);
+r = M.post({ action: "login", pin: M.phrases()["Ed Peters"] });
+ok(!r.ok && first().length === 2, "a passphrase can't sign in, so it sends no email", first().map((m) => m.subj));
 ok(!first().some((m) => m.to !== "commish@maffl.test"), "first sign-in emails go to the commish only");
-M.reset(); M.prop("FIRSTMAIL_FROM", String(Date.now() + 864e5)); const nf = first().length; M.post({ action: "login", pin: M.pins()["Ed Peters"] });
+M.reset(); M.prop("FIRSTMAIL_FROM", String(Date.now() + 864e5)); const nf = first().length; signCode("late@example.com", { invite: desk(mike().token, { op: "invite", target: "Ed Peters" }).code });
 ok(first().length === nf, "nothing before go-live (FIRSTMAIL_FROM)");
 
 console.log(fails ? fails + " FAILED" : "ALL PASS");

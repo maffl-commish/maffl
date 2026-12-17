@@ -133,7 +133,7 @@ nobody edits files on the computer.
 
 ## REEL (added 2026-11-03)
 
-"REEL" is the commissioner's name for the app redesign (`lab/`, passphrase login, trades, credit perks, Apps Script
+"REEL" is the commissioner's name for the app redesign (`lab/`, Google / emailed-code sign-in, trades, credit perks, Apps Script
 backend, credit sync). A message starting with **REEL** is about it: read `_ops/docs/REEL.md` (map: documented,
 built, roadmap, backlog) and `_ops/docs/APP_DESIGN.md` (governing doc) before anything else, and update REEL.md in
 the same commit when something is built, decided or dropped.
@@ -159,5 +159,5 @@ screens, toasts, alerts, emails, chat posts, desk posts) says MAFFL HQ, and the 
   No diff = no behavior change. An intended change: review the diff and refresh `regress_expected.txt` in the same
   commit. For app changes, screenshot with `python3 _ops/tests/shoot.py` (see `_ops/tests/README.md`).
 - `Code.gs` (the loader) should not change. If it must, the commissioner re-pastes it and redeploys a new version.
-- Backend rules: passphrases only as salted hashes; Events is append-only; the backend never writes gold data.
+- Backend rules: no passphrases (retired 12/17; old hashes stay unused in the Sheet); sign-in codes only as hashes; Events is append-only; the backend never writes gold data.
 

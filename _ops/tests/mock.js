@@ -17,7 +17,7 @@
  *
  * Use:   node mock.js [port]         → HTTP server; GET/POST /exec behave like the Apps Script web app.
  *        require("./mock.js").create() → { get(params), post(bodyObj), sheet(name), pin(owner) }
- * Extra: GET /__reset (reseed) · GET /__pins (owner → passphrase) · GET /__sheet?name=Chat (raw rows)
+ * Extra: GET /__reset (reseed) · GET /__pins (owner → device token; passphrases were retired 12/17) · GET /__sheet?name=Chat (raw rows)
  * Env:   MAFFL_REPO (default: this repo) · MAFFL_DATA (league data root; default MAFFL_REPO) · MOCK_QUIET=1 · MOCK_DELAY=summary:1500,daily:800 ("*" = every action)
  */
 "use strict";
@@ -358,7 +358,7 @@ function create(opts) {
   }
   // Each request evaluates logic.js fresh (like Code.gs does), so MEMO_ / MODS_ never go stale between calls.
   function logic() {
-    const src = rd("_ops/apps-script/logic.js").replace(/var REEL_MODE = "\w+";/, 'var REEL_MODE = "' + ((opts || {}).mode || "live") + '";') /* tests run the full robot unless create({ mode }) */ + "\n;M._need = need_; M._daily = function () { return DAILY; }; M._deskPost = deskPost_; M._post = post_;";
+    const src = rd("_ops/apps-script/logic.js").replace(/var REEL_MODE = "\w+";/, 'var REEL_MODE = "' + ((opts || {}).mode || "live") + '";') /* tests run the full robot unless create({ mode }) */ + "\n;M._need = need_; M._daily = function () { return DAILY; }; M._deskPost = deskPost_; M._post = post_; M._token = function (o) { var r = ownerRow_(o); return r && r.salt ? token_(r) : \"\"; };";
     const M = {}; vm.runInContext("(function (M) {" + src + "\n})", ctx, { filename: "logic.js" })(M); return M;
   }
   const bodyOf = (out) => JSON.parse(out.body);
@@ -512,7 +512,8 @@ function create(opts) {
   return {
     get(params) { const t = Date.now(), out = bodyOf(logic().doGet({ parameter: params || {} })); log("GET", params.action || "(version)", params.tier || "", Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
     post(body) { const t = Date.now(), out = bodyOf(logic().doPost({ postData: { contents: JSON.stringify(body || {}) } })); if (body.action !== "taplog") log("POST", body.action, Date.now() - t + "ms", out.ok === false ? "→ " + out.error : ""); return out; },
-    reset: seed, pins: () => PINS, tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail, writes: () => writes, dispatches: () => dispatches,
+    reset: seed, pins: () => { const L = logic(), out = {}; Object.keys(PINS).forEach((o) => { out[o] = L._token(o); }); return out; }, phrases: () => PINS, // pins = a signed-in phone's device token per owner (12/17); phrases = the old passphrases (now refused)
+    tick: () => logic().tick(), prop: (k, v) => { props[k] = String(v); }, daily: () => { const M = logic(); M._need("daily"); return M._daily(); }, sheet: (n) => (sheets[n] ? sheets[n].data : null), mail: () => mail, writes: () => writes, dispatches: () => dispatches,
   };
 }
 
