@@ -2795,8 +2795,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   }
   // 📏 One card = one screen (commish 12/11): a reel card never scrolls inside itself, because swiping up and down moves
   // between cards. Measured on the phone in hand, so a big screen shows more and a small one less: a card that's too tall
-  // first tightens its spacing, then drops notes and footers, then rows from the bottom of its longest list, and gets a
-  // "More ›" button that opens the whole card in a sheet. Re-runs on every redraw and when the screen size changes.
+  // first tightens its spacing, then drops notes and footers, then shrinks its type a little, then drops rows from the bottom
+  // of its longest list, then shrinks a little more. No "see the whole card" button (commish 12/17): the card's own Open
+  // button is the full view. Re-runs on every redraw and when the screen size changes.
   var FIT_EXTRA = ".tbfoot,.tbnote,.mxdone", FIT_ROW = ".tbbuy,.frow,.otrow,.alive>span,.chrow,.orow,.blt>li,.mxp,.tbdiv>div,.cwin,.row,.payclues>li";
   function fitFeed() {
     var f = $("hstack"); if (!f || !f.clientHeight) return;
@@ -2804,25 +2805,28 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       var b = card.querySelector(".dbody"); if (!b || card.classList.contains("done-card")) return;
       card.classList.remove("tight"); b.querySelectorAll(".fitx").forEach(function (e) { e.classList.remove("fitx"); });
       var m = card.querySelector(".fitm"); if (m) m.remove();
+      var zc = 1, zoom = function (z) { zc = z; [].forEach.call(b.children, function (e) { e.style.zoom = z === 1 ? "" : z; }); };
+      var shrink = function (to) { while (zc - 0.04 >= to - 0.001 && over()) zoom(Math.round((zc - 0.04) * 100) / 100); };
+      zoom(1);
       var over = function () { return b.scrollHeight > b.clientHeight + 2; };
       if (!over()) return;
       card.classList.add("tight"); if (!over()) return;
-      b.insertAdjacentHTML("afterend", '<button class="fitm" data-fitk="' + card.parentNode.dataset.k + '">See the whole card ›</button>'); // under the body, so it's never cut off
+      [].forEach.call(b.querySelectorAll(FIT_EXTRA), function (e) { if (over()) e.classList.add("fitx"); });
+      shrink(0.84); // a touch smaller before any rows go
       for (var guard = 0; guard < 60 && over(); guard++) {
         var ex = [].filter.call(b.querySelectorAll(FIT_EXTRA), function (e) { return !e.closest(".fitx"); });
         if (ex.length) { ex[ex.length - 1].classList.add("fitx"); continue; }
         var lists = {}, best = null;
         [].forEach.call(b.querySelectorAll(FIT_ROW), function (e) { if (e.closest(".fitx") || e.closest(".btns")) return; var p = e.parentNode, id = p.__fid || (p.__fid = Math.random());
           (lists[id] = lists[id] || { n: 0, last: null }).n++; lists[id].last = e; if (!best || lists[id].n > best.n) best = lists[id]; });
-        if (!best || best.n < 2) break; // nothing left to drop: the card is clipped at the bottom and More › shows the rest
+        if (!best || best.n < 2) break; // nothing left to drop
         best.last.classList.add("fitx");
       }
+      shrink(0.72); // last step: smaller still, so the card's own buttons stay on screen
     });
   }
   window.addEventListener("resize", function () { clearTimeout(fitFeed.t); fitFeed.t = setTimeout(fitFeed, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitFeed(); });
-  document.addEventListener("click", function (e) { var el = e.target.closest("[data-fitk]"); if (!el) return; var x = INBOX[+el.dataset.fitk]; if (!x) return;
-    openSheet("card", '<div class="needc fitfull">' + cardHTML(x) + '</div>'); });
   function markSeen() { var x = INBOX[pos]; if (!x) { if (pos === INBOX.length && INBOX.length) nudge("inbox0", "You're caught up. How's the new app treating you?"); return; } var sn = seen(); if (!sn[x.id]) { sn[x.id] = 1; store(seenKey(), JSON.stringify(sn)); homeBadge(); drawDeck(true); } }
   function cardHTML(x, hk) {
     var cl = clearable().length, nn = INBOX.length - cl;
