@@ -4832,6 +4832,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var bits = []; if (p.sp != null) bits.push(f1(p.sp) + " pts" + (p.avg ? " · " + f1(p.avg) + "/g" : ""));
     if (p.slot === "IR") bits.push("IR"); else if (p.slot === "BE") bits.push("Bench");
     if (p.inj) bits.push(p.inj); return bits.join(" · ") || p.acq || ""; }
+  // ESPN injury status as the short tag ESPN's own lists use (commish 12/17): Q, D, O, IR and the rest. The player's own Status card keeps the full word.
+  function injTag(v) { if (!v) return ""; var T = { QUESTIONABLE: "Q", DOUBTFUL: "D", OUT: "O", INJURY_RESERVE: "IR", SUSPENSION: "SSPD", DAY_TO_DAY: "DTD", PROBABLE: "P" };
+    var k = String(v).toUpperCase().replace(/[ -]/g, "_"); return k === "ACTIVE" || k === "NORMAL" ? "" : T[k] || String(v); }
   // Each week: points, and (when the daily run knows the lineups) whether he started: s = true / false / null (unknown).
   function wkList(p) { return p.wk ? Object.keys(p.wk).map(Number).sort(function (a, b) { return a - b; }).map(function (w) { return { w: w, pts: p.wk[w], s: p.ws ? p.ws.indexOf(w) >= 0 : null }; }) : []; }
   function pkey(tier, name) { return tier + ":" + name; }
@@ -4841,7 +4844,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     ["U", "L"].forEach(function (tier) { var E = ESPNR[tier]; if (!E) return;
       E.teams.forEach(function (tm) { var own = BY_OWNER[norm(tm.owner)] ? tm.owner : liveOwner(tm.team); if (!own) return;
         var t = teamOf(own); R[norm(own)] = tm.players.map(function (p) {
-          return { name: p.n, id: p.id, pos: p.pos, nfl: p.tm, price: priceOf(p.n), owner: t.owner, tier: t.tier, acq: p.acq, inj: p.inj ? p.inj.charAt(0) + p.inj.slice(1).toLowerCase() : "", slot: p.slot,
+          return { name: p.n, id: p.id, pos: p.pos, nfl: p.tm, price: priceOf(p.n), owner: t.owner, tier: t.tier, acq: p.acq, inj: injTag(p.inj), injFull: p.inj ? p.inj.replace(/_/g, " ").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }) : "", slot: p.slot,
             sp: p.sp, avg: p.avg, proj: p.proj, own: p.own, prk: p.prk, wk: p.wk || null, ws: p.ws || null }; }); }); });
     DRAFT.filter(function (d) { return +d.Year === y; }).forEach(function (d) {
       var t = teamOf(d.Owner); if (!BY_OWNER[norm(d.Owner)] || ESPNR[t.tier]) return; // staged only where ESPN didn't answer
@@ -4972,7 +4975,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function playerStatus(p) {
     var where = p.slot === "IR" ? "On IR" : p.slot === "BE" ? "On the bench" : p.slot ? "Starting at " + p.slot : "";
     var bits = [where, p.acq ? (p.acq === "Waiver add" ? "Picked up off waivers" : p.acq === "Traded" ? "Came in a trade" : p.acq === "Drafted" ? "Drafted" : p.acq) : "", p.proj ? "ESPN projects " + p.proj + " pts this season" : ""].filter(Boolean);
-    return bits.length || p.inj ? '<div class="card"><div class="eb">Status</div>' + (p.inj ? '<p style="color:var(--loss);font-weight:700">🩹 ' + esc(p.inj) + '</p>' : '') + '<p class="meta">' + esc(bits.join(" · ")) + '</p></div>' : '';
+    return bits.length || p.inj ? '<div class="card"><div class="eb">Status</div>' + (p.inj ? '<p style="color:var(--loss);font-weight:700">🩹 ' + esc(p.injFull || p.inj) + '</p>' : '') + '<p class="meta">' + esc(bits.join(" · ")) + '</p></div>' : '';
   }
   function weeksChart(p) {
     var ws = wkList(p); if (!ws.length) return '';
