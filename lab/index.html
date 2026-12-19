@@ -569,6 +569,30 @@
   .bkg>div,.bks>div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;font:600 14px var(--body);color:var(--ink2)}.bkg>div+div,.bks>div+div{border-top:1px solid var(--border)}
   .bkg .w,.bks .w{background:var(--gold-soft);color:var(--navy);font-weight:800}.bks small{display:block;padding:5px 10px 0;font:600 13px var(--body);color:var(--muted)}
   .bkg span,.bks span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meb{color:var(--navy);font-weight:800}
+  /* Left-to-right bracket (commish 12/19, the classic history page's bracket): rounds as columns, lines join each game to the next round */
+  .bkw{margin:0 -8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0 0 2px}.pso .bkw{margin:0 -4px}
+  .bkt{display:grid;column-gap:14px;row-gap:0;align-items:stretch}
+  .bkh{display:flex;flex-direction:column;justify-content:flex-end;padding:0 2px 4px;line-height:1.15}
+  .bkh b{font:700 12px var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--gold-dark);white-space:nowrap}.bkh small{font:600 11px var(--body);color:var(--muted);white-space:nowrap}
+  .bkc{position:relative;display:flex;align-items:center;padding:4px 0}.bkc>.bkb{flex:1;min-width:0}
+  .bkb{border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface)}.bkb.live{border-color:var(--loss)}
+  .bkr{display:flex;align-items:center;gap:3px;padding:6px 6px;font:600 13px var(--body);line-height:1.15;color:var(--muted);min-width:0}
+  .bkr+.bkr{border-top:1px dashed var(--border)}.bkr.w{background:var(--gold-soft);color:var(--navy);font-weight:800}
+  .bkr i{font:700 10px var(--body);font-style:normal;color:var(--muted);min-width:10px;text-align:center}
+  .bkr .bkn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}.bkr.me .bkn{color:var(--navy);text-decoration:underline;text-underline-offset:2px}
+  .bkr b{font:700 11.5px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}.bkr.ph{font-weight:500;font-style:italic;font-size:12px}
+  .bkc.jt::after,.bkc.jb::after,.bkc.js::after,.bkc.in::before{content:"";position:absolute;border:0 solid #c3cad6;pointer-events:none}
+  .bkc.jt::after{right:-8px;top:50%;bottom:0;width:8px;border-top-width:2px;border-right-width:2px;border-top-right-radius:6px}
+  .bkc.jb::after{right:-8px;top:0;height:50%;width:8px;border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:6px}
+  .bkc.js::after{right:-14px;top:50%;width:14px;border-top-width:2px}.bkc.in::before{left:-7px;top:50%;width:7px;border-top-width:2px}
+  .bk3{padding-top:10px}.bk3 .bkh{padding-bottom:4px}
+  .bkch{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--gold-soft);border:1px solid #f3dcae}
+  .bkch b{font:800 16px var(--body);color:var(--navy)}.bkch small{font:600 13px var(--body);color:var(--muted)}
+  .bss{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:6px}.bss>small{display:flex;justify-content:space-between;padding:5px 10px 3px;font:600 13px var(--body);color:var(--muted)}
+  .bsr{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,34px) 18px;align-items:center;gap:3px;padding:5px 8px 5px 10px;font:600 13.5px var(--body);color:var(--ink2)}
+  .bsr+.bsr{border-top:1px solid var(--border)}.bsr.w{background:var(--gold-soft);color:var(--navy);font-weight:800}.bsr.hd{padding:5px 10px 3px;font:600 13px var(--body);color:var(--muted)}.bsr.hd>em{font:700 10px var(--body);letter-spacing:.06em}.bsr.hd>em.lv{color:var(--loss)}
+  .bsr>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsr>em{font:600 12px var(--body);font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .bsr>em.gw{color:var(--navy);font-weight:800}.bsr>em.lv{color:var(--loss);font-weight:700}.bsr>b{text-align:right;font-variant-numeric:tabular-nums}
   .vera{display:flex;flex-direction:column;margin:16px 2px 6px}.vera b{font:700 15px var(--display);color:var(--navy)}.vera small{font-size:13px;color:var(--muted)}
   .vyr,.vown{width:100%}.vyr{gap:10px;align-items:center}.vy{flex:0 0 46px;font:800 18px var(--display);color:var(--navy)}
   .vown{gap:10px;align-items:center}.vt{font-size:13px;letter-spacing:-2px}
@@ -2068,8 +2092,12 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (s.line) h += '<div class="card"><p class="tbline" style="margin:0">' + esc(s.line) + '</p></div>';
     h += '<div class="card glist"><div class="eb">Finish</div>' + [["🏆 Champion", s.champ], ["🥈 Runner-up", s.ru], ["🥉 Third", s.third ? [s.third] : []], ["⬆️ Lower-tier champ", s.lowerChamp]].filter(function (r) { return r[1] && r[1].length; })
       .map(function (r) { return '<div class="row"><div style="flex:1"><div class="meta">' + r[0] + '</div><div class="nm">' + r[1].map(nm).join(" &amp; ") + '</div></div></div>'; }).join("") + '</div>';
-    if ((s.playoffs || []).length) { var TY = { Quarterfinal: "Quarterfinal", Semifinal: "Semifinal", ThirdPlace: "Third place", Championship: "Championship" };
-      h += '<div class="card glist"><div class="eb">Playoffs</div>' + s.playoffs.map(function (p) { return '<div class="row"><div style="flex:1"><div class="meta">' + (p[0] === "L" ? "Lower · " : "") + TY[p[2]] + ' · Wk ' + p[1] + '</div><div class="nm">' + esc(T[p[3]] || p[3]) + ' <b>' + f2(p[4]) + '</b> · ' + esc(T[p[5]] || p[5]) + ' ' + f2(p[6]) + '</div></div></div>'; }).join("") + '</div>'; }
+    // The Upper playoffs as the left-to-right bracket (commish 12/19 "and to the history/past season view too"); any other
+    // playoff games on record (Lower) stay a list under it.
+    var poU = (s.playoffs || []).filter(function (p) { return p[0] !== "L"; }), poL = (s.playoffs || []).filter(function (p) { return p[0] === "L"; });
+    if (poU.length) h += '<div class="card"><div class="eb" style="margin-bottom:8px">Playoff bracket</div>' + bkTree(bkPast(poU)) + '</div>';
+    if (poL.length) { var TY = { Quarterfinal: "Quarterfinal", Semifinal: "Semifinal", ThirdPlace: "Third place", Championship: "Championship" };
+      h += '<div class="card glist"><div class="eb">Lower playoffs</div>' + poL.map(function (p) { return '<div class="row"><div style="flex:1"><div class="meta">' + (p[0] === "L" ? "Lower · " : "") + TY[p[2]] + ' · Wk ' + p[1] + '</div><div class="nm">' + esc(T[p[3]] || p[3]) + ' <b>' + f2(p[4]) + '</b> · ' + esc(T[p[5]] || p[5]) + ' ' + f2(p[6]) + '</div></div></div>'; }).join("") + '</div>'; }
     (s.divs || []).forEach(function (d) { h += '<div class="card glist"><div class="eb">' + (d.tier === "L" ? "Lower · " : "") + (d.conf ? esc(d.conf) + ' · ' : '') + esc(d.name) + '</div>' + d.t.map(function (t, k) {
       return '<div class="row"><div class="rt" style="margin:0;min-width:22px;text-align:left">' + (k + 1) + '</div><div style="flex:1"><div class="nm">' + esc(t[1]) + '</div><div class="meta">' + esc(t[0]) + '</div></div><div class="rt">' + t[2] + '–' + t[3] + '</div></div>'; }).join("") + '</div>'; });
     var sup = []; if (s.best) sup.push(["Best record", vShort(s.best.o) + " · " + s.best.w + "–" + s.best.l]); if (s.top) sup.push(["Top score", vShort(s.top.o) + " · " + s.top.s + " (Wk " + s.top.wk + ")"]);
@@ -3494,29 +3522,92 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!hit) (WEEKS || []).forEach(function (x) { if (x.weekNumber !== wk) return; (x.results || []).forEach(function (g) { var a2 = norm(g.ownerA), b2 = norm(g.ownerB); // series games aren't in the games file; the week's Pulse has them
       if ((a2 === A && b2 === B) || (a2 === B && b2 === A)) { var aw = +g.scoreA >= +g.scoreB; hit = { w: aw ? g.ownerA : g.ownerB, ws: aw ? g.scoreA : g.scoreB, ls: aw ? g.scoreB : g.scoreA, tie: +g.scoreA === +g.scoreB }; } }); });
     return hit; }
+  // ---- Left-to-right bracket (commish 12/19: "Having a bracket visual is satisfying"; the classic history page's bracket, made
+  // to fit a phone). Rounds run left to right as columns, lines join each game to the next round, the winner's row is gold,
+  // scores right-aligned. Owner short names and one decimal keep three columns on a 390px screen; a narrower one scrolls
+  // sideways. Used by the Postseason Center (lBracket) and each Seasons year page (vaultSheet, bkPast).
+  // B = { cols: [{ h, wk, live, games: [g] }], third: g|null, champ: { nm, sub }|null }; g = { a: side, b: side, live };
+  // side = { seed, nm, owner, sc, w } or { ph } (who isn't known yet).
+  function bkSide(x, sc) {
+    if (!x || !x.owner) return '<div class="bkr ph"><span class="bkn">' + esc(x && x.ph || "TBD") + '</span></div>';
+    return '<div class="bkr' + (x.w ? ' w' : '') + (isMe(x.owner) ? ' me' : '') + '" data-owner="' + esc(x.owner) + '">' + (x.seed ? '<i>' + x.seed + '</i>' : '') +
+      '<span class="bkn">' + esc(x.nm).replace(/\//g, "/<wbr>") + '</span>' + (sc !== "" ? '<b>' + sc + '</b>' : '') + '</div>';
+  }
+  function bkGame(g) {
+    var has = function (x) { return x && x.owner && x.sc !== "" && x.sc != null && !isNaN(+x.sc); }, f1 = function (v) { return (Math.round(+v * 10) / 10).toFixed(1); };
+    var sa = has(g.a) ? f1(g.a.sc) : "", sb = has(g.b) ? f1(g.b.sc) : "";
+    if (sa && sa === sb) { sa = f2(+g.a.sc); sb = f2(+g.b.sc); } // one decimal would hide who won
+    return '<div class="bkb' + (g.live ? ' live' : '') + '">' + bkSide(g.a, sa) + bkSide(g.b, sb) + '</div>';
+  }
+  function bkTree(B) {
+    var cols = B.cols.filter(function (c) { return c.games.length; }), n = cols.length; if (!n) return '';
+    var h = '<div class="bkw"><div class="bkt" style="grid-template-columns:repeat(' + n + ',minmax(104px,1fr))">';
+    cols.forEach(function (c, ci) {
+      h += '<div class="bkh" style="grid-column:' + (ci + 1) + ';grid-row:1"><b>' + esc(c.h) + '</b><small>' + esc(c.wk || "") + (c.live ? ' · <span class="bklive" style="font-size:11px">● ' + c.live + '</span>' : '') + '</small></div>';
+      var k = c.games.length, ok = 4 % k === 0, span = ok ? 4 / k : 1, nx = cols[ci + 1], nk = nx ? nx.games.length : 0, pv = cols[ci - 1];
+      c.games.forEach(function (g, gi) { var cls = "bkc";
+        if (ok && nx && 4 % nk === 0) { if (k === 2 * nk) cls += gi % 2 ? " jb" : " jt"; else if (k === nk) cls += " js"; }
+        if (ok && pv && pv.games.length === 2 * k) cls += " in";
+        h += '<div class="' + cls + '" style="grid-column:' + (ci + 1) + ';grid-row:' + (ok ? (2 + gi * span) + ' / span ' + span : 2 + gi) + '">' + bkGame(g) + '</div>'; });
+    });
+    if (B.third) h += '<div class="bk3" style="grid-column:' + n + ';grid-row:' + (ok4(cols) ? 6 : 2 + Math.max.apply(null, cols.map(function (c) { return c.games.length; }))) + '"><div class="bkh"><b>🥉 3rd place</b><small>' + esc(B.thirdWk || "") + '</small></div>' + bkGame(B.third) + '</div>';
+    h += '</div></div>';
+    return (B.champ ? '<div class="bkch"><span style="font-size:22px">🏆</span><div style="min-width:0"><b>' + esc(B.champ.nm) + '</b><br><small>' + esc(B.champ.sub) + '</small></div></div>' : '') + h;
+  }
+  function bk1(v) { return (Math.round(+v * 10) / 10).toFixed(1); }
+  function ok4(cols) { return cols.every(function (c) { return 4 % c.games.length === 0; }); }
+  // A past season's Upper bracket from the Vault's playoff games [tier, week, type, winner, winner pts, loser, loser pts].
+  // Seeds aren't on record, so each game lists the winner first; in a semifinal the team that had the bye (or the winner
+  // of the upper quarterfinal) sits on top, so the lines join the right games.
+  function bkPast(games) {
+    var by = {}; games.forEach(function (p) { (by[p[2]] = by[p[2]] || []).push(p); });
+    var qf = by.Quarterfinal || [], sf = by.Semifinal || [], fin = (by.Championship || [])[0], th = (by.ThirdPlace || [])[0];
+    var side = function (o, sc, w) { return { nm: vShort(o), owner: o, sc: sc, w: w }; };
+    var G = function (p, top) { var W = side(p[3], p[4], true), L = side(p[5], p[6], false); return top && !sameO(p[3], top) ? { a: L, b: W } : { a: W, b: L }; };
+    var inG = function (p, o) { return sameO(p[3], o) || sameO(p[5], o); }, qOrd = [], sfG = [];
+    sf.forEach(function (s) { var fe = qf.filter(function (q) { return inG(s, q[3]) && qOrd.indexOf(q) < 0; }); fe.forEach(function (q) { qOrd.push(q); });
+      var top = fe.length >= 2 ? fe[0][3] : fe.length === 1 ? (sameO(s[3], fe[0][3]) ? s[5] : s[3]) : null; sfG.push(G(s, top)); });
+    qf.forEach(function (q) { if (qOrd.indexOf(q) < 0) qOrd.push(q); });
+    var wk = function (l) { return l && l[0] ? "Week " + l[0][1] : ""; };
+    return { cols: [{ h: "Quarterfinals", wk: wk(qf), games: qOrd.map(function (q) { return G(q, null); }) }, { h: "Semifinals", wk: wk(sf), games: sfG },
+      { h: "Championship", wk: fin ? "Week " + fin[1] : "", games: fin ? [G(fin, sf[0] && inG(fin, sf[0][3]) ? sf[0][3] : null)] : [] }],
+      third: th ? G(th, sf[0] && inG(th, sf[0][5]) ? sf[0][5] : null) : null, thirdWk: th ? "Week " + th[1] : "" };
+  }
   function lBracket(tier) {
     var by = {}; TEAMS.forEach(function (t) { if (t.tier === tier && t.rank && !/ghost/i.test(t.team)) by[t.rank] = t; });
     var nm = function (t) { return t ? '<span' + (isMe(t.owner) ? ' class="meb"' : '') + '>#' + t.rank + ' ' + esc(t.team) + '</span>' : '<span class="meta">TBD</span>'; };
     // A game: the final (lGame), else this week's live score from the Match feed (psLive; no winner marked until it's final).
     var gm = function (wk, a, b) { return a && b ? (lGame(wk, a.owner, b.owner) || psLive(tier, wk, a.owner, b.owner)) : null; };
-    var line = function (a, b, g) { if (g && g.live) return '<div class="bkg"><span class="bklive">● ' + (g.final ? 'Final, posting soon' : 'Live') + '</span><div>' + nm(a) + '<b>' + f2(g.pa) + '</b></div><div>' + nm(b) + '<b>' + f2(g.pb) + '</b></div></div>';
-      var wa = g && !g.tie && sameO(g.w, a.owner), wb = g && !g.tie && b && sameO(g.w, b.owner);
-      return '<div class="bkg"><div class="' + (wa ? 'w' : '') + '">' + nm(a) + (g ? '<b>' + (wa ? g.ws : g.ls) + '</b>' : '') + '</div><div class="' + (wb ? 'w' : '') + '">' + nm(b) + (g ? '<b>' + (wb ? g.ws : g.ls) + '</b>' : '') + '</div></div>'; };
     var won = function (a, b, wk) { var g = a && b && lGame(wk, a.owner, b.owner); return g && !g.tie ? (sameO(g.w, a.owner) ? [a, b] : [b, a]) : null; };
     var h = '';
     if (tier === "U") {
       var q1 = won(by[4], by[5], 15), q2 = won(by[3], by[6], 15), s1 = q1 && won(by[1], q1[0], 16), s2 = q2 && won(by[2], q2[0], 16);
-      var ord = function (x, y) { return x.rank < y.rank ? [x, y] : [y, x]; }, f = s1 && s2 ? ord(s1[0], s2[0]) : null, t3 = s1 && s2 ? ord(s1[1], s2[1]) : null;
-      h += '<div class="card bk" style="margin-top:0"><div class="eb">Wild Card · Week 15</div>' + line(by[4], by[5], gm(15, by[4], by[5])) + line(by[3], by[6], gm(15, by[3], by[6])) +
-        '<div class="eb">Semifinals · Week 16</div>' + line(by[1], q1 && q1[0], q1 && gm(16, by[1], q1[0])) + line(by[2], q2 && q2[0], q2 && gm(16, by[2], q2[0])) +
-        '<div class="eb">🏆 Championship · Week 17</div>' + (f ? line(f[0], f[1], gm(17, f[0], f[1])) : '<p class="meta">Semifinal winners</p>') +
-        (t3 ? '<div class="eb">3rd place · Week 17</div>' + line(t3[0], t3[1], gm(17, t3[0], t3[1])) : '') + '</div>';
+      var live = {}, G = function (wk, a, b, pa, pb) { var g = gm(wk, a, b), lv = g && g.live; if (lv) live[wk] = g.final ? "Final" : "Live";
+        var wa = g && !lv && !g.tie && sameO(g.w, a.owner), wb = g && !lv && !g.tie && sameO(g.w, b.owner);
+        var sd = function (t, me, w, ph) { return t ? { seed: t.rank, nm: shortOf(t.owner), owner: t.owner, w: w, sc: !g ? "" : lv ? (me ? g.pa : g.pb) : (w ? g.ws : g.ls) } : { ph: ph }; };
+        return { a: sd(a, 1, wa, pa), b: sd(b, 0, wb, pb), live: !!lv }; };
+      var f = s1 && s2 ? [s1[0], s2[0]] : [s1 && s1[0], s2 && s2[0]], t3 = [s1 && s1[1], s2 && s2[1]];
+      var cols = [{ h: "Wild Card", wk: "Week 15", games: [G(15, by[4], by[5]), G(15, by[3], by[6])] },
+        { h: "Semifinals", wk: "Week 16", games: [G(16, by[1], q1 && q1[0], "", "4/5 winner"), G(16, by[2], q2 && q2[0], "", "3/6 winner")] },
+        { h: "Championship", wk: "Week 17", games: [G(17, f[0], f[1], "Semi winner", "Semi winner")] }];
+      cols.forEach(function (c, i) { c.live = live[15 + i] || ""; });
+      var third = G(17, t3[0], t3[1], "Semi loser", "Semi loser"), fg = cols[2].games[0], ch = fg.a.w ? fg.a : fg.b.w ? fg.b : null;
+      if (third.live && !cols[2].live) cols[2].live = live[17];
+      h += '<div class="card bk" style="margin-top:0">' + bkTree({ cols: cols, third: third, thirdWk: "Week 17",
+        champ: ch ? { nm: teamOf(ch.owner).team || ch.owner, sub: ch.owner + ' · ' + psYr() + ' champion' } : null }) + '</div>';
     }
+    // Best of 3 series, left to right too: each game's score in its own column (Game 1–3), series wins on the right.
     var series = tier === "U" ? [[9, 10, "Relegation Showdown"], [7, 8, "Consolation series"], [11, 12, "Consolation series"]] : [[3, 4, "Promotion Showdown"], [1, 2, "Promotion Consolation"]];
     h += '<div class="card bk"><div class="eb">Best of 3 · Weeks 15–17</div>' + series.map(function (x) { var a = by[x[0]], b = by[x[1]]; if (!a || !b) return '';
-      var wa = 0, wb = 0, lv = ''; [15, 16, 17].forEach(function (wk, i) { var g = lGame(wk, a.owner, b.owner); if (g && !g.tie) { if (sameO(g.w, a.owner)) wa++; else wb++; }
-        else if (!g && wa < 2 && wb < 2) { var L = psLive(tier, wk, a.owner, b.owner); if (L) lv = ' · <span class="bklive">Game ' + (i + 1) + ' live ' + f2(L.pa) + '–' + f2(L.pb) + '</span>'; } });
-      return '<div class="bks"><small>' + x[2] + (wa >= 2 || wb >= 2 ? ' · decided' : lv) + '</small><div class="' + (wa >= 2 ? 'w' : '') + '">' + nm(a) + '<b>' + wa + '</b></div><div class="' + (wb >= 2 ? 'w' : '') + '">' + nm(b) + '<b>' + wb + '</b></div></div>'; }).join("") + '</div>';
+      var wa = 0, wb = 0, ca = [], cb = [], lv = '';
+      [15, 16, 17].forEach(function (wk, i) { var g = wa < 2 && wb < 2 ? lGame(wk, a.owner, b.owner) : null, L = !g && wa < 2 && wb < 2 ? psLive(tier, wk, a.owner, b.owner) : null;
+        if (g) { var aw = !g.tie && sameO(g.w, a.owner), bw = !g.tie && !aw; if (aw) wa++; if (bw) wb++;
+          ca.push('<em' + (aw ? ' class="gw"' : '') + '>' + bk1(aw ? g.ws : g.ls) + '</em>'); cb.push('<em' + (bw ? ' class="gw"' : '') + '>' + bk1(bw ? g.ws : g.ls) + '</em>'); }
+        else if (L) { lv = i + 1; ca.push('<em class="lv">' + bk1(L.pa) + '</em>'); cb.push('<em class="lv">' + bk1(L.pb) + '</em>'); }
+        else { ca.push('<em>–</em>'); cb.push('<em>–</em>'); } });
+            return '<div class="bss"><div class="bsr hd"><span>' + x[2] + '</span>' + [1, 2, 3].map(function (n) { return n === lv ? '<em class="lv">●G' + n + '</em>' : '<em>G' + n + '</em>'; }).join("") + '<b></b></div>' +
+        '<div class="bsr' + (wa >= 2 ? ' w' : '') + '" data-owner="' + esc(a.owner) + '">' + nm(a) + ca.join("") + '<b>' + wa + '</b></div>' +
+        '<div class="bsr' + (wb >= 2 ? ' w' : '') + '" data-owner="' + esc(b.owner) + '">' + nm(b) + cb.join("") + '<b>' + wb + '</b></div></div>'; }).join("") + '</div>';
     return h + '<p class="meta" style="margin-top:6px">' + (tier === "U" ? 'Seeds #1–2 have a bye in Week 15. The Relegation Showdown loser moves down to Lower; #11–12 move down too.' : '#1–2 move up to Upper; the Promotion Showdown winner takes the third spot.') + '</p>';
   }
   function lAlign27() { var a = postedAlign(); if (!a) return "";
