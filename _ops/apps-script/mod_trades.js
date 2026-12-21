@@ -199,7 +199,9 @@ function perk_(me, b) {
   if (b.perk === "faab") {
     qty = Math.floor(Number(b.qty) || 0); if (qty < 1 || qty > 20) return { ok: false, error: "Pick 1 to 20 ($20 each)" };
   } else if (b.perk === "double" || b.perk === "swap") {
-    if (week < 1 || week > REG_WEEKS) return { ok: false, error: "Regular season weeks only (1–" + REG_WEEKS + "). Consolation weeks: ask the commish." };
+    // ✖️2 in Weeks 15–17 (commish 12/21, rulebook): consolation series games only. The app offers it only to owners in one;
+    // the commish's approval is the check here. Matchup Swap stays regular season only.
+    if (week < 1 || week > (b.perk === "double" ? 17 : REG_WEEKS)) return { ok: false, error: b.perk === "double" ? "Weeks 1–17 only" : "Regular season weeks only (1–" + REG_WEEKS + ")" };
     if (now > perkDeadline_(week)) return { ok: false, error: "Week " + week + " is locked (Thursday 6 PM ET deadline)" };
     var same = mine.filter(function (r) { return r.perk === b.perk && Number(r.week) === week; });
     if (b.perk === "double") {
