@@ -2341,7 +2341,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // slots in the weekly budget, the feed interleaves the groups, you scroll up for the next card (nothing is deleted),
   // and it ends with "You're caught up". Things that need you (trades, the desk, dues) lead the feed.
   var SERIES = { // id prefix → group, rank inside the group (lower = first)
-    math: ["you", 0], alert: ["league", 0], perk: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], need: ["you", 2], series: ["you", 2], bracket: ["league", 0], clinch: ["league", 0], big: ["league", 1], movers: ["league", 4], wire: ["you", 6],
+    math: ["you", 0], alert: ["league", 0], perk: ["league", 1], deal: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], need: ["you", 2], series: ["you", 2], bracket: ["league", 0], clinch: ["league", 0], big: ["league", 1], movers: ["league", 4], wire: ["you", 6],
     deadline: ["league", 1], tier: ["league", 2], awards: ["league", 3], coach: ["league", 3], high: ["league", 4], elite5: ["league", 5], credits: ["league", 7], other: ["league", 8],
     records: ["league", 6],
     review: ["you", 0], gotw: ["play", 1], pay: ["play", 2], names: ["play", 2], poll: ["play", 2], quiz: ["play", 3], throwback: ["vault", 1], history: ["vault", 2], owner: ["vault", 2], tidbit: ["vault", 3] };
@@ -2411,8 +2411,16 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!BOARD) return []; var now = nowMs(), out = [];
     BOARD.forEach(function (m) { var t = new Date(m.ts).getTime(), lines = String(m.text || "").split("\n");
       if (m.kind === "announce" && now - t < 7 * 864e5) out.push({ id: "alert:" + m.id, at: m.ts, scope: "league", c: { eb: "📣 Commish alert", t: "", face: '<div class="fc"><p class="mstory" style="margin-top:2px;font-size:20px">' + fmtText(m.text, m.mentions) + '</p><p class="fs">' + esc(shortOf(m.owner)) + ' · ' + esc(ago(m.ts)) + (ago(m.ts) === "now" ? '' : ' ago') + '</p></div>' } });
-      else if (m.owner === BOTN && m.event === "APPROVED" && m.room === "league" && now - t < 3 * 864e5 && out.filter(function (y) { return y.id.indexOf("perk:") === 0; }).length < 3)
+      else if (m.owner === BOTN && m.kind !== "offer" && m.event === "APPROVED" && m.room === "league" && now - t < 3 * 864e5 && out.filter(function (y) { return y.id.indexOf("perk:") === 0; }).length < 3)
         out.push({ id: "perk:" + m.id, at: m.ts, scope: "league", c: { eb: "💳 Perk news", t: "", face: '<div class="fc"><h3>' + esc(lines[0]) + '</h3>' + (lines.length > 1 ? '<p class="fl">' + fmtText(lines.slice(1).join(" "), m.mentions) + '</p>' : '') + '</div>' } });
+      // 🤝 Trade done (commish 12/21: "a trade's going to happen randomly, why don't we build a card for that"): every trade the
+      // commish approves, league-wide, for 3 days (up to 3 at a time), from the same League chat post the trade robot makes.
+      else if (m.owner === BOTN && m.kind === "offer" && m.event === "APPROVED" && m.room === "league" && m.offer && now - t < 3 * 864e5 && out.filter(function (y) { return y.id.indexOf("deal:") === 0; }).length < 3) {
+        var o = m.offer, mineT = isMe(o.from) || isMe(o.to);
+        out.push({ id: "deal:" + o.id, at: m.ts, scope: "league", c: { eb: "🤝 Trade done", t: shortOf(o.from) + " and " + shortOf(o.to) + " made a deal",
+          face: '<div class="fc"><h3>' + (mineT ? "Your trade with " + esc(shortOf(isMe(o.from) ? o.to : o.from)) + " went through" : esc(shortOf(o.from)) + " and " + esc(shortOf(o.to)) + " made a deal") + '</h3>' +
+            '<div class="ctrade" style="margin-top:10px"><div class="two"><div>' + legHTML(shortOf(o.from) + " gets", o.to, o.get || [], o.getCredits) + '</div><div>' + legHTML(shortOf(o.to) + " gets", o.from, o.give || [], o.giveCredits) + '</div></div></div>' +
+            '<p class="fs">Approved by the commish ' + ago(m.ts) + (ago(m.ts) === "now" ? "" : " ago") + '.</p></div>' } }); }
     });
     return out;
   }
@@ -2841,7 +2849,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var po = pcPlay() && W.weekNumber <= 13, TOP = offSeason() ? LV_TOP_OFF : psPost() ? LV_TOP_PS : po ? (W.weekNumber >= 12 ? LV_TOP_PO2 : LV_TOP_PO) : LV_TOP;
     var tm = teamOf(ME.owner); if (!offSeason() && (tm.l > tm.w || (tm.tier === "U" && tm.rank > 6))) { // E (UX review 12/14): out of the race, Survivor and credits come sooner
       var ri = TOP.indexOf("result") + 1; TOP = TOP.slice(0, ri).concat(["surv", "credits"], TOP.slice(ri).filter(function (z) { return z !== "surv" && z !== "credits"; })); }
-    var free = function (x) { return /^(alert|deadline|clinch)$/.test(serOf(x)); }, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
+    var free = function (x) { return /^(alert|deadline|clinch|deal)$/.test(serOf(x)); } /* 🤝 trades: everyone sees them (12/21) */, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
     var counted = function () { return out.filter(function (x) { return !free(x); }).length; };
     if (lv >= 2) out = rest.slice();
     else {
