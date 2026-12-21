@@ -997,7 +997,7 @@
   .hlo .lv{display:inline-block;margin-top:8px;font:700 13px var(--body);color:#7a5a00;background:#fff3c4;border-radius:999px;padding:3px 10px}
   details.fold{padding:4px 14px}details.fold>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font:700 15px var(--display);color:var(--navy);padding:10px 0}details.fold>summary span{flex:1}
   details.fold>summary::-webkit-details-marker,details.fold2>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .15s}details.fold[open]>summary::after{transform:rotate(90deg)}
-  details.fold2>summary{list-style:none;cursor:pointer;font:600 13px var(--body);color:#9a6a00;padding:10px 0 4px;text-align:center}details.fold2[open]>summary{display:none}
+  details.fold2>summary{list-style:none;cursor:pointer;font:600 13px var(--body);color:#9a6a00;padding:10px 0 4px;text-align:center}details.fold2[open]>summary{font-size:0;padding:6px 0 8px}details.fold2[open]>summary::before{content:"Show less";font-size:13px}.f2less{display:block;width:100%;border:0;background:none;cursor:pointer;font:600 13px var(--body);color:#9a6a00;padding:10px 0 4px;text-align:center}
   .dkq{margin:8px 0 6px;font-size:16px}.dkmore{display:block;width:100%;margin:8px 0 4px}
   .dkhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:var(--navy);color:#fff}
   .dkhead>div{flex:1}.dkhead .ct{font:700 22px var(--display)}.dkhead small{font:600 13px var(--body);color:rgba(255,255,255,.65)}
@@ -2671,6 +2671,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       rows.map(function (x, i) { return '<li><b class="n">' + (i + 1) + '</b><span>' + x + '</span></li>'; }).join("") + '</ol>' +
       '<div class="btns"><button class="b" data-a2hsno="1">Not now</button></div></div>' } };
   }
+  // A long fold closes from the bottom too (commish 12/21: expanded sections had no way to close); the summary on top also reads "Show less" while open.
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest(".f2less"); if (!b) return; var d = b.closest("details"); if (!d) return; d.open = false;
+    var r = d.getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight - 80) d.scrollIntoView({ block: "center" }); });
   document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("[data-a2hsno]")) return; store("maffl_a2hs_nudge", "1"); tap("reel", "a2hs:no"); renderHome(); });
   function buildInbox() {
     buildGroups(); PC_WAIT = false;
@@ -3469,7 +3472,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       perksHTML() +
       (function () { // Credit history (commish 11/9): the latest 3, everything else behind "Show all"
         var row = function (r) { return '<div class="row"><div><div class="nm">' + esc(r.creditType) + '</div><div class="meta">' + r.season + ' · ' + esc(r.creditCategory) + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></div><div class="rt ' + (r.amount > 0 ? "w" : "l") + '">' + (r.amount > 0 ? "+" : "") + r.amount + '</div></div>'; };
-        return '<div class="card glist"><div class="eb">Credit history</div>' + (log.length ? log.slice(0, 3).map(row).join("") + (log.length > 3 ? '<details class="fold2"><summary>Show all ' + log.length + ' ›</summary>' + log.slice(3).map(row).join("") + '</details>' : '') : '<p>No logged entries yet.</p>') + '</div>'; })() +
+        return '<div class="card glist"><div class="eb">Credit history</div>' + (log.length ? log.slice(0, 3).map(row).join("") + (log.length > 3 ? '<details class="fold2"><summary>Show all ' + log.length + ' ›</summary>' + log.slice(3).map(row).join("") + '<button type="button" class="f2less">Show less</button></details>' : '') : '<p>No logged entries yet.</p>') + '</div>'; })() +
       '</div>';
     $("v-team").innerHTML = h;
     var cur = TEAM_SUB;
