@@ -2659,6 +2659,19 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!!c !== had) { renderHome(); return; }
     var el = document.querySelector('#hstack .fslot[data-now] .dbody'); if (c && el) { var tmp = document.createElement("div"); tmp.innerHTML = cardHTML(c, 0); var nb = tmp.querySelector(".dbody"); if (nb) el.innerHTML = nb.innerHTML; }
   }
+  // 📲 Second Home Screen nudge (commish 12/21: "Add the second nudge"; most first visits came from phone browsers): on a
+  // phone browser, once the welcome is done, one small card on Home with the steps for that phone. Gone for good after
+  // Done, Save or "Not now", or once MAFFL HQ opens from the Home Screen. Never on a computer or in the installed app.
+  function a2hsNudge() {
+    if (!ME || !phoneOS() || isStandalone() || store("maffl_a2hs_nudge") || !store(tourKey("welcome"))) return null;
+    var ios = phoneOS() === "ios", rows = ios ? ['Tap <b>Share</b> at the bottom of Safari (behind <b>&bull;&bull;&bull;</b> on some iPhones).', 'Tap <b>Add to Home Screen</b>, then <b>Add</b>.', 'Open <b>MAFFL HQ</b> from your Home Screen. You may need to sign in once there.']
+      : ['Tap <b>&#8942;</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> (or <b>Install app</b>).', 'Open <b>MAFFL HQ</b> from your Home Screen.'];
+    return { id: "a2hs", scope: "me", c: { eb: "📲 Quicker next time", t: "Put MAFFL HQ on your Home Screen", face: '<div class="fc"><h3>Put MAFFL HQ on your Home Screen</h3>' +
+      '<p class="fs">It opens like an app, and it\'s the only way to get trade and message alerts.</p><ol class="a2hs" style="margin-top:10px">' +
+      rows.map(function (x, i) { return '<li><b class="n">' + (i + 1) + '</b><span>' + x + '</span></li>'; }).join("") + '</ol>' +
+      '<div class="btns"><button class="b" data-a2hsno="1">Not now</button></div></div>' } };
+  }
+  document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("[data-a2hsno]")) return; store("maffl_a2hs_nudge", "1"); tap("reel", "a2hs:no"); renderHome(); });
   function buildInbox() {
     buildGroups(); PC_WAIT = false;
     var all = [], you = (GROUPS.filter(function (g) { return g.key === "you"; })[0] || { cards: [] }).cards;
@@ -2814,7 +2827,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       var gr = function (x) { return x.group === "league" && (x.scope === "U" || x.scope === "L") ? 1 : GR[x.group] || 0; };
       return back(a) - back(b) || (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
     rest = levelPick(rest, later); // 🎚️ how many cards this owner gets (engagement levels, below)
-    var NOWC = nowCard(); INBOX = NEEDS.slice().concat(NOWC ? [NOWC] : [], rest); // 🔴 your game, live, right under what needs you
+    var NOWC = nowCard(), A2C = a2hsNudge(); // 🔴 your game, live, right under what needs you; 📲 the Home Screen nudge second
+    INBOX = NEEDS.slice().concat(NOWC ? [NOWC] : [], rest.slice(0, 1), A2C ? [A2C] : [], rest.slice(1));
     var clr = boxGet("clr"), pin = boxGet("pin"); FEED_N = INBOX.length; FEED_ALL = INBOX.slice();
     INBOX = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || x.now || (!clr[x.id] && !pin[x.id]); }); // things that need you can't be swiped away
     homeBadge();
@@ -3012,6 +3026,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // Card handled: "clr" (done) or "pin" (saved). The next card slides into the same spot; Undo puts it back.
   function handle(k, kind) {
     var x = INBOX[k]; if (!x) return;
+    if (x.id === "a2hs") store("maffl_a2hs_nudge", "1"); // the Home Screen nudge is once, whichever button
     var it = itemOf(x); mark(kind, it, true);
     var sn = seen(); sn[x.id] = 1; store(seenKey(), JSON.stringify(sn));
     store("maffl_lab_swiped", "1"); tap("reel", kind + ":" + x.id);
@@ -6881,7 +6896,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     // ---- the log: latest 60 things in the filter
     var when = function (t) { return new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }); };
     h += '<div class="dsk"><div class="dsec" style="margin-top:2px">🕒 Latest</div>' + (rows.length ? rows.slice(-60).reverse().map(function (r) {
-        var what = r[2] === "o" ? '🚪 Opened MAFFL HQ' + (r[3] === "browser" ? ' <small class="meta">(browser)</small>' : '') : r[2] === "v" ? '👁 ' + esc(usgScr(r[4])) + (r[3] ? ' · ' + esc(r[3]) : '') + (r[5] ? ' <small class="meta">' + usgDur(r[5]) + '</small>' : '') : '👆 ' + esc(r[3]) + ' <small class="meta">on ' + esc(usgScr(r[4])) + '</small>';
+        var what = r[2] === "o" ? '🚪 Opened MAFFL HQ' + (r[3] === "browser" ? ' <small class="meta">(' + (r[4] === "phone" ? 'phone browser' : r[4] === "computer" ? 'computer' : 'browser') + ')</small>' : '') : r[2] === "v" ? '👁 ' + esc(usgScr(r[4])) + (r[3] ? ' · ' + esc(r[3]) : '') + (r[5] ? ' <small class="meta">' + usgDur(r[5]) + '</small>' : '') : '👆 ' + esc(r[3]) + ' <small class="meta">on ' + esc(usgScr(r[4])) + '</small>';
         return '<div class="usglog"><span class="meta">' + esc(when(r[0])) + '</span>' + (f.who ? '' : '<b>' + esc(nm(r[1])) + '</b> ') + what + '</div>'; }).join("") : '<p class="meta">Nothing yet.</p>') + '</div>' +
       '<p class="meta" style="margin:10px 2px 4px">Signed-in owners only, first-party (no outside trackers). Never typed text or chat messages. Only you see this page. Kept 120 days; this page reads the last 90' + (d.capped ? ' (newest 25,000 rows)' : '') + '. Updated ' + esc(new Date(USG.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })) + '.</p>';
     return h;
@@ -7498,7 +7513,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function uvQ() { try { return JSON.parse(store("maffl_lab_uq") || "[]"); } catch (e) { return []; } }
   function uvPush(e) {
     if (!uvOn()) return; var q = uvQ(), now = Date.now();
-    if (!UV.opened) { UV.opened = 1; q.push({ k: "open", w: isStandalone() ? "app" : "browser", t: now }); setTimeout(uvFlush, 4000); }
+    if (!UV.opened) { UV.opened = 1; q.push({ k: "open", w: isStandalone() ? "app" : "browser", s: phoneOS() ? "phone" : "computer", t: now }); /* 12/21: phone or computer */ setTimeout(uvFlush, 4000); }
     if (e) { e.t = e.t || now; q.push(e); }
     store("maffl_lab_uq", JSON.stringify(q.slice(-300)));
   }
