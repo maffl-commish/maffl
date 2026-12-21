@@ -139,7 +139,8 @@ ok(!M.sheet("Events").some((e) => e.join(" ").indexOf("@example.com") >= 0), "no
 //      email; the second one's claim goes to the desk like any other, and both stay in
 // ---- 👋 first sign-in email to the commish (commish 12/16): once per person, commish only, never for his own sign-ins
 M.reset(); M.prop("FIRSTMAIL_FROM", "1"); M.prop("GOOGLE_CLIENT_ID", CID);
-const first = () => M.mail().filter((m) => /First sign-in/.test(m.subj));
+const mail0 = M.mail().length; // earlier sign-ins above also send one now that go-live (FIRSTMAIL_FROM) has passed
+const first = () => M.mail().slice(mail0).filter((m) => /First sign-in/.test(m.subj));
 const co = owners().filter((o) => /\//.test(o.owner) && !/ghost/i.test(o.owner + o.team))[0];
 ok(!!co, "the mock has a co-owned team", co && co.owner);
 const T2 = mike().token;

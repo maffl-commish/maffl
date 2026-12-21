@@ -338,6 +338,14 @@ After the switch, the **App at root** workflow rebuilds the root `index.html` + 
 
 ### Switch day runbook (commish 12/16: the season wrap-up is the invite)
 
+**12/21 update (commish: "I think the league is ready… launching early", then "work through it today and send out later in
+the day"):** the launch moved up to Mon Dec 21, mid-postseason (Week 16 starts Thu Dec 24). Launch day is only steps 4 and 6
+below: no curtain (nothing to wrap up), and the season-result steps (approve awards, Season close, books check, Off-season
+flip) stay on Tue Jan 5 after the championship. Two things move with the launch: `CREDIT_SYNC=live` (desk Credit mode →
+Live, so app spends reach `data/Credit_Log.csv`) and the first sign-in emails (`FIRSTMAIL_FROM` = Dec 21). `credits.html`
+and `rules.html` point credit requests to the app (Team → Credits) instead of the Google Form. The Pulse robot keeps
+writing through Week 17; step 8 (retire its Claude step) waits until after the season.
+
 The championship (Week 17) should go final Monday night, Jan 4, 2027. Owners get one league email on Tuesday morning,
 Jan 5, as the "go" signal; the commish texts anyone who hasn't signed in after that. Until then a 🚧 curtain keeps
 everyone out of MAFFL HQ while the wrap-up is done.

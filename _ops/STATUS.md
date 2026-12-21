@@ -2,7 +2,7 @@
 
 _Read first. Keep it short. Newest entries on top in each section._
 
-**Last updated:** 2026-12-15 by Claude (chat), 🧪 Test mode
+**Last updated:** 2026-12-21 by Claude (chat), launch prep
 
 ## Now
 
@@ -34,6 +34,7 @@ _Read first. Keep it short. Newest entries on top in each section._
 - **History year cards on phones:** long owner names (e.g. Jon Murello/Rick Simmons) overlap the era pill (pre-existing).
 
 ## Recently shipped
+- 2026-12-21 · REEL · 🚀 **Launch moved up to Dec 21** (commish: "launching early… send out later in the day"): first sign-in emails to the commish start Dec 21 (`FIRSTMAIL_FROM`), credits.html's Request tab and rules.html's credit link send owners to the app (Team → Credits) instead of the Google Form. Ships with the switch (REEL_OPERATIONS §6, 12/21 update). Jan 5 keeps the season-result steps.
 - 2026-12-19 · REEL · 🏆 **Left-to-right playoff bracket (lab)** (commish: bring the classic history page's bracket over, "and to the history/past season view too"): Postseason Center → Bracket is now rounds as columns with joining lines (Wild Card, Semifinals, Championship, 3rd place under it), champion banner, best-of-3 series as G1–G3 columns; each Seasons year page shows its Upper bracket. Lab only; main site with the Jan 5 switch unless the commish says sooner.
 - 2026-12-17 · REEL · 🔑 **Passphrases retired (lab)** (commish: "Remove them"): sign-in is Google, an emailed code or the desk's 📨 Invite only. Backend v1.23 `PASSPHRASES = false`: `login`/`request` refuse, no passphrase is checked, desk `issue`/`oldpins` refuse; signed-in phones keep their device token. App: passphrase screen, "Passphrase help", request form, desk Passphrase / New passphrase buttons and the old-passphrase switch removed; Owner access shows 🟢 email linked · 🟡 email on file · ⚪ needs an invite. Docs, cutover reminder and tests updated. Reaches the root with the Jan 5 switch (root app is built from `lab/`).
 - 2026-12-16 · REEL · 🏁 **Season close does the Showdown and division history too** (commish: "Build it on a copy", so Jan 5 is approve awards, Season close, books check, Off-season): `season_close.js` fills the season's `MAFFL_Division_History_2005_2025.csv` rows (Upper rank within division by the rulebook tiebreaks, Lower by standings; W-L-T real games only, like Owner_Seasons), `season-close.yml` also runs gen-history -Write and commits history.html; lab off-season screens take the Upper team that stayed up from Season close's Relegation Showdown Winner credit row (desk ⚔️ tap is now an override); books check section 6 checks the division rows. Tested on a copy with simulated Weeks 15–17 (writes once, skips on re-run, books check section 6 all PASS). Owner_Seasons 2026 rebuild stays later (needs 2026 Team_History rows).

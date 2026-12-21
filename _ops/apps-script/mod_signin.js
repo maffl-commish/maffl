@@ -73,12 +73,13 @@ function linkEmail_(o, email, how, via) {
 }
 
 // ---------------------------------------------------------------- 👋 first sign-in email to the commish (commish 12/16)
-// "Email me upon each person's first login… first impressions." From go-live (FIRSTMAIL_FROM, Tue Jan 5 2027 midnight ET;
+// "Email me upon each person's first login… first impressions." From go-live (FIRSTMAIL_FROM, Mon Dec 21 2026 midnight ET:
+// launch moved up from Jan 5 (commish 12/21, "send out later in the day");
 // a Script property of that name moves it), the first time each person signs in, the commish (and only the commish) gets
 // one email. A person = an email address (Google and a code with the same address count once). The commish's own
 // sign-ins never send one. (Passphrase sign-ins counted once per team until passphrases were retired 12/17.)
 // Who's been counted lives in the FIRST_SEEN Script property as hashed keys (no addresses), so nothing is sent twice.
-var FIRSTMAIL_FROM = Date.UTC(2027, 0, 5, 5);
+var FIRSTMAIL_FROM = Date.UTC(2026, 11, 21, 5);
 function firstSeen_(o, how, email) {
   try {
     if (!o || String(o.is_commish) === "Y" || ghostRow_(o)) return;

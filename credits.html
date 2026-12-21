@@ -956,7 +956,7 @@
     <div class="portal-tabs" role="tablist" aria-label="Credit Portal sections">
       <button class="portal-tab active" id="tab-count" role="tab" aria-selected="true" aria-controls="panel-count" type="button">Current Credit Count</button>
       <button class="portal-tab" id="tab-registry" role="tab" aria-selected="false" aria-controls="panel-registry" type="button">Credit Registry</button>
-      <button class="portal-tab" id="tab-request" role="tab" aria-selected="false" aria-controls="panel-request" type="button">Request Form ⬇️</button>
+      <button class="portal-tab" id="tab-request" role="tab" aria-selected="false" aria-controls="panel-request" type="button">Request credits</button>
     </div>
 
     <!-- ===== Panel 1: Current Credit Count (landing tab) ===== -->
@@ -1095,18 +1095,11 @@
          appear in the Credit Registry on the next site build. -->
     <div class="portal-panel" id="panel-request" role="tabpanel" aria-labelledby="tab-request" hidden>
 
-      <div class="request-embed">
-        <!-- Using the full /viewform?embedded=true URL, NOT the forms.gle short
-             link: the short link (https://forms.gle/57KKnEta1wfjzDNy9) renders
-             blank in an iframe because Google refuses framing on it, while
-             ?embedded=true serves the frameable embedded view. Both point at the
-             same form. If the form is ever recreated, rebuild this URL as
-             https://docs.google.com/forms/d/e/<FORM_ID>/viewform?embedded=true. -->
-        <iframe
-          src="https://docs.google.com/forms/d/e/1FAIpQLScTeqP6qK8OpjGTXgekvw4t5aR7oIOKd2KrMGb7KQ3pomxRfw/viewform?embedded=true"
-          title="MAFFL Credit Request Form"
-          loading="lazy"
-          referrerpolicy="no-referrer">Loading…</iframe>
+      <div class="request-note" style="padding:18px 4px;line-height:1.5">
+        <!-- Go-live (commish 12/11, "It's go time"): credit spends run through the MAFFL HQ app now, and the app
+             updates the official Credit Log. The old Google Form is retired here. -->
+        <p><strong>Credit requests are in the MAFFL HQ app now.</strong> Open the app, tap <strong>Team</strong>, then <strong>Credits</strong>, and pick what you want to spend on. The commish approves it there, and this page updates by itself.</p>
+        <p style="margin-top:12px"><a class="inline-link" href="./#team">Open MAFFL HQ &rarr;</a></p>
       </div>
     </div><!-- /panel-request -->
   </section>
