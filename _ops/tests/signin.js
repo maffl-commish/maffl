@@ -171,5 +171,20 @@ ok(!first().some((m) => m.to !== "commish@maffl.test"), "first sign-in emails go
 M.reset(); M.prop("FIRSTMAIL_FROM", String(Date.now() + 864e5)); const nf = first().length; signCode("late@example.com", { invite: desk(mike().token, { op: "invite", target: "Ed Peters" }).code });
 ok(first().length === nf, "nothing before go-live (FIRSTMAIL_FROM)");
 
+// ---- 👥 people, not teams (commish 12/21): a co-owned team is two people, each with his own email on file, in name order
+M.reset(); M.prop("FIRSTMAIL_FROM", "1");
+{ const O = M.sheet("Owners"), h = O[0], ri = O.findIndex((r) => /\//.test(r[h.indexOf("owner")]) && !/ghost/i.test(r.join(" "))), co2 = O[ri][h.indexOf("owner")];
+  const names = co2.split("/").map((x) => x.trim()); O[ri][h.indexOf("email")] = "first@co.test, second@co.test";
+  const mail1 = M.mail().length, people = () => M.post({ action: "desk", owner: "Mike Murello", pin: mike().token }).signin.people[co2];
+  let ps = people();
+  ok(ps.length === 2 && ps[0].name === names[0] && ps[0].email === "first@co.test" && ps[1].name === names[1] && ps[1].email === "second@co.test" && !ps[0].linked && !ps[1].linked, "desk lists both co-owners with their own emails", ps);
+  r = signCode("second@co.test"); r = r.needTeam ? M.post({ action: "claim", ticket: r.ticket, owner: co2 }) : r;
+  ok(r.ok && r.owner === co2, "the second co-owner picks his team and is in (email on file, no approval)", r);
+  ps = people(); ok(!ps[0].linked && ps[1].linked, "only the co-owner who signed in shows as in", ps);
+  const fm = M.mail().slice(mail1).filter((m) => /First sign-in/.test(m.subj));
+  const teams = owners().filter((o) => o.team && !/ghost/i.test(o.owner + o.team)), ppl = teams.reduce((n, o) => n + o.owner.split("/").length, 0);
+  ok(fm.length === 1 && fm[0].subj.indexOf(names[1]) >= 0 && fm[0].subj.indexOf(names[0]) < 0, "first sign-in email names the person, not both owners", fm.map((m) => m.subj));
+  ok(fm.length === 1 && new RegExp("1 of " + ppl + " people in so far \\(1 of " + teams.length + " teams\\)").test(fm[0].body), "it counts people (" + ppl + ") and teams (" + teams.length + ")", fm[0] && fm[0].body); }
+
 console.log(fails ? fails + " FAILED" : "ALL PASS");
 process.exit(fails ? 1 : 0);

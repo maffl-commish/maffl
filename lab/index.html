@@ -5951,22 +5951,33 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       return '<div class="ditem"><b>' + esc(f.mood || (f.kind === "rate" ? "💡" : "💬")) + ' ' + esc(f.team || f.owner) + '</b> <span class="meta">' + esc(f.kind === "rate" ? "Ideas & feedback" : f.where || "Feedback button") + ' · ' + ago(f.ts) + (ago(f.ts) === "now" ? "" : " ago") + '</span>' +
         (f.note ? '<p class="p" style="margin:4px 0 0">' + esc(f.note) + '</p>' : '') + '</div>'; }).join("") : '<p class="meta" style="padding:8px 0">No feedback yet.</p>', 0);
   }
-  // 🔑 Owner access (12/17: passphrases retired). A team can sign in when an email is linked (🟢) or one is on file (🟡: signing
-  // in with it links it at once). ⚪ = neither: send an 📨 Invite (or approve their claim when it comes in).
-  function dkAccess(d) {
-    var no = {}; (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; });
-    var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; });
-    return { total: owners.length, can: owners.filter(function (t) { return !no[norm(t.owner)]; }).length }; }
+  // 🔑 Owner access (12/17: passphrases retired; 12/21 commish: count people, not teams: "the user count is actually more than
+  // the amount of teams"). One line per person: co-owned teams (Hadley's Comets, The Prodigal Sons) show both owners.
+  // 🟢 signed in (email linked) · 🟡 email on file, not in yet (signing in with it links it at once) · ⚪ no email: 📨 Invite.
+  function dkPeople(d) {
+    var P = (d.signin || {}).people || {}, lg = (d.signin || {}).logins || {}, no = {}, file = {}; (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; }); (d.onFile || []).forEach(function (o) { file[norm(o)] = 1; });
+    var teams = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; }).sort(function (a, b) { return a.team.localeCompare(b.team); });
+    return teams.map(function (t) { var ps = P[t.owner];
+      if (!ps) { var names = String(t.owner).split("/").map(function (x) { return x.trim(); }).filter(String), n = (lg[t.owner] || []).length; // older league server: no people list
+        ps = names.map(function (x, i) { return { name: x, email: "", linked: i < n, file: !no[norm(t.owner)] && !!file[norm(t.owner)] }; }); }
+      return { t: t, ps: ps }; }); }
+  function dkAccess(d) { var rows = dkPeople(d), all = 0, inn = 0;
+    rows.forEach(function (r) { all += Math.max(1, r.ps.length); inn += r.ps.filter(function (p) { return p.linked; }).length; });
+    return { total: all, inn: inn, teams: rows.length }; }
   function deskAccessHTML(d) {
-    var no = {}, lock = {}, file = {}; (d.noPin || []).forEach(function (o) { no[norm(o)] = 1; }); (d.locked || []).forEach(function (o) { lock[norm(o)] = 1; }); (d.onFile || []).forEach(function (o) { file[norm(o)] = 1; });
-    var owners = TEAMS.filter(function (t) { return !/ghost/i.test(t.team) && t.owner !== "—"; }).sort(function (a, b) { return a.team.localeCompare(b.team); });
-    var can = owners.filter(function (t) { return !no[norm(t.owner)]; }).length;
-    return '<div class="dsk"><details><summary>🔑 Owner access · ' + can + ' of ' + owners.length + ' can sign in' + ((d.locked || []).length ? ' · ' + d.locked.length + ' locked' : '') + '</summary>' +
-      owners.map(function (t) { var o = t.owner, lg = ((d.signin || {}).logins || {})[o] || [], st = lock[norm(o)] ? ["🔒", "Locked out"] : lg.length ? ["🟢", "Signs in with " + (lg.length === 1 ? "an email" : lg.length + " emails")] : file[norm(o)] ? ["🟡", "Email on file, not signed in yet"] : ["⚪", "Needs an invite"];
-        return '<div class="ditem"><b>' + esc(t.team) + '</b> <span class="meta">' + esc(o) + ' · ' + st[0] + ' ' + st[1] + '</span>' +
-          lg.map(function (m) { return '<p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:4px">✉️ <span style="flex:1;word-break:break-all">' + esc(m) + '</span><button class="rv" data-dact="unlink" data-target="' + esc(o) + '" data-email="' + esc(m) + '">Unlink</button></p>'; }).join("") +
-          '<div class="btns">' + (lock[norm(o)] ? deskBtn("unlock", o, "Unlock") : '') + deskBtn("invite", o, "📨 Invite", !lg.length) + '</div></div>'; }).join("") +
-      '<p class="meta">Owners sign in with Google or an emailed code. 🟡 signing in with the email on file links it right away. 📨 Invite makes a claim link for that team (works 14 days) with a button to text it. Whoever opens it and signs in gets the team, so send it only to that owner.</p></details></div>';
+    var lock = {}; (d.locked || []).forEach(function (o) { lock[norm(o)] = 1; });
+    var rows = dkPeople(d), a = dkAccess(d), lgAll = (d.signin || {}).logins || {};
+    return '<div class="dsk"><details><summary>🔑 Owner access · ' + a.inn + ' of ' + a.total + ' people in · ' + a.teams + ' teams' + ((d.locked || []).length ? ' · ' + d.locked.length + ' locked' : '') + '</summary>' +
+      rows.map(function (r) { var t = r.t, o = t.owner, lg = lgAll[o] || [], shown = {};
+        var lines = r.ps.map(function (p) { var st = p.linked ? ["🟢", "Signed in"] : (p.email || p.file) ? ["🟡", "Not in yet"] : ["⚪", "Needs an invite"], m = p.linked ? (p.via || p.email) : "";
+          if (m) shown[m] = 1;
+          return '<p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:4px">' + st[0] + ' <span style="flex:1;word-break:break-all"><b>' + esc(p.name) + '</b> · ' + st[1] + (p.email ? ' · ' + esc(p.via || p.email) : '') + '</span>' +
+            (m ? '<button class="rv" data-dact="unlink" data-target="' + esc(o) + '" data-email="' + esc(m) + '">Unlink</button>' : '') + '</p>'; }).join("");
+        lines += lg.filter(function (m) { return !shown[m]; }).map(function (m) { return '<p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:4px">✉️ <span style="flex:1;word-break:break-all">Also signs in: ' + esc(m) + '</span><button class="rv" data-dact="unlink" data-target="' + esc(o) + '" data-email="' + esc(m) + '">Unlink</button></p>'; }).join("");
+        var waiting = r.ps.some(function (p) { return !p.linked && !p.email && !p.file; }); // no email to sign in with: the invite is the way in
+        return '<div class="ditem"><b>' + esc(t.team) + '</b>' + (r.ps.length > 1 ? ' <span class="meta">· ' + r.ps.length + ' owners</span>' : '') + lines +
+          '<div class="btns">' + (lock[norm(o)] ? deskBtn("unlock", o, "Unlock") : '') + deskBtn("invite", o, "📨 Invite", waiting) + '</div></div>'; }).join("") +
+      '<p class="meta">Counts people, not teams: Hadley\'s Comets and The Prodigal Sons each have two owners, and each signs in with his own email. 🟡 signing in with the email on file links it right away. 📨 Invite makes a claim link for that team (works 14 days) with a button to text it. Whoever opens it and signs in gets the team, so send it only to that owner.</p></details></div>';
   }
   // 🗓️ Schedule (commish 12/2, ported from SPL HQ): any league's weeks from ESPN; tap a team, then the team to swap with (same game =
   // flip home/away), Save → one ESPN write, read back. Real leagues stay read-only until the test league proves playoff-week edits.
@@ -6397,7 +6408,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       acc("hub", deskHubTitle(), "", deskHubHTML()) + acc("fix", "🛠️ Fix ESPN", "rulings", deskFixAllHTML()) + acc("espnlog", "📜 ESPN writes", "", deskEspnLogHTML()));
   }
   function dkOwnersGroup(d) { var a = dkAccess(d), fb = fbRecent(d);
-    return dkGroup("owners", "👥 Owners", a.can + " of " + a.total + " can sign in" + ((d.locked || []).length ? " · " + d.locked.length + " locked" : "") + (fb ? " · " + fb + " new idea" + (fb === 1 ? "" : "s") : ""), (d.locked || []).length ? "hot" : "",
+    return dkGroup("owners", "👥 Owners", a.inn + " of " + a.total + " people in" + ((d.locked || []).length ? " · " + d.locked.length + " locked" : "") + (fb ? " · " + fb + " new idea" + (fb === 1 ? "" : "s") : ""), (d.locked || []).length ? "hot" : "",
       deskAccessHTML(d) + deskContactsHTML(d) + deskAlertHTML() + deskFeedbackHTML(d) + deskTourHTML()); }
   function dkSystemGroup(d) {
     var R = robotRows(d), bad = R.filter(function (r) { return r[5] === "bad"; }).length, warn = R.filter(function (r) { return r[5] === "warn"; }).length, ls = d.sync && d.sync.last;

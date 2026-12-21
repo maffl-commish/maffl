@@ -22,6 +22,18 @@ function emailNorm_(e) { e = String(e || "").trim().toLowerCase(); return e.leng
 function loginsOf_(o) { return String((o && o.logins) || "").toLowerCase().split(/[,;\s]+/).filter(String); }
 function onFile_(o) { return String((o && o.email) || "").toLowerCase().split(/[,;\s]+/).filter(String); }
 function ghostRow_(o) { return /ghost/i.test(String(o.team || "") + String(o.owner || "")); }
+// 👥 The people behind a team (commish 12/21: "the user count is actually more than the amount of teams"). Co-owned teams
+// list both names in `owner` ("Brian Murello/Ron Murello") and both addresses in `email`, in the same order, so person i
+// gets email i. A person is signed in once their email is linked. A linked address that isn't on file (an approved claim)
+// counts for the first person on that team who isn't in yet.
+function peopleOf_(o) {
+  var names = String((o && o.owner) || "").split("/").map(function (x) { return x.trim(); }).filter(String), file = onFile_(o), lg = loginsOf_(o);
+  if (!names.length) return [];
+  var out = names.map(function (n, i) { var e = file[i] || (names.length === 1 ? file[0] || "" : ""); return { name: n, email: e, linked: !!e && lg.indexOf(e) >= 0 }; });
+  lg.filter(function (e) { return !out.some(function (p) { return p.email === e; }); }).forEach(function (e) {
+    var p = out.filter(function (x) { return !x.linked; })[0]; if (p) { p.linked = true; p.via = e; } });
+  return out;
+}
 function ownerByLogin_(email) { return owners_().filter(function (o) { return !ghostRow_(o) && loginsOf_(o).indexOf(email) >= 0; })[0]; }
 function rand_(n) { var s = ""; while (s.length < n) s += Utilities.getUuid().replace(/-/g, ""); return s.slice(0, n); } // UUIDs come from a secure random source
 function claimsSheet_() {
@@ -89,15 +101,17 @@ function firstSeen_(o, how, email) {
     if (seen[key]) return;
     seen[key] = norm_(o.owner); setProp_("FIRST_SEEN", JSON.stringify(seen));
     var people = Object.keys(seen).length, teams = {}; Object.keys(seen).forEach(function (k) { teams[seen[k]] = 1; });
-    var all = owners_().filter(function (x) { return !ghostRow_(x) && x.team; }).length, nt = Object.keys(teams).length;
+    var live = owners_().filter(function (x) { return !ghostRow_(x) && x.team; }), all = live.length, nt = Object.keys(teams).length;
+    var allPeople = live.reduce(function (n, x) { return n + Math.max(1, peopleOf_(x).length); }, 0);
     var when = Utilities.formatDate(new Date(), "America/New_York", "EEE MMM d, h:mm a"), via = how === "google" ? "Google" : "an emailed code";
     if (mailLeft_() < 20) return;
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "MAFFL HQ 👋 First sign-in: " + o.owner + " (" + (o.team || o.owner) + ")",
-      o.owner + " just signed in to MAFFL HQ for the first time.\n\n" +
+    var who = (peopleOf_(o).filter(function (p) { return em && p.email === em; })[0] || {}).name || o.owner;
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "MAFFL HQ 👋 First sign-in: " + who + " (" + (o.team || o.owner) + ")",
+      who + " just signed in to MAFFL HQ for the first time.\n\n" +
       "Team: " + (o.team || o.owner) + (o.tier ? " (" + (String(o.tier) === "U" ? "Upper" : "Lower") + ")" : "") + "\n" +
       "When: " + when + " ET\n" +
       "How: " + via + (em ? ", as " + em : "") + "\n\n" +
-      "That's " + nt + " of " + all + " teams in so far (" + people + (people === 1 ? " person" : " people") + ").\n" +
+      "That's " + people + " of " + allPeople + " people in so far (" + nt + " of " + all + " teams).\n" +
       "What they open from here: 📥 desk → 👀 Usage. Who's still out: 📥 desk → 👥 Owners → Owner access.\n" + APP_URL);
   } catch (e) {} // never let the email get in the way of signing in
 }
@@ -208,7 +222,8 @@ function signDeskInfo_(owners) {
   var logins = {}; (owners || owners_()).forEach(function (o) { var l = loginsOf_(o); if (l.length) logins[o.owner] = l; });
   var claims = []; try { claims = (SpreadsheetApp.getActive().getSheetByName("Claims") ? rows_("Claims") : []).filter(function (r) { return r.status === "PENDING"; })
     .map(function (r) { var o = ownerRow_(r.owner) || {}; return { id: r.claim_id, owner: r.owner, team: o.team || r.owner, email: String(r.email), how: r.how, ts: r.ts }; }); } catch (e) {}
-  return { google: !!GOOGLE_CLIENT_ID, logins: logins, claims: claims };
+  var people = {}; (owners || owners_()).forEach(function (o) { if (!ghostRow_(o) && o.team) people[o.owner] = peopleOf_(o); });
+  return { google: !!GOOGLE_CLIENT_ID, logins: logins, claims: claims, people: people };
 }
 function signDesk_(me, b) {
   if (b.op === "claimok" || b.op === "claimno") {
