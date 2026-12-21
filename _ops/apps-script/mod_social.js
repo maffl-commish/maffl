@@ -89,9 +89,21 @@ function usageTrim_() {
 // Desk 💡 Ideas & feedback inbox (commish 11/11; beta crew panel removed 12/11): the last 40 Feedback rows, newest first.
 function fbNotes_() {
   if (!SpreadsheetApp.getActive().getSheetByName("Feedback")) return [];
-  return rows_("Feedback").slice(-40).reverse().map(function (f) { var o = ownerRow_(f.owner) || {};
+  return rows_("Feedback").filter(function (f) { return !String(f.cleared || "").trim(); }).slice(-40).reverse().map(function (f) { var o = ownerRow_(f.owner) || {};
     return { id: String(f.fb_id || ""), ts: new Date(f.ts).toISOString(), owner: String(f.owner || ""), team: String(o.team || ""), kind: String(f.kind || ""),
       mood: MOOD[f.mood] || String(f.mood || ""), where: String(f.where || ""), note: String(f.note || "") }; });
+}
+
+// ✓ Clear (commish 12/21: "Add a clear button"): takes an idea off the desk list once he's seen it. The row stays in the
+// Feedback tab with the time it was cleared (column `cleared`), so nothing is lost. target = an fb_id, or "*" for all.
+function fbClear_(me, b) {
+  if (!SpreadsheetApp.getActive().getSheetByName("Feedback")) return { ok: true, n: 0 };
+  var all = String(b.target || "") === "*", id = String(b.target || ""), now = new Date(), n = 0;
+  if (!all && !id) return { ok: false, error: "Which one?" };
+  ensureCol_("Feedback", "cleared"); delete MEMO_.Feedback;
+  rows_("Feedback").forEach(function (f) { if (String(f.cleared || "").trim() || (!all && String(f.fb_id) !== id)) return; setCell_("Feedback", f._row, "cleared", now); n++; });
+  log_(me.owner, "fb_clear", all ? "*" : id, String(n), "", "");
+  return { ok: true, n: n };
 }
 
 // ---------------------------------------------------------------- chat (test Sheet only)

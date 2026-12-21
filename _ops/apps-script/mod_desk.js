@@ -181,6 +181,7 @@ function deskContactsSave_(me, b) {
 }
 function deskAct_(me, b) {
   if (b.op === "claimok" || b.op === "claimno" || b.op === "invite" || b.op === "unlink") return signDesk_(me, b); // 🔐 mod_signin
+  if (b.op === "fbclear") return fbClear_(me, b); // ✓ clear an idea from the desk list (12/21)
   if (b.op === "contacts") return deskContactsSave_(me, b); // 📇 commish enters or imports owner phone numbers (12/12)
   if (b.op === "pulsepick") return pulsePickAct_(me, b);
   if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };

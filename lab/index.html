@@ -5947,9 +5947,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function fbRecent(d) { var ns = fbNotes(d), wk = Date.now() - 7 * 864e5; return ns ? ns.filter(function (f) { return new Date(f.ts).getTime() > wk; }).length : null; }
   function deskFeedbackHTML(d) {
     var ns = fbNotes(d); if (!ns) return '';
+    // ✓ Clear (commish 12/21): each idea can come off the list once you've seen it (it stays in the backend's Feedback tab).
     return acc("feedback", "💡 Ideas & feedback · newest first", ns.length, ns.length ? ns.map(function (f) {
-      return '<div class="ditem"><b>' + esc(f.mood || (f.kind === "rate" ? "💡" : "💬")) + ' ' + esc(f.team || f.owner) + '</b> <span class="meta">' + esc(f.kind === "rate" ? "Ideas & feedback" : f.where || "Feedback button") + ' · ' + ago(f.ts) + (ago(f.ts) === "now" ? "" : " ago") + '</span>' +
-        (f.note ? '<p class="p" style="margin:4px 0 0">' + esc(f.note) + '</p>' : '') + '</div>'; }).join("") : '<p class="meta" style="padding:8px 0">No feedback yet.</p>', 0);
+      return '<div class="ditem">' + (f.id ? '<button class="rv" style="float:right" data-dact="fbclear" data-target="' + esc(f.id) + '" aria-label="Clear this one">✓ Clear</button>' : '') + '<b>' + esc(f.mood || (f.kind === "rate" ? "💡" : "💬")) + ' ' + esc(f.team || f.owner) + '</b> <span class="meta">' + esc(f.kind === "rate" ? "Ideas & feedback" : f.where || "Feedback button") + ' · ' + ago(f.ts) + (ago(f.ts) === "now" ? "" : " ago") + '</span>' +
+        (f.note ? '<p class="p" style="margin:4px 0 0">' + esc(f.note) + '</p>' : '') + '</div>'; }).join("") +
+      (ns.length > 1 ? '<div class="btns">' + deskBtn("fbclear", "*", "✓ Clear all " + ns.length) + '</div>' : '') : '<p class="meta" style="padding:8px 0">Nothing new. Cleared ideas stay in the backend\'s Feedback tab.</p>', 0);
   }
   // 🔑 Owner access (12/17: passphrases retired; 12/21 commish: count people, not teams: "the user count is actually more than
   // the amount of teams"). One line per person: co-owned teams (Hadley's Comets, The Prodigal Sons) show both owners.
@@ -6967,6 +6969,12 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         api("deskact", Object.assign(creds(), { op: op, target: "", divs: post ? al : undefined })).then(function (r) { busy(0);
           if (!r.ok) { toast(r.error || "Didn't work"); return; } toast(post ? "🛡️ 2027 divisions posted" : "Taken down"); offApply(r); })
           .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); return; }
+    if (op === "fbclear") { // ✓ clear one idea, or all of them (12/21). No confirm: it only leaves the list; the record stays.
+      var go = function () { busy(1); api("deskact", Object.assign(creds(), { op: "fbclear", target: who })).then(function (r) { busy(0);
+          if (!r.ok) { toast(r.error || "Didn't work"); return; } toast(who === "*" ? "Cleared " + (r.n || 0) : "Cleared ✓"); DESK = null; loadDesk(); })
+          .catch(function () { busy(0); toast("Couldn't reach the league server"); }); };
+      if (who !== "*") return go();
+      confirmBox("Clear every idea on the list?", '<p class="p">They come off the desk. Each one stays in the backend\'s Feedback tab.</p>', "Clear all", false).then(function (yes) { if (yes) go(); }); return; }
     if (op === "tourme") { tourClear(); closeDesk(); if (CH.open) closeChat(); tab("home"); toast("👋 Here's the tour"); return; }
     if (op === "tour") {
       if (who !== "*") { who = ($("tourpick") || {}).value; if (!who) { toast("Pick an owner first"); return; } t = teamOf(who).team || who; }
