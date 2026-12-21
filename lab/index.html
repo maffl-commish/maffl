@@ -797,6 +797,10 @@
   .pick b{font:700 17px var(--display);display:block}
   .pick small{color:var(--muted);font-size:13px}
   .field{width:100%;border:1px solid var(--border);border-radius:8px;padding:11px;font:500 16px var(--body);margin-top:8px;background:var(--surface);color:var(--navy)}
+  .qwrap{position:relative;display:block}.qwrap>.field{padding-right:40px}
+  .qx{position:absolute;right:6px;bottom:5px;width:32px;height:32px;border:0;border-radius:50%;background:var(--navy-soft);color:var(--muted);font:700 15px var(--body);cursor:pointer;display:none;align-items:center;justify-content:center}
+  .qwrap.has .qx{display:flex}.awbar .qwrap{flex:1;min-width:0}.awbar .qx{bottom:50%;transform:translateY(50%);width:28px;height:28px}
+  input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
   /* sheets (pop-up panels) */
   .sscrim{position:fixed;inset:0;background:rgba(15,29,52,.45);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
   .sscrim.on{opacity:1;pointer-events:auto}
@@ -2932,6 +2936,25 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     });
   }
   window.addEventListener("resize", function () { clearTimeout(fitFeed.t); fitFeed.t = setTimeout(fitFeed, 150); });
+  // ✕ on every search box (commish 12/21: "the search bar in the league tab needs an 'x' to clear the search bar"): League
+  // search, rulebook, the draft-years search, chat's owner search and the desk's credits search. One tap empties the box and
+  // its results (the box's own oninput runs), and the cursor stays in it. Screens redraw their boxes, so new ones get it too.
+  (function () {
+    var SEL = "input#lq, input#rq, input#pzq, input#csearch, input#awq, input[type=search]";
+    function sync(i) { var w = i.parentNode; if (w && w.classList && w.classList.contains("qwrap")) w.classList.toggle("has", !!i.value); }
+    function wrap(i) { if (i.dataset.qx) return; i.dataset.qx = "1";
+      var w = document.createElement("span"); w.className = "qwrap"; i.parentNode.insertBefore(w, i); w.appendChild(i);
+      var b = document.createElement("button"); b.type = "button"; b.className = "qx"; b.setAttribute("aria-label", "Clear search"); b.textContent = "✕"; w.appendChild(b);
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep the keyboard up
+      b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); var cur = document.getElementById(i.id) || i;
+        cur.value = ""; cur.dispatchEvent(new Event("input", { bubbles: true })); var now = document.getElementById(i.id) || cur; sync(now); try { now.focus(); } catch (x) {} });
+      sync(i); }
+    function scan(root) { (root.querySelectorAll ? root.querySelectorAll(SEL) : []).forEach(wrap); }
+    document.addEventListener("input", function (e) { if (e.target && e.target.matches && e.target.matches(SEL)) sync(e.target); }, true);
+    if (typeof MutationObserver !== "undefined") new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.matches && n.matches(SEL)) wrap(n); else scan(n); }); }); })
+      .observe(document.body, { childList: true, subtree: true });
+    scan(document);
+  })();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitFeed(); });
   function markSeen() { var x = INBOX[pos]; if (!x) { if (pos === INBOX.length && INBOX.length) nudge("inbox0", "You're caught up. How's the new app treating you?"); return; } var sn = seen(); if (!sn[x.id]) { sn[x.id] = 1; store(seenKey(), JSON.stringify(sn)); homeBadge(); drawDeck(true); } }
   function cardHTML(x, hk) {
