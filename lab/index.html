@@ -2589,6 +2589,55 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   }
   document.addEventListener("click", function (e) { var t = e.target.closest("[data-teamsub]"); if (t) { closeSheet(); TEAM_SUB = t.dataset.teamsub; refreshTeam(); tab("team"); }
  });
+  // 🔴 Your game now (commish 12/21: "it's able to like really understand the moment"; "what about if they're in a 3 game
+  // series? it should detail that too"). From kickoff until your game is over (Thursday, the weekend, Monday night), the
+  // first card on Home: the live score from the same ESPN feed as Match (Double Bonus included), who each side still has to
+  // play, your chance to win and, in Weeks 15–17, what this game is (Wild Card, semifinal, Game N of a best-of-3 and the
+  // series score) and what winning it gets you. Tap → Match. It leaves once nobody has a player left; Tuesday's result takes over.
+  var NOW_T = null;
+  function nowCtx(wk) {
+    if (!psPost() || wk !== psWeek()) return "";
+    var S; try { S = psState(ME.tier); } catch (e) { return ""; }
+    var mine = function (t) { return t && isMe(t.owner); }, nm = function (t) { return t ? psNm(t) : "TBD"; };
+    var gm = S.games.filter(function (g) { return g.wk === wk && (mine(g.a) || mine(g.b)); })[0], ser = S.series.filter(function (x) { return mine(x.a) || mine(x.b); })[0];
+    if (gm) return psRow({ wc: "🎟️", semi: "🔥", final: "🏆", third: "🥉" }[gm.k] || "🏁", { wc: "Wild Card. Win and you're in the Week 16 semifinal", semi: "Semifinal. Win and you play for the title in Week 17",
+      final: "The championship. Win and you're the " + psYr() + " champion", third: "3rd place game. Win and you finish 3rd" }[gm.k] || "");
+    if (!ser || ser.done) return psRow("🎈", "Just for fun: this game doesn't change your " + psYr() + " finish"); // byes, teams out, decided series
+    var amA = mine(ser.a), my = amA ? ser.wa : ser.wb, th = amA ? ser.wb : ser.wa, gn = ser.n + 1, st = psSerStakes(ser);
+    var you = function (x) { return x.replace(/^stays/, "you stay").replace(/^moves/, "you move").replace(/^goes/, "you go").replace(/^the /, "you take the ").replace(/^second/, "you finish second").replace(/^(\d+th)$/, "you finish $1"); };
+    var score = my === th ? (gn === 1 ? "first to 2 wins" : "series tied " + my + "–" + th) : my > th ? "you lead the series " + my + "–" + th : "you trail the series " + my + "–" + th;
+    return psRow(ser.e, '<b>' + ser.name + ', Game ' + gn + ' of 3</b> · ' + score + '. ' + (my === 1 ? "Win tonight and " : "Win the series and ") + you(st[0]));
+  }
+  function nowCard() {
+    if (offSeason() || !API_URL || !ME || !LIVE || !LIVE.ok) return null;
+    var r; try { r = liveView(); } catch (e) { return null; }
+    if (!r || !r.ok || r.final || allZero(r)) return null;
+    var wk = Number(r.week) || curWk(), myName = teamOf(ME.owner).team, mine = null, opp = null;
+    r.games.forEach(function (x) { ["home", "away"].forEach(function (sd) { if (x[sd] && sameTeam(x[sd].team, myName)) { mine = x[sd]; opp = x[sd === "home" ? "away" : "home"]; } }); });
+    if (!mine || !opp) return null;
+    var lm = leftOf(mine), lo = leftOf(opp); if (!lm.length && !lo.length) return null; // all played: the final lands Tuesday
+    var lead = mine.pts - opp.pts, oo = liveOwner(opp.team) || opp.team, share = winProb(mine, opp, lm, lo);
+    var who = function (L) { return L.length ? L.slice(0, 3).map(function (p) { var w = String(p.n).replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/i, "").split(" "); return esc(p.pos === "D/ST" ? p.n : w[w.length - 1]) + ' <small>' + esc(p.pos) + '</small>'; }).join(", ") + (L.length > 3 ? " +" + (L.length - 3) : "") : "nobody"; };
+    var h3 = Math.abs(lead) < 0.005 ? "Tied with " + esc(shortOf(oo)) : (lead > 0 ? "You lead " : "You trail ") + esc(shortOf(oo)) + " by " + f2(Math.abs(lead));
+    var face = '<div class="fc"><h3>' + h3 + '</h3>' +
+      '<button class="sbug" data-go="match" aria-label="Open Match"><div class="sl' + (lead >= 0 ? ' w' : '') + '"><span class="cav sm">' + initials(ME.owner) + '</span><span>' + esc(mine.team) + '</span><b>' + f2(mine.pts) + '</b></div>' +
+      '<div class="sl' + (lead < 0 ? ' w' : '') + '"><span class="cav sm opp">' + initials(oo) + '</span><span>' + esc(opp.team) + '</span><b>' + f2(opp.pts) + '</b></div><div class="sbox">⚔️ Open Match ›</div></button>' +
+      '<div class="frows">' + nowCtx(wk) + psRow("⏳", "<b>You still have:</b> " + who(lm)) + psRow("👀", "<b>" + esc(shortOf(oo)) + " still has:</b> " + who(lo)) +
+      psRow("📊", "Your chance to win: <b>" + share + "%</b>") + '</div></div>';
+    return { id: "now:" + wk, scope: "me", now: true, c: { eb: "🔴 Your game now · Week " + wk, t: h3.replace(/<[^>]+>/g, ""), face: face } };
+  }
+  // Home asks ESPN when it opens (at most every 2 min) and every 2 min while it's on screen with a game going.
+  function nowPoll() {
+    if (offSeason() || !API_URL || !ME) return;
+    if (!LIVE || Date.now() - LIVE_AT > 120000) loadLive(true);
+    clearInterval(NOW_T); NOW_T = setInterval(function () { if (CUR_TAB === "home" && !document.hidden && $("v-home").classList.contains("on") && (!LIVE || nowCard())) loadLive(true); }, 120000);
+  }
+  function nowRefresh() { // after a live read: redraw the card in place, or the whole Home when it comes or goes
+    if (CUR_TAB !== "home" || !$("hstack")) return;
+    var had = INBOX.some(function (x) { return x.now; }), c = nowCard();
+    if (!!c !== had) { renderHome(); return; }
+    var el = document.querySelector('#hstack .fslot[data-now] .dbody'); if (c && el) { var tmp = document.createElement("div"); tmp.innerHTML = cardHTML(c, 0); var nb = tmp.querySelector(".dbody"); if (nb) el.innerHTML = nb.innerHTML; }
+  }
   function buildInbox() {
     buildGroups(); PC_WAIT = false;
     var all = [], you = (GROUPS.filter(function (g) { return g.key === "you"; })[0] || { cards: [] }).cards;
@@ -2744,9 +2793,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       var gr = function (x) { return x.group === "league" && (x.scope === "U" || x.scope === "L") ? 1 : GR[x.group] || 0; };
       return back(a) - back(b) || (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
     rest = levelPick(rest, later); // 🎚️ how many cards this owner gets (engagement levels, below)
-    INBOX = NEEDS.slice().concat(rest);
+    var NOWC = nowCard(); INBOX = NEEDS.slice().concat(NOWC ? [NOWC] : [], rest); // 🔴 your game, live, right under what needs you
     var clr = boxGet("clr"), pin = boxGet("pin"); FEED_N = INBOX.length; FEED_ALL = INBOX.slice();
-    INBOX = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || (!clr[x.id] && !pin[x.id]); }); // things that need you can't be swiped away
+    INBOX = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || x.now || (!clr[x.id] && !pin[x.id]); }); // things that need you can't be swiped away
     homeBadge();
   }
   // 🎚️ Card volume by engagement (commish 12/11: owners who barely use the reel shouldn't get a pile of cards; the ones
@@ -2816,7 +2865,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var nSv = bkGet("pin").length, nDn = bkGet("clr").length;
     if (nSv || nDn) nd += '<div class="hlinks">' + (nSv ? '<button id="hsaved">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button id="hdone">✓ Done ' + nDn + '</button>' : '') + '</div>';
     $("v-home").innerHTML = nd + '<div class="fwrap"><div class="feed" id="hstack">' +
-      INBOX.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardHTML(x, k) + '</div>'; }).join("") + '<div class="fslot" data-k="' + INBOX.length + '">' + cardHTML(null) + '</div></div><div class="irail" id="idots"></div></div>';
+      INBOX.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"' + (x.now ? ' data-now="1"' : '') + '><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardHTML(x, k) + '</div>'; }).join("") + '<div class="fslot" data-k="' + INBOX.length + '">' + cardHTML(null) + '</div></div><div class="irail" id="idots"></div></div>';
     var f = $("hstack"); pos = Math.max(0, Math.min(keep, INBOX.length));
     f.scrollTop = pos * f.clientHeight; drawDeck(true);
     var t0 = null; f.onscroll = function () { var k = Math.round(f.scrollTop / Math.max(1, f.clientHeight)); if (k !== pos) { pos = k; drawDeck(true); } clearTimeout(t0); t0 = setTimeout(markSeen, 700); };
@@ -2831,6 +2880,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if ($("hdone")) $("hdone").onclick = function () { openBucket("clr"); };
     if ($("donebk")) $("donebk").onclick = function () { openBucket("clr"); };
     paint($("hstack")); fitFeed();
+    nowPoll(); // 🔴 Your game now: keep the live score fresh while Home is open
   }
   // 📏 One card = one screen (commish 12/11): a reel card never scrolls inside itself, because swiping up and down moves
   // between cards. Measured on the phone in hand, so a big screen shows more and a small one less: a card that's too tall
@@ -2985,7 +3035,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       LIVE = r; drawMatch(); };
     apiGet({ action: "live", tier: ME.tier }, quiet).then(function (r) {
       if (!r || !r.ok) return miss(r || { ok: false, error: "Scores aren't available right now" });
-      LIVE = r; LIVE_AT = Date.now(); drawMatch(); cmRedraw();
+      LIVE = r; LIVE_AT = Date.now(); drawMatch(); cmRedraw(); try { nowRefresh(); } catch (e) {}
       try { localStorage.setItem("maffl_lab_live_" + ME.tier, JSON.stringify(r)); } catch (e) {} })
       .catch(function () { miss({ ok: false, error: "Couldn't reach the league server" }); });
   }
