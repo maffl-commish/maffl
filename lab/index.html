@@ -5,7 +5,7 @@
 <script>
   // 🚚 Go-live switch (_ops/scripts/reel_cutover.py sets this true on Jan 6): opened at /lab/, the app forwards to the
   // site root, same sign-in (same site, same phone storage). Commish escape hatch: /lab/?stay=1 (undo: ?stay=0).
-  var LIVE_AT_ROOT = false;
+  var LIVE_AT_ROOT = true;
   (function () { try {
     var l = location; if (!LIVE_AT_ROOT || !/\/lab\/(index\.html)?$/.test(l.pathname)) return;
     if (/[?&]stay=1/.test(l.search)) localStorage.setItem("maffl_lab_stay", "1");

@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-5Q57008B9Y"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-5Q57008B9Y');
+  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MAFFL HQ — Mid-Atlantic Fantasy Football League</title>
+<meta name="description" content="MAFFL HQ — home of the Mid-Atlantic Fantasy Football League. Weekly Pulse, Rulebook, Power Rankings, Auction Draft, Stats, and History.">
+
+<!-- Favicon + Apple Touch Icon (home-screen icon on iOS / iPadOS) -->
+<link rel="icon" href="maffl-logo.png" type="image/png">
+<link rel="apple-touch-icon" href="maffl-logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="maffl-logo.png">
+<meta name="apple-mobile-web-app-title" content="MAFFL HQ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  /* Keep same-origin navigation inside the iOS Home-Screen standalone window.
+     Without this, tapping an internal link hands off to Safari and the URL bar
+     reappears. External / target=_blank links fall through to the Safari overlay. */
+  (function () {
+    var standalone = ("standalone" in window.navigator) && window.navigator.standalone;
+    if (/[?&]diag=1/.test(location.search)) {
+      window.addEventListener("DOMContentLoaded", function () {
+        var b = document.createElement("div");
+        b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;font:12px/1.45 monospace;color:#fff;padding:6px 10px;white-space:pre;background:" + (standalone ? "#0a7d4b" : "#c0392b");
+        b.textContent = "navigator.standalone: " + standalone + "   display-mode: " + matchMedia("(display-mode: standalone)").matches + "\npage: " + location.pathname.split("/").pop() + "   referrer: " + (document.referrer || "(none)");
+        b.addEventListener("click", function () { b.remove(); });
+        document.body.appendChild(b);
+      });
+    }
+    if (!standalone) return;
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || a.target === "_blank") return;
+      if (a.host && a.host !== location.host) return;          // external link
+      if (/^(mailto:|tel:|sms:)/i.test(a.getAttribute("href"))) return;
+      e.preventDefault();
+      var url = a.href;
+      if (/[?&]diag=1/.test(location.search) && url.indexOf("diag=1") === -1) url += (url.indexOf("?") === -1 ? "?" : "&") + "diag=1";
+      location.href = url;                                  // stay in standalone
+    }, false);
+  })();
+</script>
+<meta name="application-name" content="MAFFL HQ">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --surface: #ffffff;
+    --page-bg: #f8f9fb;
+    --navy: #1a2e50;
+    --navy-hover: #243a62;
+    --navy-soft: rgba(26, 46, 80, 0.08);
+    --navy-shadow: rgba(26, 46, 80, 0.10);
+    --navy-shadow-strong: rgba(26, 46, 80, 0.16);
+    --gold: #f5a623;
+    --gold-dark: #d98e10;
+    --muted: #8a9ab5;
+    --muted-soft: #9aa6bd;
+    --border: #e2e6ed;
+    --win: #1d9e75;
+    --loss: #c04a4a;
+    --display: "Barlow Condensed", system-ui, sans-serif;
+    --body: "Barlow", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--body);
+    color: var(--navy);
+    background: var(--page-bg);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.4;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Header ---------- */
+  .site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    height: 48px;
+    width: auto;
+    display: block;
+    flex: 0 0 auto;
+  }
+
+  .brand-wordmark {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 24px;
+    color: var(--navy);
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .site-nav a {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 6px 2px;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .site-nav a:hover { color: var(--gold-dark); }
+  .site-nav a.current { border-bottom-color: var(--gold); }
+
+  .nav-toggle {
+    display: none;
+    background: none;
+    border: 0;
+    color: var(--navy);
+    font-size: 24px;
+    line-height: 1;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .nav-toggle:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Main ---------- */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 24px 20px;
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
+
+  .stack > * + * { margin-top: 20px; }
+
+  /* ---------- Credit Submission band (navy) ---------- */
+  .credit-band {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 64px;
+    width: 100%;
+    background: var(--navy);
+    color: #fff;
+    border-left: 4px solid var(--gold);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px var(--navy-shadow);
+    transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    padding: 0 20px;
+  }
+  .credit-band:hover {
+    background: var(--navy-hover);
+    box-shadow: 0 6px 18px var(--navy-shadow-strong);
+    transform: translateY(-1px);
+  }
+  .credit-band:active { transform: translateY(0); }
+  .credit-band:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Prizes & Dues ---------- */
+  .dues-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .dues-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .dues-head h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--navy);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .dues-note {
+    font-family: var(--body);
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .dues-venmo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--navy);
+    color: #fff;
+    border-left: 4px solid var(--gold);
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 14px var(--navy-shadow);
+    transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    margin-bottom: 20px;
+  }
+  .dues-venmo:hover {
+    background: var(--navy-hover);
+    box-shadow: 0 6px 18px var(--navy-shadow-strong);
+    transform: translateY(-1px);
+  }
+  .dues-venmo:active { transform: translateY(0); }
+  .dues-venmo:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  .dues-tiers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .dues-tier h3 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dues-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--body);
+    font-size: 14px;
+    color: var(--navy);
+  }
+  .dues-table th,
+  .dues-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dues-table th {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .dues-table th:last-child,
+  .dues-table td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .dues-table tbody tr:last-child td { border-bottom: 0; }
+
+  /* ---------- Section heading ---------- */
+  .section-head {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .section-head h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin: 0;
+  }
+
+  /* ---------- Card grid (springboard) ---------- */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr; /* every row matches the tallest cell → uniform cards */
+    gap: 12px;
+  }
+
+  .section-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 96px;
+    height: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    box-shadow: 0 1px 3px rgba(26, 46, 80, 0.06);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .section-card:hover,
+  .section-card:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--navy);
+    box-shadow: 0 6px 16px var(--navy-shadow);
+    outline: none;
+  }
+  .section-card:active { transform: translateY(0); }
+
+  /* The League grid — historical/archive data. Softer than Quick Access:
+     light-gray tint, no border or shadow at rest, pops to white on hover. */
+  .card-grid--archive .section-card {
+    background: #f8f9fa;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .card-grid--archive .section-card:hover,
+  .card-grid--archive .section-card:focus-visible {
+    background: var(--surface);
+    border-color: var(--navy);
+    box-shadow: 0 6px 16px var(--navy-shadow);
+  }
+
+  .card-icon {
+    font-size: 24px;
+    line-height: 1;
+    margin-bottom: 7px;
+  }
+  .card-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--navy);
+    margin: 0 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+  .card-tag {
+    font-family: var(--body);
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ---------- What's New — Hero Carousel ---------- */
+  .carousel { position: relative; }
+
+  /* The swipeable track: horizontal scroll + native scroll-snap so each
+     slide locks into place on mobile. Scrollbar hidden for a clean hero look. */
+  .carousel-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 10px;
+    scrollbar-width: none;
+  }
+  .carousel-track::-webkit-scrollbar { display: none; }
+
+  /* Each slide fills the full width of the track and snaps to the start edge. */
+  .slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: block;
+    min-height: 104px;
+    /* Rich, deep navy gradient so the news reads as the page's hero feature. */
+    background: linear-gradient(135deg, #243a62 0%, #1a2e50 55%, #0f1d34 100%);
+    color: #fff;
+    border-left: 4px solid var(--gold);
+    padding: 20px 24px;
+    transition: box-shadow 0.15s ease;
+  }
+  .slide:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: -4px;
+  }
+  .slide-eyebrow {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    margin: 0 0 6px;
+  }
+  .slide-headline {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 19px;
+    letter-spacing: 0.02em;
+    margin: 0 0 4px;
+    line-height: 1.15;
+  }
+  .slide-body {
+    font-family: var(--body);
+    font-weight: 400;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 0;
+    line-height: 1.35;
+  }
+  /* Welcome slide only: crest sits inline, left of the text — no extra row. */
+  /* Reserved: crest-inline slide layout. Unused since the welcome slide was
+     retired 2026-08-09; kept for future image-bearing slides. */
+  .slide-welcome {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .slide-crest {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+  }
+  .slide-text { min-width: 0; }
+
+  /* Dot indicators below the carousel. */
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .carousel-dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 1.5px solid var(--navy);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .carousel-dot:hover { background: var(--navy-soft); }
+  .carousel-dot.is-active {
+    background: var(--navy);
+    transform: scale(1.25);
+  }
+  .carousel-dot:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Credits card (matches .section-card, two subtle links) ---------- */
+  .credit-card {
+    cursor: default;
+    gap: 0;
+    justify-content: flex-start;
+  }
+  /* Icon + title share one row, freeing vertical space for the two buttons. */
+  .credit-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+  .credit-head .card-icon { margin-bottom: 0; }
+  .credit-head .card-title { margin-bottom: 0; }
+  /* Don't lift the whole card on hover — only the inner links react. */
+  .credit-card:hover,
+  .credit-card:focus-within {
+    transform: none;
+    border-color: var(--border);
+    box-shadow: 0 1px 3px rgba(26, 46, 80, 0.06);
+  }
+  /* Two buttons side-by-side, splitting the width 50/50. */
+  .credit-links {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    width: 100%;
+    flex: 1 1 auto;
+  }
+  .credit-link {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 30px;
+    padding: 5px 8px;
+    background: var(--surface);
+    color: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    line-height: 1.15;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .credit-link:hover {
+    background: var(--navy-soft);
+    border-color: var(--navy);
+    transform: translateY(-1px);
+  }
+  .credit-link:active { transform: translateY(0); }
+  .credit-link:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Speak Up CTA (centered standalone button above the footer) ---------- */
+  .speakup-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .speakup-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 12px 24px;
+    box-shadow: 0 1px 3px rgba(26, 46, 80, 0.06);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .speakup-btn:hover,
+  .speakup-btn:focus-visible {
+    transform: translateY(-1px);
+    border-color: var(--navy);
+    box-shadow: 0 6px 16px var(--navy-shadow);
+  }
+  .speakup-btn:active { transform: translateY(0); }
+  .speakup-btn__icon { font-size: 22px; line-height: 1; }
+  .speakup-btn__text { display: flex; flex-direction: column; line-height: 1.15; }
+  .speakup-btn__title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .speakup-btn__tag {
+    font-family: var(--body);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  @media (max-width: 767px) {
+    .speakup-btn { padding: 11px 20px; }
+    .speakup-btn__title { font-size: 16px; }
+  }
+
+  /* ---------- Universal Subpage Header (Launch Roster v1.0) ----------
+     index.html uses identity only in the header (no meta pills); the
+     version + date pills live at the bottom of the page (.footer-meta). */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-bottom: 4px;
+  }
+  .page-header__id { min-width: 0; }
+  .page-header__title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 32px;
+    color: var(--navy);
+    line-height: 1.1;
+    margin: 0 0 6px;
+    letter-spacing: 0.01em;
+  }
+  .page-header__subtitle {
+    font-family: var(--body);
+    font-weight: 400;
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0;
+  }
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    background: #eceff4;
+    color: var(--navy);
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* ---------- Footer ---------- */
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 16px 24px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    text-align: center;
+    font-family: var(--body);
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .site-footer > div + div { margin-top: 4px; }
+  /* Top-line version + date pills (index.html only). */
+  .footer-meta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 767px) {
+    .header-inner { padding: 10px 16px; }
+    .brand-logo { height: 42px; }
+    .brand-wordmark { font-size: 21px; }
+
+    .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
+
+    .site-nav {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 8px 18px var(--navy-soft);
+      padding: 8px 0;
+    }
+    .site-nav.open { display: flex; }
+    .site-nav a {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .site-nav a:last-child { border-bottom: 0; }
+    .site-nav a.current { border-bottom: 1px solid var(--border); background: var(--page-bg); }
+
+    main { padding: 16px 16px 16px; }
+    .stack > * + * { margin-top: 16px; }
+    .page-header__title { font-size: 24px; }
+
+    .credit-band {
+      font-size: 15px;
+      padding: 0 16px;
+    }
+
+    .slide { padding: 16px 18px; min-height: 96px; }
+    .slide-headline { font-size: 17px; }
+
+    .card-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .section-card {
+      min-height: 80px;
+      padding: 12px;
+    }
+    .card-icon { font-size: 21px; margin-bottom: 6px; }
+
+    .dues-section { padding: 14px; }
+    .dues-head h2 { font-size: 18px; }
+    .dues-venmo {
+      display: flex;
+      width: 100%;
+      font-size: 14px;
+      padding: 12px 16px;
+    }
+    .dues-tiers { grid-template-columns: 1fr; gap: 18px; }
+    .dues-table { font-size: 13px; }
+    .dues-table th, .dues-table td { padding: 6px 6px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .section-card, .credit-band, .dues-venmo, .slide, .credit-link, .site-nav a { transition: none; }
+    .section-card:hover, .credit-band:hover, .dues-venmo:hover, .credit-link:hover { transform: none; }
+    .carousel-track { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand" aria-label="MAFFL HQ home">
+      <img src="maffl-logo.png" alt="MAFFL" class="brand-logo">
+      <span class="brand-wordmark">MAFFL HQ</span>
+    </a>
+
+    <button class="nav-toggle" id="navToggle" aria-controls="primaryNav" aria-expanded="false" aria-label="Open navigation">&#9776;</button>
+
+    <nav class="site-nav" id="primaryNav" aria-label="Primary">
+      <a href="weekly.html">Weekly Pulse</a>
+      <a href="rules.html">Rulebook</a>
+      <a href="power-rankings.html">Power Rankings</a>
+      <a href="draft.html">Auction Draft</a>
+      <a href="history.html">History &amp; Stats</a>
+      <a href="rivalry.html">Rivals</a>
+      <a href="credits.html">Credits</a>
+      <a href="prize.html">Prizes &amp; Dues</a>
+      <a href="speakup.html">Speak Up</a>
+    </nav>
+  </div>
+</header>
+
+<main class="stack">
+
+  <!--
+    ============================================================
+    ZONE 1 — "WHAT'S NEW"  (HAND-EDITED NEWS STRIP)
+    ------------------------------------------------------------
+    Edit these slides BY HAND each time you update the site.
+    Keep them newest first. Each item is one anchor carrying the
+    "slide" class, and the WHOLE slide is the clickable link:
+        - p.slide-eyebrow  : optional short gold kicker label
+        - p.slide-headline : a short, bold headline
+        - p.slide-body     : one sentence of flavor text
+        - href             : the page this slide links into
+    To add a slide, copy an entire anchor block; to remove one,
+    delete the whole block. Keep at least TWO slides — the
+    carousel script bails out below 2.
+    The FIRST slide is intentionally evergreen — it points at the
+    Weekly Pulse generally, with no week number or date, so it does
+    not need touching during the season. Slides 2+ are the dated
+    ones. If you add a new dated slide, put it in position 2.
+    The dot indicators and the auto-advance are generated by
+    wireCarousel() at the bottom of the page — no markup needed
+    for those.
+    ============================================================
+  -->
+  <section aria-labelledby="whatsNewHeading">
+    <div class="section-head">
+      <h2 id="whatsNewHeading">What's New</h2>
+    </div>
+
+    <div class="carousel">
+      <div class="carousel-track" id="newsTrack" tabindex="0" aria-label="What's New, swipe to browse">
+        <a class="slide" href="weekly.html">
+          <p class="slide-eyebrow">Every week · In season</p>
+          <p class="slide-headline">📈 The Weekly Pulse</p>
+          <p class="slide-body">Results, standings, Survivor, credits and the Elite 5 — published after every Monday night. Past weeks stay up.</p>
+        </a>
+
+        <a class="slide" href="rivalry.html">
+          <p class="slide-eyebrow">New · Rivalry v2.0</p>
+          <p class="slide-headline">⚔️ Your League, Live Every Week</p>
+          <p class="slide-body">The new Rivalry page and the Pulse's upcoming-week preview team up: this week's matchups, what's on the line, and every head-to-head since 2005.</p>
+        </a>
+
+        <a class="slide" href="speakup.html">
+          <p class="slide-eyebrow">🗣️ Open mic</p>
+          <p class="slide-headline">Tell Me What You Think</p>
+          <p class="slide-body">Site feedback, rule ideas, gripes. The Commish is listening.</p>
+        </a>
+      </div>
+      <div class="carousel-dots" id="newsDots" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ZONE 2 — "QUICK ACCESS" (year-round handy links) -->
+  <section aria-labelledby="quickAccessHeading">
+    <div class="section-head">
+      <h2 id="quickAccessHeading">Quick Access</h2>
+    </div>
+
+    <div class="card-grid">
+      <a class="section-card" href="weekly.html">
+        <span class="card-icon" aria-hidden="true">&#x1F4C8;</span>
+        <h3 class="card-title">Weekly Pulse</h3>
+        <p class="card-tag">Current + Archive</p>
+      </a>
+
+      <a class="section-card" href="rules.html">
+        <span class="card-icon" aria-hidden="true">&#x1F4CB;</span>
+        <h3 class="card-title">Rulebook &amp; Info</h3>
+        <p class="card-tag">Official Rulebook</p>
+      </a>
+
+      <a class="section-card" href="credits.html">
+        <span class="card-icon" aria-hidden="true">&#x1F4B3;</span>
+        <h3 class="card-title">Credits</h3>
+        <p class="card-tag">Current + Requests</p>
+      </a>
+
+      <a class="section-card" href="prize.html">
+        <span class="card-icon" aria-hidden="true">&#x1F4B0;</span>
+        <h3 class="card-title">Prizes &amp; Dues</h3>
+        <p class="card-tag">Everything Prize Money</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- ZONE 3 — "THE LEAGUE" (annual-cycle pages) -->
+  <section aria-labelledby="theLeagueHeading">
+    <div class="section-head">
+      <h2 id="theLeagueHeading">The League</h2>
+    </div>
+
+    <div class="card-grid card-grid--archive">
+      <a class="section-card" href="power-rankings.html">
+        <span class="card-icon" aria-hidden="true">&#x1F3C6;</span>
+        <h3 class="card-title">Power Rankings</h3>
+        <p class="card-tag">Owner Profiles</p>
+      </a>
+
+      <a class="section-card" href="draft.html">
+        <span class="card-icon" aria-hidden="true">&#x1F3AF;</span>
+        <h3 class="card-title">Auction Draft</h3>
+        <p class="card-tag">All Things Auction</p>
+      </a>
+
+      <a class="section-card" href="rivalry.html">
+        <span class="card-icon" aria-hidden="true">&#x2694;&#xFE0F;</span>
+        <h3 class="card-title">Rivals</h3>
+        <p class="card-tag">Head to Head, All Time</p>
+      </a>
+
+      <a class="section-card" href="history.html">
+        <span class="card-icon" aria-hidden="true">&#x1F4DA;</span>
+        <h3 class="card-title">History &amp; Stats</h3>
+        <p class="card-tag">Organized Records</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Speak Up — standalone centered CTA, intentionally styled differently from
+       the 2-up Quick Access / League cards above. -->
+  <section class="speakup-cta" aria-label="Speak Up">
+    <a class="speakup-btn" href="speakup.html">
+      <span class="speakup-btn__icon" aria-hidden="true">🎤</span>
+      <span class="speakup-btn__text">
+        <span class="speakup-btn__title">Speak Up</span>
+        <span class="speakup-btn__tag">Polls &amp; Feedback</span>
+      </span>
+    </a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-meta" aria-label="Site version metadata">
+    <span class="meta-pill">v1.9</span>
+    <span class="meta-pill">Last Updated October 3, 2026</span>
+  </div>
+  <div>League Founded 2002 &middot; Site est. 2026</div>
+  <div>Built by the Commish</div>
+</footer>
+
+<script>
+  (function wireHamburger() {
+    const btn = document.getElementById("navToggle");
+    const nav = document.getElementById("primaryNav");
+    btn.addEventListener("click", function () {
+      const open = nav.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    });
+  })();
+
+  // What's New carousel — builds dot indicators and auto-advances every 5s,
+  // pausing while the user is hovering or swiping the track.
+  (function wireCarousel() {
+    const track = document.getElementById("newsTrack");
+    const dotsWrap = document.getElementById("newsDots");
+    if (!track || !dotsWrap) return;
+    const slides = track.querySelectorAll(".slide");
+    if (slides.length < 2) return;
+
+    let index = 0;
+    let timer = null;
+
+    const dots = Array.from(slides).map(function (_, i) {
+      const dot = document.createElement("button");
+      dot.className = "carousel-dot";
+      dot.type = "button";
+      dot.setAttribute("aria-label", "Show news item " + (i + 1));
+      dot.addEventListener("click", function () { goTo(i); restart(); });
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    function setActive() {
+      dots.forEach(function (d, i) { d.classList.toggle("is-active", i === index); });
+    }
+    function goTo(i) {
+      index = (i + slides.length) % slides.length;
+      track.scrollTo({ left: index * track.clientWidth, behavior: "smooth" });
+      setActive();
+    }
+    function next() { goTo(index + 1); }
+    function start() { timer = setInterval(next, 5000); }
+    function stop() { clearInterval(timer); timer = null; }
+    function restart() { stop(); start(); }
+
+    // Pause on interaction so we never yank the slide out from under a swipe.
+    track.addEventListener("pointerdown", stop);
+    track.addEventListener("pointerup", restart);
+    track.addEventListener("mouseenter", stop);
+    track.addEventListener("mouseleave", start);
+
+    // Keep the dots in sync when the user scrolls/swipes manually.
+    let scrollTimer = null;
+    track.addEventListener("scroll", function () {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(function () {
+        const i = Math.round(track.scrollLeft / track.clientWidth);
+        if (i !== index) { index = i; setActive(); }
+      }, 80);
+    });
+
+    setActive();
+    start();
+  })();
+</script>
+
+</body>
+</html>

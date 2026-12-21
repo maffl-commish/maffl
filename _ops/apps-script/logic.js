@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases (retired 12/17) were stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.24";
+var VERSION = "1.25";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -17,7 +17,7 @@ var PERKS = { faab: { name: "Extra FAAB $", cost: 1 }, double: { name: "Double P
   insurance: { name: "Relegation Insurance", cost: 25 }, divswap: { name: "Division Swap", cost: 10 } };
 // More → Settings (APP_DESIGN §4b): owner email/phone + opt-in emails, all OFF by default. Contacts live only in the Owners tab.
 // Owners tab "texts" = Y only when the owner turned texts on in Settings (commish 12/12: off by default; the desk can load numbers, never the opt-in).
-var APP_URL = "https://maffl-commish.github.io/maffl/lab/";
+var APP_URL = "https://maffl-commish.github.io/maffl/";
 var NOTIFY_KEYS = ["received", "countered", "accepted", "declined", "commish", "perks", "chat", "announce"];
 var OWNER_EMAILS = "live"; // who owner emails may reach: "commish" = only the commish, "live" = every owner who turned that email on (12/12: all emails are opt-in)
 var NOTIFY_DEFAULT_ON = {}; // emails: all off until the owner turns one on (commish 12/12: phone alerts are the way MAFFL HQ reaches you; no emails or texts unless you opt in)
