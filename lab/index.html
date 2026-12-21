@@ -652,6 +652,8 @@
   #hstack{flex:1;margin:4px 0 0}
   #hstack.feed{display:block;flex:1 1 0;height:100%;margin:0}
   .fwrap{flex:1 1 0;min-height:0;position:relative;display:flex;padding-top:4px}
+  .hlinks{flex:0 0 auto;display:flex;justify-content:flex-end;gap:14px;padding:6px 26px 0}
+  .hlinks button{background:none;border:0;padding:2px 0;font:600 12px var(--body);color:var(--muted,#6b7280);cursor:pointer}
   .fwrap .fslot{padding-left:24px;padding-right:24px} /* room for the progress dots on the right, matched on the left so the card sits in the middle (commish 12/14: keep them; 12/15: centered) */
   .irail{position:absolute;right:7px;top:4px;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;pointer-events:auto}
   .irail i{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .2s;cursor:pointer;font-style:normal}
@@ -2806,6 +2808,10 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var nd = ''; // the ⚡ Needs-you banner is gone (commish 11/8): those cards lead the feed instead
     // Progress runs down the right edge, like the feed itself (commish 11/7: the old dots ran sideways).
     if (!LIVE && API_URL && ME) { try { var lc = JSON.parse(localStorage.getItem("maffl_lab_live_" + ME.tier) || "null"); if (lc && lc.ok && Date.now() - new Date(lc.at).getTime() < 2 * 3600e3) LIVE = lc; } catch (e) {} }
+    // ⭐ Saved · ✓ Done (commish 12/21: "we need that little link to be able to see those two inboxes", without an eyesore):
+    // one quiet line of small text links above the reel, only when something is saved or done. The last card keeps its buttons too.
+    var nSv = bkGet("pin").length, nDn = bkGet("clr").length;
+    if (nSv || nDn) nd += '<div class="hlinks">' + (nSv ? '<button id="hsaved">⭐ Saved ' + nSv + '</button>' : '') + (nDn ? '<button id="hdone">✓ Done ' + nDn + '</button>' : '') + '</div>';
     $("v-home").innerHTML = nd + '<div class="fwrap"><div class="feed" id="hstack">' +
       INBOX.map(function (x, k) { return '<div class="fslot" data-k="' + k + '"><div class="swu"><span class="sv">⭐ Save</span><span class="dn">✓ Done</span></div>' + cardHTML(x, k) + '</div>'; }).join("") + '<div class="fslot" data-k="' + INBOX.length + '">' + cardHTML(null) + '</div></div><div class="irail" id="idots"></div></div>';
     var f = $("hstack"); pos = Math.max(0, Math.min(keep, INBOX.length));
@@ -2818,6 +2824,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     $("idots").onclick = function (ev) { var d = ev.target.closest("[data-go-k]"); if (d) f.scrollTo({ top: +d.dataset.goK * f.clientHeight, behavior: "smooth" }); };
     var again = $("dagain"); if (again) again.onclick = function () { f.scrollTo({ top: 0, behavior: "smooth" }); };
     if ($("saved")) $("saved").onclick = function () { openBucket("pin"); };
+    if ($("hsaved")) $("hsaved").onclick = function () { openBucket("pin"); };
+    if ($("hdone")) $("hdone").onclick = function () { openBucket("clr"); };
     if ($("donebk")) $("donebk").onclick = function () { openBucket("clr"); };
     paint($("hstack")); fitFeed();
   }
@@ -2915,7 +2923,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var sn = seen(); sn[x.id] = 1; store(seenKey(), JSON.stringify(sn));
     store("maffl_lab_swiped", "1"); tap("reel", kind + ":" + x.id);
     pos = k; renderHome();
-    undoBar(kind === "pin" ? "⭐ Saved · it's at the end of your reel" : "✓ Done · at the end of your reel for " + DONE_DAYS + " days", function () { mark(kind, it, false); pos = k; renderHome(); });
+    undoBar(kind === "pin" ? "⭐ Saved · find it under ⭐ Saved up top" : "✓ Done · it's under ✓ Done up top for " + DONE_DAYS + " days", function () { mark(kind, it, false); pos = k; renderHome(); });
   }
   function swipeFeed(f) {
     var st = null, TH = 80;
@@ -3862,7 +3870,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var off = offSeason(), mine = ME.tier === "L" ? "L" : "U", other = mine === "U" ? "L" : "U", TN = { U: "Upper Tier", L: "Lower Tier" };
     if (psSoon()) return '<div class="pad"><div class="card"><div class="eb">Opens in Week 10</div><h3>The race starts here in Week 10</h3><p>Every team\'s playoff, relegation and promotion scenarios, What If, and then the bracket and every series through Week 17.</p>' +
       '<div class="btns"><button class="b" data-lgo="standings:' + mine + '">Standings ›</button></div></div></div>';
-    var views = off ? [["bk", "Bracket"], ["fin", "Final seeds"]] : psPost() ? (W.weekNumber < 17 ? [["bk", "Bracket"], ["wi", "What If"], ["pic", "Final seeds"]] : [["bk", "Bracket"], ["pic", "Final seeds"]]) : [["sc", "Scenarios"], ["wi", "What If"]];
+    var views = off ? [["bk", "Bracket"], ["fin", "Final seeds"]] : psPost() ? [["bk", "Bracket"], ["pic", "Final seeds"]] /* commish 12/21: What If is for the race to the playoffs; once the postseason games start it comes off */ : [["sc", "Scenarios"], ["wi", "What If"]];
     if (views.length && !views.some(function (v) { return v[0] === PS.view; })) PS.view = views[0][0];
     var vn = (views.filter(function (v) { return v[0] === PS.view; })[0] || ["", "Bracket"])[1];
     var h = '<div class="pad">' + (views.length ? '<div class="seg seg2" id="psview" style="margin:12px 0 0' + (views.length > 2 ? ';max-width:300px' : '') + '">' + views.map(function (v) { return '<button data-psv="' + v[0] + '"' + (PS.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join("") + '</div>' : '');
