@@ -5240,7 +5240,26 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     return new Date(d.toISOString().slice(0, 10) + "T" + (week === 12 ? "11:30" : "18:00") + ":00" + (dst ? "-04:00" : "-05:00"));
   }
   function deadlineLabel(week) { var d = perkDeadline(week); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" }) + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET"; }
-  function openWeeks() { var out = []; for (var w = W.weekNumber + 1; w <= 14; w++) if (perkDeadline(w) > new Date()) out.push(w); return out; }
+  function openWeeks(k) { var out = []; for (var w = W.weekNumber + 1; w <= 14; w++) if (perkDeadline(w) > new Date()) out.push(w);
+    if (k === "double" && !out.length) { var d = dpbPost(); if (d.wk) out.push(d.wk); } // ✖️2 in Weeks 15–17: consolation series only
+    return out; }
+  // ✖️2 after the regular season (commish 12/21; rulebook, Double Player Bonus: "NOT ELIGIBLE for MAFFL Upper-Tier playoffs;
+  // eligible in Consolation series but NOT Promotion/Relegation Showdowns"). Only the week about to be played, once its
+  // matchups are known: { wk, opp } when your game that week is a consolation series game, else { why }.
+  var DPB_PROMO_CONSOL = false; // Lower 1 v 2 "Promotion Consolation" (the Lower title): commish's call, closed until he says
+  function dpbPost() {
+    if (!psPost()) return { why: "Regular season is over" };
+    var wk = psWeek(); if (wk > 17) return { why: "The season is over" };
+    var S; try { S = psState(ME.tier); } catch (e) { return { why: "Regular season is over" }; }
+    var mine = function (t) { return t && isMe(t.owner); };
+    if (S.games.some(function (g) { return g.wk === wk && (mine(g.a) || mine(g.b)); })) return { why: "Not allowed in the playoffs" };
+    var ser = S.series.filter(function (x) { return mine(x.a) || mine(x.b); })[0];
+    if (!ser || ser.done) return { why: "No game that counts in Week " + wk };
+    if (/Showdown/.test(ser.name)) return { why: "Not allowed in the " + ser.name };
+    if (ser.name === "Promotion Consolation" && !DPB_PROMO_CONSOL) return { why: "Not allowed in the Lower title series" };
+    if (perkDeadline(wk) <= new Date()) return { why: "Week " + wk + " locked " + deadlineLabel(wk).split(" · ")[0] };
+    var opp = mine(ser.a) ? ser.b : ser.a; return { wk: wk, opp: opp && opp.owner };
+  }
   var INSURANCE_CLOSES = new Date("2026-10-01T20:15:00-04:00");
   var PERKS = [
     { k: "faab", ic: "💵", name: "Extra FAAB", cost: 1, unit: "per $20", blurb: "$20 added to your FAAB. Anytime in season." },
@@ -5255,7 +5274,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       return k === "divswap" ? (up ? (postedAlign() ? (postedAlign().final ? "Closed: 2027 divisions are final" : "Ask on Match → Next season") : "Opens when 2027 divisions post") : "Upper Tier only") : k === "insurance" ? (up ? "Not open yet for 2027" : "Upper Tier only") : "Back next season"; }
     if (k === "divswap") return "Off-season only";
     if (k === "insurance") return ME.tier !== "U" ? "Upper Tier only" : new Date() > INSURANCE_CLOSES ? "Closed Oct 1 (Wk 4)" : SUM.insuranceLeft === 0 ? "All 3 taken" : "";
-    if ((k === "double" || k === "swap") && !openWeeks().length) return "Regular season is over";
+    if (k === "swap" && !openWeeks().length) return "Regular season only";
+    if (k === "double" && !openWeeks("double").length) return dpbPost().why || "Regular season is over";
     if (!API_URL) return "Needs the league server";
     return availCredits(ME.owner) < PERK_BY[k].cost ? "Need " + PERK_BY[k].cost + " free credits" : "";
   }
@@ -5287,7 +5307,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var popen = plist.filter(function (P) { return !perkBlock(P.k); }), pshut = plist.filter(function (P) { return perkBlock(P.k); });
     var tile = function (P) { var why = perkBlock(P.k);
       return '<button class="ptile' + (why ? ' off' : '') + '" data-perk="' + P.k + '"><span class="pic">' + P.ic + '</span><b>' + esc(P.name) + '</b><span class="pcost">' + P.cost + ' cr' + (P.unit ? ' ' + P.unit : '') + '</span>' +
-        '<small>' + esc(why || (P.k === "double" || P.k === "swap" ? "Wk " + openWeeks()[0] + " locks " + deadlineLabel(openWeeks()[0]) : P.k === "insurance" ? SUM.insuranceLeft + " of 3 left" : "Open")) + '</small></button>'; };
+        '<small>' + esc(why || (P.k === "double" || P.k === "swap" ? "Wk " + openWeeks(P.k)[0] + " locks " + deadlineLabel(openWeeks(P.k)[0]) : P.k === "insurance" ? SUM.insuranceLeft + " of 3 left" : "Open")) + '</small></button>'; };
     h += '<div class="sh" style="padding-left:0"><h2>' + (popen.length ? 'What you can buy now' : 'Nothing to buy right now') + '</h2><small>' + availCredits(ME.owner) + ' free</small></div>' +
       (popen.length ? '<div class="pgrid">' + popen.map(tile).join("") + '</div>' : '<p class="meta" style="margin:4px 2px 8px">Every perk is closed for now. The list below says when each one opens.</p>') +
       (pshut.length ? '<details class="fold2 pshut"' + (popen.length ? '' : ' open') + '><summary>' + (popen.length ? 'See the other ' + pshut.length + ' perk' + (pshut.length === 1 ? '' : 's') : 'See all ' + pshut.length + ' perks') + ' ›</summary><div class="pgrid">' + pshut.map(tile).join("") + '</div></details>' : '') +
@@ -5325,10 +5345,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       h += '<div class="grp">How much?</div><div class="crs" style="padding:8px"><span style="font-size:18px">+$' + 20 * F.qty + ' FAAB</span><button data-pq="-1">−</button><button data-pq="1">+</button><small>' + F.qty + ' credit' + (F.qty === 1 ? '' : 's') + '</small></div>';
       summary = "+$" + 20 * F.qty + " FAAB for " + F.qty + " credit" + (F.qty === 1 ? "" : "s");
     } else if (k === "double" || k === "swap") {
-      var wks = openWeeks(); if (wks.indexOf(F.week) < 0) F.week = wks[0];
+      var wks = openWeeks(k); if (wks.indexOf(F.week) < 0) F.week = wks[0];
       h += '<div class="grp">Which week?</div><div class="chips">' + wks.slice(0, 6).map(function (w) { return '<button class="chip2' + (w === F.week ? ' on' : '') + '" data-pw="' + w + '">Wk ' + w + '</button>'; }).join("") + '</div>' +
         '<p class="meta" style="margin-top:6px">Locks ' + deadlineLabel(F.week) + '.</p>';
       var me = opponentOf(F.week, ME.owner);
+      if (!me && k === "double" && F.week > 14) { var dp = dpbPost(); if (dp.opp) me = { opp: dp.opp, cls: "Consolation series" }; } // the series opponent
       if (k === "double") {
         var used = (SUM.perks || []).filter(function (p) { return isMe(p.owner) && p.perk === "double" && p.week === F.week && ["REQUESTED", "APPROVED"].indexOf(p.status) >= 0; });
         if (used.length >= 2) { h += '<div class="card"><p>You already have 2 Double Bonuses in Week ' + F.week + '.</p></div>'; ok = false; }
