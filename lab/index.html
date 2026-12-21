@@ -2736,10 +2736,13 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var later = {};
     Object.keys(q).forEach(function (g) { q[g] = q[g].filter(function (x) { x.rel = releaseOf(x); if (x.rel <= now || x.rel === Infinity) return true; later[x.id.split(":")[0]] = 1; return false; }); // not dropped yet: wait
       q[g].sort(function (a, b) { return a.rank - b.rank; }); q[g] = q[g].slice(0, bud[g] || 2); });
-    // Newest drop first; inside a drop: you → your tier → the league → play → the Vault (REEL_SERIES v2.0)
+    // Newest drop first; inside a drop: you → your tier → the league → play → the Vault (REEL_SERIES v2.0).
+    // 12/21 (commish, launch: a Week 14 Game of the Week vote was the first card most owners would see): play and Vault
+    // cards never lead. Your own and the league's cards come first, newest drop first; then play, then the Vault.
+    var back = function (x) { return x.group === "play" || x.group === "vault" ? 1 : 0; };
     var rest = [].concat(q.you || [], q.league || [], q.play || [], q.vault || []).sort(function (a, b) {
       var gr = function (x) { return x.group === "league" && (x.scope === "U" || x.scope === "L") ? 1 : GR[x.group] || 0; };
-      return (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
+      return back(a) - back(b) || (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
     rest = levelPick(rest, later); // 🎚️ how many cards this owner gets (engagement levels, below)
     INBOX = NEEDS.slice().concat(rest);
     var clr = boxGet("clr"), pin = boxGet("pin"); FEED_N = INBOX.length; FEED_ALL = INBOX.slice();
@@ -4271,7 +4274,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       row("⚔️", bo3("Promotion Showdown", o4)); row("⬆️", "Win the series: you move up to Upper, " + psPay(psUsd("L", "show"), cr.psw)); row("❌", "Lose the series: you stay in Lower, " + psCr(cr.psl));
     } else { h3 = "Your " + psYr() + " season is done. You stay in Lower for " + (psYr() + 1);
       if (by[1] && by[2]) row("⬆️", "<b>" + psNm(by[1]) + "</b> and <b>" + psNm(by[2]) + "</b> move up and play for the Lower title (" + psUsd("L", "champ") + ")");
-      if (by[3] && by[4]) row("⚔️", "<b>" + psNm(by[3]) + "</b> v <b>" + psNm(by[4]) + "</b>: the winner takes the last spot in Upper (" + psUsd("L", "show") + ")"); }
+      if (by[3] && by[4]) row("⚔️", "<b>" + psNm(by[3]) + "</b> v <b>" + psNm(by[4]) + "</b>: the winner takes the last spot in Upper (" + psUsd("L", "show") + ")");
+      row("🍀", "Better luck in " + (psYr() + 1) + ". The Postseason Center has every game from here"); } // commish 12/21
     return { id: "series", scope: "me", lead: true, c: { eb: "🏁 Where you stand · #" + r + " in " + (U ? "Upper" : "Lower"), t: h3, face: '<div class="fc"><h3>' + h3 + '</h3><div class="frows">' + rows.join("") + '</div>' + psBtns(S.tier) + '</div>' } };
   }
   // ❓ What does this mean? (commish 12/15 "Add both ideas"): two plain sentences on what your finish means under the rules,
