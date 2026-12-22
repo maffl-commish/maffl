@@ -377,6 +377,12 @@
   .lsc .x2{position:absolute;top:-8px;right:-16px;font:800 13px var(--display);color:var(--navy);background:var(--gold);border-radius:5px;padding:1px 4px;transform:rotate(-8deg)}
   .rivb{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px;padding:6px 0 4px;border-radius:10px;border:1px solid rgba(245,166,35,.45);background:rgba(255,255,255,.08);color:#fff;font-size:16px;line-height:1}
   .rivb small{font:600 13px var(--body);color:var(--gold)}
+  /* Match header, compact (commish 12/22): fits a phone with the Lineups starting high */
+  .mhero.live{padding:12px 14px}.mhero .vs{margin-top:8px}.mhero .vs .mid{gap:6px;padding-top:12px}
+  .mhero .lsc{font-size:36px;margin:4px 0 2px}.mhero .vs .rec{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mhero .wp{margin-top:10px}.mhero .rivb{padding:4px 0 3px;gap:1px}.mhero .tow .stk{font:700 13px var(--body)}
+  .esps{font:600 13px var(--body);color:var(--navy);text-decoration:none;white-space:nowrap}
+  .pslink.slim{margin:10px 0 0;padding:9px 12px}.pslink.slim b{display:inline;font-size:15px}.pslink.slim small{display:inline}
   .lsc.dbl .sv{background:linear-gradient(100deg,#ffd27a 0%,#ffd27a 38%,#fff6dc 50%,#ffd27a 62%,#ffd27a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dflash 2.6s ease-in-out infinite}
   .lsc.dbl.w .sv{background-image:linear-gradient(100deg,#ffc24d 0%,#ffc24d 38%,#fff6dc 50%,#ffc24d 62%,#ffc24d 100%)}
   @keyframes dflash{0%{background-position:100% 0}60%,100%{background-position:0 0}}
@@ -3270,27 +3276,27 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var fin = wk < c || r.final, live = isLive || (wk === c && !fin);
     var ago = Math.max(0, Math.round((Date.now() - new Date(r.at).getTime()) / 1000));
     var lead = mine.pts - (opp ? opp.pts : 0), pm = fin ? mine.pts : (mine.proj || mine.pts), po = opp ? (fin ? opp.pts : (opp.proj || opp.pts)) : 0, share = opp ? winProb(mine, opp, leftOf(mine), leftOf(opp)) : 50, wsrc = opp ? wpSrc(mine, opp) : "";
-    var recLine = function (sd) { var o = ownOf(sd), rc = recThru(tier, sd.team, wk), st = wk === c ? streakTxt(sd.team) : ""; return '<div class="tow">' + esc(o ? shortOf(o) : "") + (rc ? ' · ' + rc : '') + (st ? '<br><b class="' + (st[0] === "W" ? "sw" : "sl") + '">' + streakWords(st) + '</b>' : '') + '</div>'; };
+    var recLine = function (sd) { var o = ownOf(sd), rc = recThru(tier, sd.team, wk), st = wk === c ? streakTxt(sd.team) : ""; return '<div class="tow">' + esc(o ? shortOf(o) : "") + (rc ? ' · ' + rc : '') + (st ? ' <b class="stk ' + (st[0] === "W" ? "sw" : "sl") + '" title="' + streakWords(st) + '">' + st + '</b>' : '') + '</div>'; };
     function bonusBits(sd) { var a = sd.dpb.reduce(function (n, d) { return n + d.add; }, 0); return sd.dpb.length ? '<div class="dchip">✖️2 ' + esc(sd.dpb.map(function (d) { return d.p.n.split(" ").slice(-1)[0]; }).join(" + ")) + ' · +' + f2(a) + '</div>' : ''; }
     function scoreCell(sd, win) { return '<div class="lsc' + (win ? " w" : "") + '"><span class="sv">' + f2(sd.pts) + '</span></div>'; }
-    function sub(sd) { return fin ? f2(sd.bench || 0) + ' left on bench' : 'Projected ' + (sd.proj != null ? sd.proj : "–") + ' · ' + sd.left + (sd.left === 1 ? ' player' : ' players') + ' left'; }
+    function sub(sd) { return fin ? f2(sd.bench || 0) + ' left on bench' : 'Proj ' + (sd.proj != null ? sd.proj : "–") + ' · ' + sd.left + ' left'; }
     var mo = ownOf(mine), oo = ownOf(opp);
+    // ⚔️ Head to head and 💬 Trash as small buttons inside the score under VS (commish 12/22: the header was too tall on a phone;
+    // the 12/14 full-width buttons under the hero cost a whole row)
+    var hb = (mo && oo ? '<button class="rivb" data-riv-push="' + esc(mo) + '|' + esc(oo) + '" aria-label="Head to head history">⚔️<small>H2H</small></button>' : '') +
+      (opp && wk === c && sameTeam(mine.team, myName) && chatOn() ? '<button class="rivb" id="mtrash" aria-label="Talk trash in League chat">💬<small>Trash</small></button>' : '');
     var pill = isLive && r.sim ? '<button class="simpill" id="simoff">🧪 Test scores · turn off</button>' : isLive && allZero(LIVE) && simTester() ? '<button class="simpill" id="simon">🧪 Test scores · turn on</button>' :
       live ? '<button class="simpill" id="' + (isLive ? 'mrefresh' : 'mretry') + '" title="Pull the latest from ESPN">↻ ' + (ago < 60 ? ago + "s" : Math.round(ago / 60) + "m") + ' ago</button>' : '';
     h += '<div class="mhero live"><div class="eb" style="color:var(--gold);display:flex;justify-content:space-between;align-items:center"><span>' +
       (fin ? 'Final' : allZero(r) ? 'Not kicked off yet' : '<span class="ldot"></span>Live') + (MGAME ? ' · ' + (tier === "U" ? "Upper" : "Lower") : '') + '</span>' + pill + '</div>' +
       '<div class="vs"><div><div class="tn">' + esc(mine.team) + '</div>' + recLine(mine) + scoreCell(mine, lead >= 0) + '<div class="rec">' + sub(mine) + '</div>' + bonusBits(mine) + '</div>' +
-      '<div class="mid">VS</div>' +
+      '<div class="mid">VS' + hb + '</div>' +
       (opp ? '<div><div class="tn">' + esc(opp.team) + '</div>' + recLine(opp) + scoreCell(opp, lead < 0) + '<div class="rec">' + sub(opp) + '</div>' + bonusBits(opp) + '</div>' : '<div><div class="tn">Bye</div></div>') + '</div>' +
       (fin || !opp ? '<div class="wpl" style="justify-content:center;margin-top:10px"><span>' + (opp ? esc(lead >= 0 ? mine.team : opp.team) + ' by ' + f2(Math.abs(lead)) : 'Bye week') + '</span></div>' : // a bye has no chance to win (rehearsal 12/16 showed 50%)
-        '<div class="wp"><i style="width:' + share + '%"></i></div><div class="wpl"><span>' + (sameTeam(mine.team, myName) ? 'Your chance to win: ' : esc(mine.team) + ': ') + share + '%</span><span>' + (opp ? esc(opp.team) + ': ' : '') + (100 - share) + '%</span></div>') + '</div>';
-    // ⚔️ Head to head and 💬 Talk trash as named buttons under the score (UX review 12/14; they were 44px icons inside the score)
-    var hb = (mo && oo ? '<button class="b" data-riv-push="' + esc(mo) + '|' + esc(oo) + '">⚔️ Head to head</button>' : '') +
-      (opp && wk === c && sameTeam(mine.team, myName) && chatOn() ? '<button class="b" id="mtrash">💬 Talk trash</button>' : '');
-    if (hb) h += '<div class="mbtns">' + hb + '</div>';
-    if (sameTeam(mine.team, myName) && !fin) h += espnLine();
-    if (wk >= 15) h += psMatchLink(tier, wk);
-    h += '<div class="sh"><h2>Lineups</h2><small>Tap a player or his points</small></div>' + lineupHTML(r, mine, opp, live) + '</div>';
+        '<div class="wp"><i style="width:' + share + '%"></i></div><div class="wpl"><span>' + (sameTeam(mine.team, myName) ? 'Your chance to win: ' : 'Chance to win: ') + share + '%</span><span>' + (100 - share) + '%</span></div>') + '</div>';
+    if (wk >= 15) h += psMatchLink(tier, wk, true);
+    // 🔗 ESPN as a small link in the Lineups header (commish 12/22: the full-width "Lineups and free agents are on ESPN" bar was a row too many)
+    h += '<div class="sh"><h2>Lineups</h2>' + (sameTeam(mine.team, myName) && !fin ? '<a class="esps" href="' + espnUrl() + '" target="_blank" rel="noopener">Set lineup on ESPN ›</a>' : '<small>Tap a player or his points</small>') + '</div>' + lineupHTML(r, mine, opp, live) + '</div>';
     $("v-match").innerHTML = h;
   }
   // 🏟️ Every game in a tier for the week: tap one to open it. Your game wears gold.
@@ -3337,7 +3343,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     return x && x.w != null ? x.w + "–" + x.l + (x.t ? "–" + x.t : "") : "";
   }
   // 🏆 From Week 10 the scoreboard (and in Weeks 15–17 your game) opens the Postseason Center, in that tier (commish 12/12).
-  function psMatchLink(tier, wk) { if (offSeason() || psSoon() || wk < 10) return '';
+  function psMatchLink(tier, wk, slim) { if (offSeason() || psSoon() || wk < 10) return '';
+    if (slim) return '<button class="card pslink slim" data-lgo="post:' + tier + '"><span>🏆</span><span style="flex:1;text-align:left"><b>' + PS_NAME + '</b> <small class="meta">' + (wk >= 15 ? 'Bracket & series' : 'Playoff race') + '</small></span><span class="rv">›</span></button>';
     return '<button class="card pslink" data-lgo="post:' + tier + '" style="margin-top:12px"><span class="lsi">🏆</span><span style="flex:1;text-align:left"><b>' + PS_NAME + '</b><small class="meta">' + (wk >= 15 ? 'Bracket & every series' : 'The playoff race, every team\'s scenarios') + '</small></span><span class="rv">›</span></button>'; }
   function boardHTML(r, tier, wk) {
     var myName = teamOf(ME.owner).team, fin = wk < curWk() || r.final;
