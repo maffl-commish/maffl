@@ -1555,7 +1555,14 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   }
   try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "characterData") rawSweep(m.target); else for (var i = 0; i < m.addedNodes.length; i++) rawSweep(m.addedNodes[i]); }); })
     .observe(document.documentElement, { childList: true, subtree: true, characterData: true }); } catch (e) {}
-  window.addEventListener("error", function (e) { logErr("page", e.error || e.message); });
+  // 12/22: Braiden's phone logged a bare "Script error." on Home. Browsers give that blank message (no error object, no
+  // details) only for scripts from another site: Google Analytics, or something the phone's browser adds itself. All of
+  // MAFFL HQ's own scripts come from our own site and always report the real message, so those aren't app errors and
+  // don't go to the desk. Home kept working for him.
+  window.addEventListener("error", function (e) {
+    if (!e.error && /^\s*Script error\.?\s*$/i.test(e.message || "")) return;
+    if (e.filename && /^https?:/.test(e.filename) && e.filename.indexOf(location.origin) !== 0) return;
+    logErr("page", e.error || e.message); });
   window.addEventListener("unhandledrejection", function (e) { logErr("promise", e.reason); });
   function snag(k) { // a screen that crashed: drop what it was painting from this phone's copy, offer a retry
     if (k === "match") { LIVE = null; try { localStorage.removeItem("maffl_lab_live_" + ME.tier); } catch (e) {} }
