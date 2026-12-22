@@ -1,8 +1,8 @@
 ﻿/* =====================================================================
  * MAFFL MATCHUPS DATA  (consolation games already excluded)
  * ---------------------------------------------------------------------
- * Source: data/MAFFL_Matchups_NoConsolation.csv (2,543 rows, 2005-2026).
- * Ghost rows (Game_Type == "Ghost") are EXCLUDED — 2,529 rows emitted.
+ * Source: data/MAFFL_Matchups_NoConsolation.csv (2,545 rows, 2005-2026).
+ * Ghost rows (Game_Type == "Ghost") are EXCLUDED — 2,531 rows emitted.
  *   MAFFL Ghost is a schedule filler, not a franchise: it earns no credits, wins
  *   no prizes, and does not affect promotion or relegation. Emitting it would put
  *   "MAFFL Ghost" in the rivalry.html owner picker (that roster is built from the
@@ -2555,5 +2555,7 @@ window.MATCHUPS_DATA = [
 [2026,14,"L","Chris Johnson",128.58,"Bob Keslar",92.82,"R"],
 [2026,14,"L","Todd Trozzo",191.78,"Charles Lavrinc",148.62,"R"],
 [2026,14,"L","Tony Brooks",166.66,"Dominic Nicastro",147.4,"R"],
-[2026,14,"L","Ben Funari",179.72,"Sam Lavrinc",158.74,"R"]
+[2026,14,"L","Ben Funari",179.72,"Sam Lavrinc",158.74,"R"],
+[2026,15,"U","Tony Trozzo",146.32,"BJ Funari",94.04,"Q"],
+[2026,15,"U","David Murello",168.76,"Brian Murello/ Ron Murello",162.92,"Q"]
 ];
