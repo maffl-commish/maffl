@@ -7,7 +7,7 @@
  * export doGet, doPost and the menu handlers on M (see the bottom). Keep it under ~90 KB.
  * Rules: passphrases (retired 12/17) were stored only as salted hashes; Events is append-only; never writes league gold.
  */
-var VERSION = "1.26";
+var VERSION = "1.27";
 var REPO = "maffl-commish/maffl"; // GitHub repo the backend loads its parts (and daily.js) from
 var TRADE_DEADLINE = new Date("2026-12-02T12:00:00-05:00");
 var OFFER_HEAD = ["offer_id","ts","from_owner","to_owner","tier","give","get","give_credits","get_credits","note","status","updated_ts","reason","reasons","sync"];
@@ -44,7 +44,7 @@ var PASSPHRASES = false;
 function wk_(w) { var n = Math.floor(Number(w)); return n >= 1 && n <= 18 ? n : ""; }
 // 💤 REEL mode (commish 11/24: REEL waits for the off-season; finish 2026 on classic MAFFL HQ).
 //   "live" = everything (owners' app, robots, card lines).
-//   "desk" = commish desk only: the tick + daily run do commish jobs (👻 Ghost step, 📰 Pulse headline pick, robot
+//   "desk" = commish desk only: the tick + daily run do commish jobs (👻 Ghost step, robot
 //            status) and email the commish; nothing posts to owners' chat, no card lines, no owner reminders. The app
 //            opens straight to the desk for the commish and shows owners a "resting" screen.
 //   "off"  = nothing runs; ?action=health still reports healthy (paused:true) so the uptime monitor stays quiet.
@@ -178,7 +178,6 @@ function route_(b) {
       case "usage":    return (withAuth_(b, function (o) { return usage_(o, b); })); // 👀 desk Usage page (commish only)
       case "botpost":  return (botPost_(b));
       case "putlines": return (putLines_(b));
-      case "pulseopts": return (pulseOpts_(b));
       case "pushcfg":  return (pushCfg_(b)); // 🔔 push.yml (DESK_KEY)
       case "pushkey":  return (withAuth_(b, function (o) { return pushKey_(o); }));
       case "pushsub":  return (withAuth_(b, function (o) { return pushSub_(o, b); }));

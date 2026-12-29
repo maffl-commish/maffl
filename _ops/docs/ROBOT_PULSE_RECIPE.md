@@ -113,12 +113,6 @@ Exception: never copy a `scenarios` object (the one-off 🚨 mid-week clinch-sce
 - **Commish notes** (§0 5b): every note in this week's notes file gets the coverage it asks for (usually a news-reel
   item, a Results note, or both), and counts toward the 5–6 items. Its `MUST MENTION:` text (any one `|` option per line)
   goes in the headline, subhead or news reel. A note beats the Coverage targets above when they conflict; say so in the summary.
-- **📰 Headline options → `_ops/inbox/MAFFL_2026_WeekWW_headlines.json`** (commish 11/24: he picks on his desk after
-  the Pulse publishes). Exactly this shape: `{"week": W, "options": [{"headline": "…", "subhead": "…"}, …]}` with **3
-  options**. Option 1 is **exactly** the headline and subhead you put in the page. Options 2 and 3 lead with a
-  **different story** (another team or tier, a record, a Survivor exit, a Coach of the Week), not a reworded option 1.
-  Same rules as the page's headline: facts and numbers only from the facts file, editorial §3, similar length, no team
-  in the lead of all three. If he picks 2 or 3, a robot swaps that headline + subhead into the page as written.
 - **matchupPreviews** (Week W+1): the pairings in the facts file, away team first, **3 Upper + 2 Lower**
   with `highlight: true` (editorial §8), picked for stakes. Featured notes use the head-to-head
   facts. Never repeat the bare series score, since the page adds the ⚔️ strip itself. Every other game
@@ -169,9 +163,7 @@ the standings, so don't write a bracket into the object. Your job is the prose a
 - Editorial guide §9 checklist, item by item.
 - JavaScript still parses: copy every inline `<script>` block of `weekly.html` (without the tags)
   into one temp `.js` file outside the repo and run `node --check` on it. It must pass.
-- The headlines file parses (`python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['options'])==3" <file>`) and option 1
-  matches the page's headline and subhead character for character.
-- `git status` shows only `weekly.html`, the summary file and the headlines file changed by you. Anything else: undo it.
+- `git status` shows only `weekly.html` and the summary file changed by you. Anything else: undo it.
 
 ## 6. Summary for the commissioner → `_ops/inbox/MAFFL_2026_WeekWW_pr.md`
 

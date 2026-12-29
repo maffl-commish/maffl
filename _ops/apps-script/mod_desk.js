@@ -103,7 +103,7 @@ function desk_(me) {
     post: POST_STEPS_.map(function (x) { var id = "post:" + x[0] + ":" + x[1]; return { id: id, perk: x[0], week: x[1], when: when[id] || x[2], done: !!done[id], at: doneAt[id] || "" }; }), // 🗓️ Season card checklist (commish 12/15)
     espn: espn, sync: { mode: syncMode_(), last: last }, tick: tickInfo_(), daily: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) { return {}; } })(),
     mailLeft: mailLeft_(), // review F4
-    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), pulse: pulsePick_(), signin: signDeskInfo_(owners) };
+    moved: lite ? [] : rows_("Events").filter(function (e) { return e.type === "espn_moved"; }).map(function (e) { return e.ref; }), trades: lite ? [] : tradeAudit_(), fb: lite ? [] : fbNotes_(), awards: awardsPending_(), offers: lite ? {} : offerCounts_(), contacts: deskContacts_(owners), mode: REEL_MODE, season: season_(), seasonAt: prop_("SEASON_AT") || "", off: offState_(), signin: signDeskInfo_(owners) };
 }
 // Desk dashboard counts (commish 11/9): every offer in the league, not just the commish's own. Numbers only (offers stay private).
 function offerCounts_() {
@@ -183,9 +183,6 @@ function deskAct_(me, b) {
   if (b.op === "claimok" || b.op === "claimno" || b.op === "invite" || b.op === "unlink") return signDesk_(me, b); // 🔐 mod_signin
   if (b.op === "fbclear") return fbClear_(me, b); // ✓ clear an idea from the desk list (12/21)
   if (b.op === "contacts") return deskContactsSave_(me, b); // 📇 commish enters or imports owner phone numbers (12/12)
-  if (b.op === "pulsepick") return pulsePickAct_(me, b);
-  if (b.op === "pulsekeep") { var pp = pulsePick_(); if (!pp || Number(b.week) !== Number(pp.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
-    pp.status = "kept"; pp.picked = new Date().toISOString(); DAILY.put("pulse_pick", pp); log_(me.owner, "pulse_pick", "W" + pp.week, "keep", "", ""); deskPost_("note", "📰 Week " + pp.week + ": you kept headline " + (pp.live + 1) + ".", "", "PULSEKEEP"); return { ok: true }; }
   if (b.op === "pushtest") return pushSend_([me.owner], { title: "🔔 Test push", body: "It works. Your icon shows " + (Number(b.badge) || 0) + ".", badge: b.badge, hash: "#desk", tag: "test" });
   if ((b.op === "oldpins" || b.op === "issue") && !PASSPHRASES) return { ok: false, error: "Passphrases are retired. Use 📨 Invite to get someone in." }; // 🔐 12/17
   if (b.op === "oldpins") { // 🔐 old two-word passphrases on/off (audit 12/12: go-live step, after every owner has a new one)
@@ -511,35 +508,6 @@ function deskGhostMail_() {
 function commishMail_(subject, body) {
   try { if (mailLeft_() < 5) return false; MailApp.sendEmail(Session.getEffectiveUser().getEmail(), String(subject).slice(0, 120), String(body)); return true; } catch (e) { return false; }
 }
-// 📰 Pulse headline pick (commish 11/24): after the Tuesday Pulse publishes with option 1, the robot sends its 3 headline
-// options (action "pulseopts", DESK_KEY). The commish taps another on the desk → GitHub "pulse-headline" swaps it into
-// weekly.html. No tap = option 1 stays. Stored in Daily key pulse_pick.
-function pulsePick_() { try { need_("daily"); var p = DAILY.get("pulse_pick"); return p && p.options ? p : null; } catch (e) { return null; } }
-function pulseOpts_(b) {
-  var key = PropertiesService.getScriptProperties().getProperty("DESK_KEY");
-  if (!key || String(b.key || "") !== key) return { ok: false, error: "bad key" };
-  var wk = Number(b.week), opts = (Array.isArray(b.options) ? b.options : []).slice(0, 4).map(function (o) { return { headline: String((o || {}).headline || "").slice(0, 300), subhead: String((o || {}).subhead || "").slice(0, 400) }; }).filter(function (o) { return o.headline; });
-  if (!wk || opts.length < 2) return { ok: false, error: "need a week and 2+ options" };
-  need_("daily"); DAILY.put("pulse_pick", { week: wk, options: opts, live: 0, at: new Date().toISOString(), status: "open" });
-  deskPost_("note", "📰 Week " + wk + " Pulse is live with headline 1. Want a different one? Pick it in To do.", "", "PULSEOPTS");
-  commishMail_("MAFFL HQ 📰 Week " + wk + " headline: keep it or pick another?", opts.map(function (o, i) { return (i + 1) + (i === 0 ? " (live now)" : "") + ". " + o.headline; }).join("\n\n") +
-    "\n\nDo nothing and 1 stays. To swap, tap one on the desk:\n" + APP_URL + "#desk");
-  return { ok: true, week: wk, options: opts.length };
-}
-function pulsePickAct_(me, b) {
-  var p = pulsePick_(), i = Number(b.pick);
-  if (!p || Number(b.week) !== Number(p.week)) return { ok: false, error: "That week's headlines are gone. Refresh." };
-  if (!(i >= 0 && i < p.options.length)) return { ok: false, error: "Which headline?" };
-  if (i === p.live) return { ok: false, error: "That one is already live." };
-  var token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN"); if (!token) return { ok: false, error: "GITHUB_TOKEN Script property is missing" };
-  var r = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + "/dispatches", { method: "post", contentType: "application/json", muteHttpExceptions: true,
-    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }, payload: JSON.stringify({ event_type: "pulse-headline", client_payload: { week: p.week, pick: i } }) });
-  if (r.getResponseCode() >= 300) return { ok: false, error: "GitHub said " + r.getResponseCode() + ". Try again in a minute." };
-  p.live = i; p.status = "picked"; p.picked = new Date().toISOString(); DAILY.put("pulse_pick", p);
-  log_(me.owner, "pulse_pick", "W" + p.week, String(i + 1), "", "");
-  deskPost_("note", "📰 Week " + p.week + ": you picked headline " + (i + 1) + ". The robot is swapping it into the Pulse (live in ~3 min).", "", "PULSEPICK");
-  return { ok: true, live: i };
-}
 
 // ---------------------------------------------------------------- 🎭 seed data (commish 11/9, desk → Go-live)
 // Pretend league activity on the real ESPN rosters, so the beta crew opens an app that's already busy (commish 11/9: real
@@ -681,7 +649,7 @@ function iconCount_(owner) {
 }
 function iconCounts_(owners) { var out = {}; (owners || []).forEach(function (o) { var n = iconCount_(o); if (n != null) out[o] = n; }); return out; }
 // Server copy of the app's deskTodo() (keep the two in step): perks REQUESTED, trades ACCEPTED, sign-in help requests (none since 12/17),
-// lockouts, ESPN steps due today or earlier, a failed credit sync, credit awards PENDING, an open headline pick (3 days).
+// lockouts, ESPN steps due today or earlier, a failed credit sync, credit awards PENDING.
 function deskCount_() {
   var d = desk_({}), today = etDay_(new Date()), out = [];
   var tue = function (w) { return new Date(Date.UTC(2026, 8, 15 + 7 * (w - 1))).toISOString().slice(0, 10); };
@@ -693,7 +661,6 @@ function deskCount_() {
   (d.espn || []).forEach(function (p) { if (due(p) <= today) out.push(p.perk === "ghost" ? "👻 Week " + p.week + " Ghost score" : p.perk === "postsched" ? "🏁 Set Week " + p.week + " matchups" : p.perk === "postfaab" ? "💰 Reset FAAB to $100" : "🏈 Step on ESPN"); });
   if (d.sync && d.sync.last && d.sync.last.ok === false) out.push("💳 Credit sync failed");
   (d.awards || []).forEach(function (a) { if (a.status === "PENDING") out.push("🏅 Credit award to issue"); });
-  var p = d.pulse; if (p && p.status === "open" && Date.now() - new Date(p.at).getTime() < 3 * 864e5) out.push("📰 Week " + p.week + " headline pick");
   return out;
 }
 // Each tick: push the commish when the count goes up (never on the way down: doing a to-do in the app resets the icon).

@@ -14,7 +14,7 @@ When a chat message starts with **REEL**, it's about this. Read this page first,
 > **💤 Resting since 2026-11-24 (commish).** No mid-season launch: beta feedback was that a second app on top of ESPN is
 > too much for most owners. 2026 finishes on classic MAFFL HQ; REEL resumes in the off-season (ideas: trades done
 > only in REEL with the ESPN side automated). `REEL_MODE` in `logic.js`: **"desk"** (now) = the commish keeps the 📥 desk
-> (👻 Ghost steps emailed, 📰 Pulse headline pick, robot status); the app opens straight to it for him and shows owners
+> (👻 Ghost steps emailed, robot status); the app opens straight to it for him and shows owners
 > a "resting" screen; nothing posts to owners, no card lines. A one-time clean slate wiped all beta/seed/test offers,
 > perks, chat and trade-block listings (owners, passphrases, credit awards kept). "off" = nothing runs; "live" = full REEL.
 

@@ -998,9 +998,6 @@
   .rest{position:fixed;inset:0;z-index:80;background:var(--navy);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:14px}
   body.resting .rest{display:flex}.rest h2{font:700 30px var(--display);color:var(--gold);margin:0}.rest p{font:500 16px/1.45 var(--body);max-width:320px;margin:0;color:rgba(255,255,255,.85)}
   .rest a{margin-top:8px;background:var(--gold);color:var(--navy);font:700 16px var(--body);padding:12px 22px;border-radius:999px;text-decoration:none}
-  .hlo{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}.hlo.live{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
-  .hlo b{display:block;font:700 15px/1.35 var(--body)}.hlo small{display:block;font:500 13px/1.4 var(--body);color:#555;margin-top:4px}.hlo .btns{margin-top:8px}
-  .hlo .lv{display:inline-block;margin-top:8px;font:700 13px var(--body);color:#7a5a00;background:#fff3c4;border-radius:999px;padding:3px 10px}
   details.fold{padding:4px 14px}details.fold>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font:700 15px var(--display);color:var(--navy);padding:10px 0}details.fold>summary span{flex:1}
   details.fold>summary::-webkit-details-marker,details.fold2>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .15s}details.fold[open]>summary::after{transform:rotate(90deg)}
   details.fold2>summary{list-style:none;cursor:pointer;font:600 13px var(--body);color:#9a6a00;padding:10px 0 4px;text-align:center}details.fold2[open]>summary{font-size:0;padding:6px 0 8px}details.fold2[open]>summary::before{content:"Show less";font-size:13px}.f2less{display:block;width:100%;border:0;background:none;cursor:pointer;font:600 13px var(--body);color:#9a6a00;padding:10px 0 4px;text-align:center}
@@ -5926,25 +5923,11 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     store("maffl_lab_mode", DESKMODE && ME && ME.commish ? "desk" : "");
     if (!DESKMODE || !(ME && ME.commish)) { try { localStorage.removeItem("maffl_lab_deskhtml"); } catch (e) {} if (FASTDESK) { location.reload(); return; } }
     document.body.classList.toggle("resting", DESKMODE && !(ME && ME.commish));
-    if (DESKMODE && ME && ME.commish && !DK.open) { openDesk(); DK.secs.pulse = DK.secs.espn = true; drawDesk(); } }
-  function pulseOpen(d) { var p = (d || {}).pulse; return p && p.status === "open" && Date.now() - new Date(p.at).getTime() < 3 * 864e5 ? p : null; }
-  function pulseHTML(d) { var p = (d || {}).pulse; if (!p || !p.options || !pulseOpen(d)) return ""; // commish 12/2: once picked or kept it's done; the Log keeps the record
-    var waiting = !!pulseOpen(d), title = "📰 Week " + p.week + " headline" + (waiting ? ": keep it or pick another" : "");
-    var inner = '<p class="meta" style="margin-top:6px">' + (waiting ? 'Headline ' + (p.live + 1) + ' is live. Do nothing and it stays.' : p.status === "picked" ? 'You picked headline ' + (p.live + 1) + '.' : 'You kept headline ' + (p.live + 1) + '.') + '</p>' +
-      p.options.map(function (o, i) { return '<div class="hlo' + (i === p.live ? ' live' : '') + '"><b>' + esc(o.headline) + '</b>' + (o.subhead ? '<small>' + esc(o.subhead) + '</small>' : '') +
-        (i === p.live ? '<span class="lv">✅ Live now</span>' : '<div class="btns"><button class="b pri" data-pulsepick="' + i + '" data-week="' + p.week + '">Use this one</button></div>') + '</div>'; }).join("") +
-      (waiting ? '<div class="btns"><button class="b" data-pulsekeep="' + p.week + '">Keep ' + (p.live + 1) + '</button></div>' : '');
-    return acc("pulse", title, waiting ? 1 : "", inner, waiting); }
-  document.addEventListener("click", function (e) { var el = e.target.closest("[data-pulsepick],[data-pulsekeep]"); if (!el) return;
-    var keep = el.hasAttribute("data-pulsekeep"), wk = +(keep ? el.dataset.pulsekeep : el.dataset.week), i = keep ? null : +el.dataset.pulsepick;
-    (keep ? Promise.resolve(true) : confirmBox("Swap in headline " + (i + 1) + "?", '<p class="p">The robot puts it in the Week ' + wk + ' Pulse. Live on MAFFL HQ in about 3 minutes.</p>', "Swap it in")).then(function (yes) { if (!yes) return; busy(1);
-      api("deskact", Object.assign(creds(), keep ? { op: "pulsekeep", target: "", week: wk } : { op: "pulsepick", target: "", week: wk, pick: i })).then(function (r) { busy(0);
-        toast(r.ok ? (keep ? "Kept ✓" : "📰 Swapping it in… live in ~3 min") : (r.error || "Didn't work")); DESK = null; loadDesk().then(drawDesk); loadDeskLog(); })
-        .catch(function () { busy(0); toast("Couldn't reach the league server"); }); }); });
+    if (DESKMODE && ME && ME.commish && !DK.open) { openDesk(); DK.secs.espn = true; drawDesk(); } }
   function deskTodo() {
     if (!ME || !ME.commish) return 0; var d = DESK || {};
     return deskOpenPerks().length + deskReview().length + (d.access || []).length + (d.locked || []).length + ((d.signin || {}).claims || []).length + espnNow().length + (d.sync && d.sync.last && d.sync.last.ok === false ? 1 : 0) +
-      (d.awards || []).filter(function (a) { return a.status === "PENDING"; }).length + (pulseOpen(d) ? 1 : 0) + testTodos();
+      (d.awards || []).filter(function (a) { return a.status === "PENDING"; }).length + testTodos();
   }
   // 🧪 Test to-dos (commish 12/5, for trying the 🔔 icon badge): kept on this phone only, never sent to the server.
   function testTodos() { if (!testMode()) return 0; try { return Math.max(0, parseInt(localStorage.getItem("maffl_lab_testtodo"), 10) || 0); } catch (e) { return 0; } }
@@ -5975,7 +5958,6 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function deskTodoHTML(d) {
     var n = deskTodo(), h = "";
     if (!n) h += '<div class="dsk clear">✅ <b>All clear.</b> Nothing waiting on you.</div>';
-    h += pulseHTML(d);
     var tt = testTodos(); if (tt) h += acc("tt", "🧪 Test to-dos · this phone only", tt, Array.apply(null, Array(tt)).map(function (x, i) {
       return '<div class="ditem"><b>Test to-do ' + (i + 1) + '</b><div class="btns"><button class="b pri" data-tt="1">✓ Done</button></div></div>'; }).join(""), 1);
     var ps = deskOpenPerks(); if (ps.length) h += acc("perks", "🎟️ Perks to approve", ps.length, ps.map(function (p) { return perkCard(p, true); }).join(""), 1);
@@ -8017,7 +7999,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var o = store("maffl_lab_owner"); if (!window.__EARLY || !o) return false;
     FASTDESK = true; ME = BY_OWNER[norm(o)] || { owner: o, team: o }; ME.commish = true; DESKMODE = true;
     try { DESK = JSON.parse(store("maffl_lab_deskjson") || "null"); } catch (e) {}
-    DK.open = true; DK.secs = { pulse: true, espn: true }; DK.days = 2; drawDesk(); loadDesk().then(function () { $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
+    DK.open = true; DK.secs = { espn: true }; DK.days = 2; drawDesk(); loadDesk().then(function () { $("dkupd").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }); loadDeskLog();
     EARLY_SUM.then(function (r) { if (!r || !r.ok) return; if (r.token) { store("maffl_lab_pin", r.token); delete r.token; } SUM = sumFix(r); saveSum(r); ME.commish = !!r.commish; commishSave(ME.commish); deskMode(r.mode); deskBadge(); })
       .catch(function () { $("dkupd").textContent = "Couldn't reach the league server"; });
     return true;

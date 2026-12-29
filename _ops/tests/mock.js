@@ -518,12 +518,8 @@ function create(opts) {
 }
 
 function serve(port) {
-  let mock = create({ mode: process.env.MOCK_MODE }); // MOCK_MODE=desk: desk-only mode, cleaned, with a sample headline pick
-  if (process.env.MOCK_MODE === "desk") { mock.prop("DESK_KEY", "k"); mock.tick();
-    mock.post({ action: "pulseopts", key: "k", week: 11, options: [
-      { headline: "Sarge's Squad (Nick) scored 215.26, the highest Lower score since 2025, and took Lower's points lead.", subhead: "Turkey Hat Conglomerate (Ed) is the last team standing in Upper's Survivor." },
-      { headline: "Turkey Hat Conglomerate (Ed) is the last team standing in Upper's Survivor.", subhead: "Sarge's Squad (Nick) put up 215.26 and grabbed Lower's points lead." },
-      { headline: "215.26: Nick's Sarge's Squad posts Lower's best week since 2025.", subhead: "Ed outlasts Fetrow in Upper's Survivor." }] }); }
+  let mock = create({ mode: process.env.MOCK_MODE }); // MOCK_MODE=desk: desk-only mode, cleaned
+  if (process.env.MOCK_MODE === "desk") { mock.prop("DESK_KEY", "k"); mock.tick(); }
   const DELAY = {}; String(process.env.MOCK_DELAY || "").split(",").forEach((x) => { const [k, v] = x.split(":"); if (k && v) DELAY[k.trim()] = +v; });
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x"), send = (code, obj) => { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Cache-Control": "no-store" }); res.end(typeof obj === "string" ? obj : JSON.stringify(obj)); };
