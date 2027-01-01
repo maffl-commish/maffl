@@ -1,6 +1,7 @@
 # ============================================================
 # MAFFL Pulse week checker
-# VERSION: 0.3 (2026-12-12): postseason weeks (15-17): previews = every MAFFL game in the facts file, none after Week 17
+# VERSION: 0.4 (2027-01-01): `edition` (The Tuesday Edition, MAFFL HQ's front page, recipe §4c) is required from Week 17, 2026 on
+#          0.3 (2026-12-12): postseason weeks (15-17): previews = every MAFFL game in the facts file, none after Week 17
 #          0.2 (2026-12-10): commish notes (_ops/pulse_notes/YYYY_WeekWW.md) MUST MENTION lines are ERRORs if missing
 #          0.1 (2026-10-06)
 #
@@ -23,6 +24,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 YEAR = 2026
+FIRST_EDITION = 17   # 2026; set to 1 for 2027
 LAST_REG_WEEK = 14   # Weeks 15-17 are the postseason (recipe §4b)
 GHOST = "MAFFL Ghost"
 COMMISH_TEAM = "Bad Attitude Gang"
@@ -175,6 +177,33 @@ def main(w):
                 opts = [o.strip() for o in mm.group(1).split("|") if o.strip()]
                 if opts and not any(o in story for o in opts):
                     errors.append(f"Commish note: the headline, subhead or news reel must mention {' or '.join(repr(o) for o in opts)} ({os.path.relpath(notes_path, root)}).")
+    # The Tuesday Edition (recipe §4c): the front page on MAFFL HQ's Home. Week 16 was the first one written.
+    ed = wk.get("edition")
+    if not ed and w >= FIRST_EDITION:
+        errors.append("`edition` is missing: it's the front page on MAFFL HQ's Home and the League chat headline (recipe §4c).")
+    if ed:
+        def length(label, text, most):
+            if not (text or "").strip():
+                errors.append(f"edition: {label} is empty.")
+            elif len(text) > most:
+                errors.append(f"edition: {label} is {len(text)} characters (max {most}): “{text[:60]}…”")
+        length("headline", ed.get("headline"), 60)
+        length("deck", ed.get("deck"), 130)
+        paras, stories = ed.get("story") or [], ed.get("stories") or []
+        if not (2 <= len(paras) <= 3):
+            errors.append(f"edition: the lead story has {len(paras)} paragraphs (needs 2–3).")
+        if not (4 <= len(stories) <= 5):
+            errors.append(f"edition: {len(stories)} more stories (needs 4–5).")
+        for k, s in enumerate(stories, 1):
+            length(f"story {k}'s kicker", s.get("kicker"), 24)
+            length(f"story {k}'s headline", s.get("headline"), 42)
+            if not s.get("body"):
+                errors.append(f"edition: story {k} has no body.")
+            elif len(s["body"].split()) > 80:
+                warns.append(f"edition: story {k} runs {len(s['body'].split())} words (aim for 70 or fewer).")
+        low = [r["team"] for r in (wk.get("lowerTier") or []) if r.get("team") and r["team"] != GHOST]
+        if stories and not any(t in (s.get("body") or "") for s in stories for t in low):
+            warns.append("edition: no story is about a Lower team (recipe §4c wants at least one).")
     blob = json.dumps(wk, ensure_ascii=False)
     for bad in ("NEEDS COMMISH", "CONFIRM", "TODO", "placeholder"):
         if bad in blob:

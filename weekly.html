@@ -1523,7 +1523,7 @@
     </div>
     <div class="page-header__meta" aria-label="Weekly Pulse version metadata">
       <span class="meta-pill">v6.3</span>
-      <span class="meta-pill">Last Updated December 29, 2026</span>
+      <span class="meta-pill">Last Updated January 1, 2027</span>
     </div>
   </header>
 </div>
@@ -1584,6 +1584,8 @@
  * Optional `results`: array of games for the Results card (see renderResultsCard).
  * Optional `matchupPreviews`: next week's games; only highlight:true entries render.
  * Optional `subhead`: one sentence under the headline (≤160 chars; headline ≤120).
+ * Optional `edition`: MAFFL HQ's front page, { headline, deck, story:[…], stories:[{ kicker, headline, body }] }
+ *   (robot recipe §4c). This page doesn't draw it; the app does.
  * Optional `coachOfWeek`: { upper, lower, couldHaveWon, note } — see renderCoachCard. upper/lower =
  *   { team, owner, leftOnBench, scored, best, runnersUp:[{team,leftOnBench}], out:[{team,reason}] } or null;
  *   couldHaveWon = [{ team, tier, opponent, lostBy, leftOnBench }].
@@ -1618,6 +1620,27 @@ const WEEKS = [
     dateString: "Dec 29, 2026",
     headline: "Marco Clair Kardiac Attack (Dave) scored 192.96 and meets Bad Attitude Gang (Mike) for the Upper title.",
     subhead: "Dave beat Jake's Jagoffs (Jake) by 57.16; Mike's 173.36 ended Happy Valley Hammer Time (Tony), and Dave won their Week 12 meeting.",
+    /* THE TUESDAY EDITION (recipe §4c): the front page on MAFFL HQ's Home. Same facts as the results, news reel and facts file, told as a paper. */
+    edition: {
+      headline: "It's Mike against Dave for the title",
+      deck: "Both semifinals were blowouts. One game is left to decide the 2026 champion.",
+      story: [
+        "Marco Clair Kardiac Attack (Dave) scored 192.96, the most of anyone this week, and beat Jake's Jagoffs (Jake) by 57.16. S. Perine's 28.6 and G. Pickens' 21.3 led the way.",
+        "Bad Attitude Gang (Mike) had it nearly as easy. J. Allen's 32.14 and S. Rattler's 30.52 carried a 173.36-122.78 win over Happy Valley Hammer Time (Tony).",
+        "Dave won their Week 12 meeting, 164.56-150.76, and leads the all-time series 13-8. Both have waited a while for another title: Mike's last was 2016, Dave's was 2012. The champion earns +15 credits and the runner-up +12."
+      ],
+      stories: [
+        { kicker: "Relegation Showdown", headline: "Reindeer survive!",
+          body: "Reilly's Reindeer (Joe) finished a 2-0 sweep of Turkey Hat Conglomerate (Ed), 139.88-125.54, and stays in Upper for 2027. D. Swift's 20.0 and B. Allen's 19.0 did the work. It was there for Ed, too: A. Estime's 20.7 sat on the bench behind K. Monangai's 6.3, and the best lineup wins by 0.06." },
+        { kicker: "Promotion Showdown", headline: "Troz is going back up",
+          body: "Fightin Ferrets (Troz) put up 174.94 to finish off Tommy Phamclub (Sam), 2-0, and takes the last spot in Upper for 2027. J. Allen led the way with 32.14. Sam stays in Lower." },
+        { kicker: "Lower title", headline: "Nick forces a Game 3",
+          body: "Sarge's Squad (Nick) beat The Best in The 'Burgh (Ben) 144.64-108.98 to tie the series 1-1. Both are moving up either way, so Week 17 is for the Lower title and +15 credits. Neither has won a MAFFL title yet." },
+        { kicker: "Can you believe this?", headline: "Dom's best score never left the bench",
+          body: "Steel City Champyinz (Dom) left B. Allen's 19.0 on the bench. No starter scored that many, and two of them, S. Barkley and M. Green, didn't play." }
+      ]
+    },
+
     latestChange: "Both Individual High leads held: J. Allen's 32.14 fell short of D. Maye's 47.46 in Upper and Josh Allen's 46.82 in Lower. Every other award was already final.",
 
     /* Standings are FINAL (regular season ended in Week 14); copied unchanged from Week 15 per the facts file.

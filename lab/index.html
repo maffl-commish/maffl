@@ -650,6 +650,25 @@
   .frow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--border);font-size:14px;line-height:1.35}.frow:first-child{border-top:0}
   .cd{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.cd b{font:800 64px/1 var(--display);color:var(--loss)}.cd small{font:600 14px var(--body);color:var(--muted)}
   .ofr{padding:10px 0;border-top:1px solid var(--border)}.ofr:first-child{border-top:0}
+  /* 🗞️ The Tuesday Edition (1/1/2027): a paper look, serif headlines on a warm page, so it reads as something published */
+  .dcard.edc{background:#fdfbf5}.ed,.edp{--serif:Georgia,"Times New Roman","Noto Serif",serif;color:#1c2330}
+  .edm{text-align:center;border-top:3px solid var(--navy);border-bottom:1px solid var(--navy);padding:7px 0 0;margin-top:2px}
+  .edn{font:700 25px/1.1 Georgia,"Times New Roman","Noto Serif",serif;letter-spacing:-.01em;color:var(--navy)}.edm.big .edn{font-size:33px}
+  .edd{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--navy);margin-top:6px;padding:4px 2px;font:600 13px var(--body);color:var(--ink2)}
+  .edl,.eds{width:100%;background:none;border:0;text-align:left;padding:0;color:inherit}
+  .edl{display:block;padding:12px 0 2px}.edh{display:block;font:700 31px/1.1 Georgia,"Times New Roman","Noto Serif",serif!important;letter-spacing:-.015em;color:#131c2b}
+  .edk{display:block;font:400 16px/1.4 Georgia,"Times New Roman","Noto Serif",serif!important;color:var(--ink2);margin-top:8px}
+  .ed .frow.eds{display:block;padding:9px 0;border:0;border-top:1px solid #d9d3c3;border-radius:0}
+  .edkick{display:block;font:700 13px var(--body);color:var(--gold-dark)}
+  .edsh{display:block;font:700 18px/1.2 Georgia,"Times New Roman","Noto Serif",serif!important;color:#131c2b;margin-top:1px}.edsb{display:block;font:400 15px/1.35 Georgia,"Times New Roman","Noto Serif",serif;margin-top:1px}
+  .dcard.tight .edh{font-size:26px!important}.dcard.tight .edk{font-size:15px!important;margin-top:6px}.dcard.tight .edsh{font-size:16px!important}.dcard.tight .edn{font-size:22px}
+  .edbrk{display:flex;justify-content:space-between;align-items:center;background:var(--loss);color:#fff;border-radius:6px;padding:7px 12px;margin-top:4px}.edbrk b{font:700 17px var(--display);letter-spacing:.02em}.edbrk span{font:600 13px var(--body)}
+  .edp{background:#fdfbf5;margin:0 -14px;padding:4px 18px 20px}.edp>p,.edst p{font:400 17px/1.55 Georgia,"Times New Roman","Noto Serif",serif;margin-top:12px;color:#1c2330}
+  .edp h2.edh{font-size:36px!important;margin-top:16px}.edp p.edk{font-size:18px!important;padding-bottom:12px;border-bottom:1px solid #d9d3c3}
+  .edst{border-top:1px solid #d9d3c3;margin-top:18px;padding-top:12px}.edst.cont{border-top:0;margin-top:0;padding-top:0}.edst h3{font:700 23px/1.15 Georgia,"Times New Roman","Noto Serif",serif;color:#131c2b;margin-top:2px}.edst p{margin-top:6px}
+  .edfin{border-top:1px solid #d9d3c3;margin-top:18px;padding-top:4px}.edfin .edkick{margin-top:12px}
+  .edg{padding:9px 0;border-top:1px solid #e7e2d4;font:400 15px/1.4 var(--body)}.edg>div{display:flex;justify-content:space-between;gap:10px}.edg small{display:block;font-size:14px;color:var(--ink2);margin-top:3px}.edg i{font-style:normal;font-weight:700;color:var(--gold-dark)}
+  .edchat{display:block;width:100%;text-align:left;background:#fdfbf5;border:1px solid #d9d3c3;border-radius:12px;padding:8px 12px 10px;margin-top:4px;color:inherit}.edchat .edn{font-size:18px}.edchat .edsh{margin-top:6px}.edchat .go{display:block;font:700 14px var(--body);color:var(--gold-dark);margin-top:6px}
   .dcard.nope{animation:nope .35s}
   @keyframes nope{25%{transform:translateY(-18px)}60%{transform:translateY(4px)}}
   @keyframes shake{20%{transform:translateX(-10px)}45%{transform:translateX(8px)}70%{transform:translateX(-4px)}}.dcard.shake{animation:shake .35s}
@@ -2356,7 +2375,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // and it ends with "You're caught up". Things that need you (trades, the desk, dues) lead the feed.
   var SERIES = { // id prefix → group, rank inside the group (lower = first)
     math: ["you", 0], alert: ["league", 0], perk: ["league", 1], deal: ["league", 1], result: ["you", 1], next: ["you", 2], msgs: ["you", 3], surv: ["you", 4], div: ["you", 5], need: ["you", 2], series: ["you", 2], bracket: ["league", 0], clinch: ["league", 0], big: ["league", 1], movers: ["league", 4], wire: ["you", 6],
-    deadline: ["league", 1], tier: ["league", 2], awards: ["league", 3], coach: ["league", 3], high: ["league", 4], elite5: ["league", 5], credits: ["league", 7], other: ["league", 8],
+    news: ["league", -2], ed: ["league", -1], deadline: ["league", 1], tier: ["league", 2], awards: ["league", 3], coach: ["league", 3], high: ["league", 4], elite5: ["league", 5], credits: ["league", 7], other: ["league", 8],
     records: ["league", 6],
     review: ["you", 0], gotw: ["play", 1], pay: ["play", 2], names: ["play", 2], poll: ["play", 2], quiz: ["play", 3], throwback: ["vault", 1], history: ["vault", 2], owner: ["vault", 2], tidbit: ["vault", 3] };
   var BUDGET = { you: 7, league: 10, play: 3, vault: 4 }, BUDGET_OFF = { you: 3, league: 4, play: 4, vault: 7 };
@@ -2410,7 +2429,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // after the week's games (Week 1 → Tue Sep 15, 2026, 5 AM ET): The Edition Tue 5 AM, Play Tue 5 PM, Vault Wed 5 AM,
   // Preview Thu 5 PM, Weekend Fri 5 PM. A card waits until its drop; instant cards (offers, chats, polls, key dates,
   // alerts, perk news, waivers, Tonight's math) go out when they happen. Off-season: no waiting.
-  var DROP_OF = { result: "ed", series: "ed", bracket: "ed", surv: "ed", div: "ed", movers: "ed", need: "prev", big: "prev", tier: "ed", credits: "ed", awards: "ed", coach: "ed", high: "ed", elite5: "ed", other: "ed",
+  var DROP_OF = { ed: "ed", result: "ed", series: "ed", bracket: "ed", surv: "ed", div: "ed", movers: "ed", need: "prev", big: "prev", tier: "ed", credits: "ed", awards: "ed", coach: "ed", high: "ed", elite5: "ed", other: "ed",
     gotw: "play", quiz: "play", throwback: "vault", pay: "vault", names: "vault", next: "prev", history: "prev", tidbit: "wknd", owner: "wknd", records: "wknd" };
   var DROP_H = { ed: 0, play: 12, vault: 24, prev: 60, wknd: 84 };
   function nowMs() { var o = Number(testPin("maffl_lab_now")) || 0; return o || Date.now(); } // 🧪 Test mode can pin "now" (maffl_lab_now)
@@ -2669,6 +2688,92 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (!!c !== had) { renderHome(); return; }
     var el = document.querySelector('#hstack .fslot[data-now] .dbody'); if (c && el) { var tmp = document.createElement("div"); tmp.innerHTML = cardHTML(c, 0); var nb = tmp.querySelector(".dbody"); if (nb) el.innerHTML = nb.innerHTML; }
   }
+  // ---------- 🗞️ The Tuesday Edition + 🚨 Breaking news (commish 1/1/2027: cards give news, but it should
+  // feel like reading something newly published) ----------
+  // One dated front page a week for the whole league, first on Home the day you first see it, then in its normal spot until
+  // next Tuesday (and for a week after the switch to off-season). It takes the 📣 tier headline's place. Words come from the
+  // week's `edition` object in weekly.html (written by the Tuesday robot, recipe §4c); older weeks fall back to that week's
+  // headline and news reel. If the robot hasn't published by noon ET Tuesday, the daily run's lines fill in.
+  var ED_NAME = "The Tuesday Edition", ED_WAIT = 7 * 3600e3, ED_KEEP = 7 * 864e5;
+  function edOf(w) {
+    if (!w || !w.weekNumber) return null;
+    var e = w.edition || {}, str = function (x) { return String(x || "").trim(); }, out = { wk: w.weekNumber, date: w.dateString || "", head: str(e.headline) || str(w.headline), deck: str(e.headline) ? str(e.deck) : str(w.subhead), story: (Array.isArray(e.story) ? e.story : []).map(str).filter(Boolean), items: [] };
+    if (!out.head) return null;
+    (Array.isArray(e.stories) ? e.stories : []).forEach(function (s) { if (s && (str(s.headline) || str(s.body))) out.items.push({ k: str(s.kicker), h: str(s.headline), b: str(s.body) }); });
+    if (!out.items.length) (w.newsReel || []).forEach(function (s) { (typeof s === "string" ? [s] : s.items || []).forEach(function (it) { out.items.push({ k: s.section || "", h: "", b: str(it) }); }); });
+    if (!out.items.length && w.fromDaily) {
+      newsList().filter(function (n) { return n.wk === w.weekNumber; }).forEach(function (n) { var t = newsText(n); if (t) out.items.push({ k: t.k, h: t.h, b: t.b }); });
+      [["U", "Upper"], ["L", "Lower"]].forEach(function (p) { ["hot", "cold"].forEach(function (k) { var l = tierLine(p[0], k); if (l) out.items.push({ k: p[1], h: "", b: l }); }); });
+    }
+    return out;
+  }
+  function edDay(d, long) { var x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString("en-US", long ? { weekday: "long", month: "long", day: "numeric", year: "numeric" } : { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
+  function edOut(w) { return !!w && (!w.fromDaily || nowMs() >= weekTue(w.weekNumber) + ED_WAIT); } // published? (a week built from the daily run waits for the robot until noon)
+  function edDayKey() { return new Date(nowMs()).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); }
+  function edReadKey(id) { return "maffl_ed_read_" + id + "_" + norm(ME.owner); }
+  // First on Home until the day after you first saw it; after that it takes its place in the feed like any card.
+  function edFresh(id) { var r = store(edReadKey(id)); return !r || r === edDayKey(); }
+  function edMast(e, big) { return '<div class="edm' + (big ? ' big' : '') + '"><div class="edn">' + ED_NAME + '</div><div class="edd"><span>Week ' + e.wk + '</span><span>' + esc(edDay(e.date, big)) + '</span></div></div>'; }
+  function edCard() {
+    if (!W || W !== LATEST || !edOut(W)) return null;
+    var e = edOf(W), rel = weekTue(W.weekNumber), id = "ed:" + W.weekNumber; if (!e) return null;
+    if (offSeason()) { if (nowMs() > rel + ED_KEEP || boxGet("clr", W.weekNumber)[id] || boxGet("pin", W.weekNumber)[id]) return null; } // handled before the switch: it stays handled
+    return { id: id, at: new Date(rel).toISOString(), scope: "league", first: edFresh(id), c: { eb: "🗞️ " + ED_NAME + " · Week " + e.wk, t: e.head, cls: "edc", mast: true, face: '<div class="fc ed">' + edMast(e) +
+      '<button class="edl" data-ed="' + e.wk + '"><span class="edh">' + fmtText(e.head) + '</span>' + (e.deck ? '<span class="edk">' + fmtText(e.deck) + '</span>' : '') + '</button>' +
+      '<div class="frows">' + e.items.slice(0, 3).map(function (s) { return '<button class="frow eds" data-ed="' + e.wk + '"><span class="edkick">' + esc(s.k) + '</span><span class="' + (s.h ? 'edsh' : 'edsb') + '">' + fmtText(s.h || String(s.b).split(/(?<=[.!?])\s/)[0]) + '</span></button>'; }).join("") + '</div>' +
+      '<div class="btns"><button class="b pri" data-ed="' + e.wk + '">Read the full edition ›</button></div></div>' } };
+  }
+  // The full paper: lead story, every other story, all the finals, next week's games.
+  function edSheet(wk) {
+    var w = WEEKS.filter(function (x) { return x.weekNumber === +wk; })[0], e = edOf(w); if (!e) return '<h2 class="sht">' + ED_NAME + '</h2><div class="card"><p>That edition isn\'t here yet.</p></div>';
+    var P = function (t) { return '<p>' + fmtText(t) + '</p>'; }, kick = "";
+    var h = '<div class="edp">' + edMast(e, true) + '<h2 class="edh">' + fmtText(e.head) + '</h2>' + (e.deck ? '<p class="edk">' + fmtText(e.deck) + '</p>' : '') + e.story.map(P).join("") +
+      e.items.map(function (s) { var k = s.k && s.k !== kick ? '<div class="edkick">' + esc(s.k) + '</div>' : ''; kick = s.h ? "" : s.k; return '<div class="edst' + (k ? '' : ' cont') + '">' + k + (s.h ? '<h3>' + fmtText(s.h) + '</h3>' : '') + (s.b ? P(s.b) : '') + '</div>'; }).join("");
+    var R = (w.results || []).filter(function (g) { return g && g.teamA; });
+    if (R.length) h += '<details class="fold2 edfin"><summary>Every score from Week ' + e.wk + ' ›</summary>' + [["U", "Upper"], ["L", "Lower"]].map(function (p) { var L = R.filter(function (g) { return g.tier === p[0]; }); if (!L.length) return "";
+        return '<div class="edkick">' + p[1] + '</div>' + L.map(function (g) { return '<div class="edg"><div><b>' + esc(g.teamA) + '</b><b>' + f2(g.scoreA) + '</b></div><div><span>' + esc(g.teamB) + '</span><span>' + f2(g.scoreB) + '</span></div>' + (g.tag && g.tag !== "No stakes" || g.note ? '<small>' + [g.tag && g.tag !== "No stakes" ? '<i>' + esc(g.tag) + '</i>' : '', g.note ? fmtText(g.note) : ''].filter(Boolean).join(" · ") + '</small>' : '') + '</div>'; }).join(""); }).join("") + '<button type="button" class="f2less">Show less ⌃</button></details>';
+    var N = W === w && !offSeason() ? (w.matchupPreviews || []).filter(function (m) { return m.highlight; }) : [];
+    if (N.length) h += '<div class="edst"><div class="edkick">On deck in Week ' + (e.wk + 1) + '</div>' + N.slice(0, 5).map(function (m) { return '<div class="edg"><div><b>' + esc(m.teamA) + ' v ' + esc(m.teamB) + '</b></div>' + (m.note ? '<small>' + fmtText(m.note) + '</small>' : '') + '</div>'; }).join("") + '</div>';
+    return h + '<div class="btns">' + (chatOn() && W === w ? '<button class="b" data-edchat="1">💬 League chat</button>' : '') + '<button class="b" data-lgo="news">Past editions ›</button></div></div>';
+  }
+  // League → The Tuesday Edition: every week's paper, newest first.
+  function edList() {
+    var L = WEEKS.slice().sort(function (a, b) { return b.weekNumber - a.weekNumber; }).filter(function (w) { return edOut(w) && edOf(w); });
+    return L.length ? '<p class="meta" style="margin:10px 2px 0">A new one every Tuesday in season.</p><div class="card glist">' + L.map(function (w) { var e = edOf(w);
+      return '<button class="row lsr" data-ed="' + e.wk + '"><div style="flex:1;min-width:0;text-align:left"><div class="meta">Week ' + e.wk + ' · ' + esc(edDay(e.date)) + '</div><div class="nm edsh">' + esc(e.head) + '</div></div><span class="rv">›</span></button>'; }).join("") + '</div>'
+      : '<div class="card"><p>The first edition comes out the Tuesday after Week 1.</p></div>';
+  }
+  document.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-ed],[data-edchat]"); if (!t || e.target.closest(".at")) return;
+    if (t.dataset.edchat) { closeSheet(); openChat("league"); return; } openSheet("edition", +t.dataset.ed); var sb = $("sb"); if (sb) sb.scrollTop = 0; });
+  // 🚨 Breaking news: what the backend's DAILY.news found decided in Weeks 15–17 (title, semifinals, Showdowns, every series),
+  // as facts; the words are here. One card for all of it, the biggest first. It steps aside once that week's edition is out,
+  // which tells the same story in full. Home only: it isn't posted in League chat (no card that repeats a chat post).
+  function newsList() { return ((DLY && DLY.news) || []).filter(function (n) { return n && n.w && n.l; }); }
+  function newsText(n) {
+    var a = shortOf(n.w.owner) || n.w.team, b = shortOf(n.l.owner) || n.l.team, ta = n.w.team, tb = n.l.team, y = psYr(), sc = n.ws != null ? f2(n.ws) + "–" + f2(n.ls) : "", ser = n.sw ? n.sw + "–" + n.sl : "", by = " beat " + tb + (sc ? ", " + sc : "");
+    var T = { final: ["Championship", a + " won the title!", ta + by + ". " + a + " is the " + y + " MAFFL champion."],
+      semi: ["Semifinal", a + " is playing for the title", ta + by + ", and goes to the Week 17 championship."],
+      wc: ["Wild Card", a + " is into the semifinals", ta + by + ", and moves on to Week 16."],
+      third: ["3rd place", a + " took 3rd place", ta + by + "."],
+      relegation: ["Relegation Showdown", a + " survived!", ta + " won the Relegation Showdown " + ser + " and stays in Upper for " + (y + 1) + ". " + tb + " goes down to Lower."],
+      promotion: ["Promotion Showdown", a + " is moving up!", ta + " won the Promotion Showdown " + ser + " and plays in Upper in " + (y + 1) + ". " + tb + " stays in Lower."],
+      lower: ["Lower title", a + " won the Lower title", ta + " took the series " + ser + " over " + tb + ". Both move up to Upper for " + (y + 1) + "."],
+      place7: ["Playing for 7th", a + " finished 7th", ta + " took the series " + ser + " over " + tb + "."],
+      place11: ["Playing for 11th", a + " finished 11th", ta + " took the series " + ser + " over " + tb + "."] }[n.k];
+    return T ? { k: T[0], h: T[1], b: T[2] } : null;
+  }
+  var NEWS_ORD = ["final", "relegation", "promotion", "semi", "lower", "wc", "third", "place7", "place11"];
+  function newsCard() {
+    var now = nowMs(), out = {}; WEEKS.forEach(function (w) { if (!w.fromDaily || edOut(w)) out[w.weekNumber] = 1; });
+    var L = newsList().filter(function (n) { return !out[n.wk] && now - new Date(n.at).getTime() < 3 * 864e5 && newsText(n); })
+      .sort(function (x, y) { return NEWS_ORD.indexOf(x.k) - NEWS_ORD.indexOf(y.k); }); if (!L.length) return null;
+    var top = L[0], t = newsText(top), at = L.reduce(function (m, n) { return n.at > m ? n.at : m; }, ""), id = "news:" + top.key;
+    return { id: id, at: at, scope: "league", first: edFresh(id), c: { eb: "🚨 Breaking news", t: t.h, cls: "edc", mast: true, face: '<div class="fc ed">' +
+      '<div class="edbrk"><b>Breaking news</b><span>' + esc(new Date(top.at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })) + '</span></div><div class="edkick" style="margin-top:14px">' + esc(t.k) + '</div>' +
+      '<h3 class="edh">' + esc(t.h) + '</h3><p class="edk">' + esc(t.b) + '</p>' + (top.live ? '<p class="fs">Every player in it is done. Scores go official Tuesday morning.</p>' : '') +
+      (L.length > 1 ? '<div class="frows">' + L.slice(1, 4).map(function (n) { var x = newsText(n); return '<div class="frow eds"><span class="edkick">' + esc(x.k) + '</span><span class="edsh">' + esc(x.h) + '</span></div>'; }).join("") + '</div>' : '') +
+      '<div class="btns"><button class="b" data-lgo="post:' + (top.tier === "L" ? "L" : "U") + '">🏆 ' + PS_NAME + ' ›</button></div></div>' } };
+  }
   // 📲 Second Home Screen nudge (commish 12/21: "Add the second nudge"; most first visits came from phone browsers): on a
   // phone browser, once the welcome is done, one small card on Home with the steps for that phone. Gone for good after
   // Done, Save or "Not now", or once MAFFL HQ opens from the Home Screen. Never on a computer or in the installed app.
@@ -2716,6 +2821,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       '<h3>Dues are due</h3><p class="fl">Pay the commish; he records it.</p><div class="btns"><button class="b" data-lgo="prizes:dues">💵 Dues tracker ›</button></div></div>' } });
     if (GOTW) all.push({ id: "gotw", play: !GOTW.voted, icon: "🗳️", scope: "league", c: GOTW }); // a game, not a chore: in the feed
     POLLS.forEach(function (p) { all.push({ id: "poll:" + p.id, play: !p.voted, icon: "📊", scope: p.scope, c: p }); }); // stays put after you vote, so you see the results
+    var EDC = edCard(), NWC = newsCard(); if (NWC) all.push(NWC); if (EDC) all.push(EDC); // 🗞️ the front page + 🚨 breaking news (also right after the off-season switch)
     if (offSeason()) offStories(all); else { // 🗓️ off-season: no week stories (commish 12/12)
     // stories, most personal first
     var lw = W.results.filter(function (x) { return isMe(x.ownerA) || isMe(x.ownerB); })[0];
@@ -2753,12 +2859,12 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       GROUPS.forEach(function (g) { g.cards.forEach(function (c) { if (qs.length < 1 && c.quiz && c.quiz.ref.indexOf("quiz:" + k) > 0 && qs.indexOf(c) < 0) qs.push(c); }); }); });
     var playQ = function (c) { all.push({ id: "quiz:" + c.quiz.ref, icon: "🎯", c: c, play: true, scope: "league" }); };
     if (qs[0]) playQ(qs[0]);
-    // 📣 Your tier this week: the headline + hot / cold (Claude's card lines when the daily run has them)
+    // 📣 Your tier this week: the headline + hot / cold (Claude's card lines when the daily run has them); only until the week's 🗞️ edition is out
     var tHead = tierLine(me.tier, "headline") || (me.tier === "U" ? W.headline : W.subhead) || "";
     var tHot = tierLine(me.tier, "hot"), tCold = tierLine(me.tier, "cold");
     if (!tHot) { var tt = TEAMS.filter(function (t) { return t.tier === me.tier && !/ghost/i.test(t.team); }), hot = tt.slice().sort(function (a, b) { return b.streak - a.streak; })[0], cold = tt.slice().sort(function (a, b) { return a.streak - b.streak; })[0];
       if (hot && hot.streak >= 2) tHot = hot.team + ": " + hot.streak + " straight wins, " + rec(hot) + "."; if (cold && cold.streak <= -2) tCold = cold.team + ": " + (-cold.streak) + " straight losses, " + rec(cold) + "."; }
-    if (tHead || tHot || tCold) all.push({ id: "tier", scope: me.tier, c: { eb: "📣 " + TN[me.tier] + " · Week " + W.weekNumber, t: "", face: '<div class="fc">' + (tHead ? '<h3>' + fmtText(tHead) + '</h3>' : '<h3>' + TN[me.tier] + ' this week</h3>') +
+    if (!EDC && (tHead || tHot || tCold)) all.push({ id: "tier", scope: me.tier, c: { eb: "📣 " + TN[me.tier] + " · Week " + W.weekNumber, t: "", face: '<div class="fc">' + (tHead ? '<h3>' + fmtText(tHead) + '</h3>' : '<h3>' + TN[me.tier] + ' this week</h3>') +
       '<div class="frows">' + (tHot ? '<div class="frow"><span>🔥</span><span style="flex:1">' + fmtText(tHot) + '</span></div>' : '') + (tCold ? '<div class="frow"><span>🧊</span><span style="flex:1">' + fmtText(tCold) + '</span></div>' : '') + '</div>' +
       '</div>' } });
     // 🗄️ Vault: a throwback + an 8 Ball a week; the off-season gets three of each (commish 11/7)
@@ -2841,6 +2947,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       return back(a) - back(b) || (b.rel === a.rel ? 0 : b.rel > a.rel ? 1 : -1) || gr(a) - gr(b) || a.rank - b.rank; });
     rest = levelPick(rest, later); // 🎚️ how many cards this owner gets (engagement levels, below)
     var NOWC = nowCard(), A2C = a2hsNudge(); // 🔴 your game, live, right under what needs you; 📲 the Home Screen nudge second
+    rest = rest.filter(function (x) { return x.first; }).concat(rest.filter(function (x) { return !x.first; })); // 🚨🗞️ news you haven't read leads
     INBOX = NEEDS.slice().concat(NOWC ? [NOWC] : [], rest.slice(0, 1), A2C ? [A2C] : [], rest.slice(1));
     var clr = boxGet("clr"), pin = boxGet("pin"); FEED_N = INBOX.length; FEED_ALL = INBOX.slice();
     INBOX = INBOX.filter(function (x) { return NEEDS.indexOf(x) >= 0 || x.now || (!clr[x.id] && !pin[x.id]); }); // things that need you can't be swiped away
@@ -2853,12 +2960,12 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // handled at least half your cards (3 at least), straight away in the current week; down a level after a week with none.
   // Read from this phone's own Save/Done record (no new tracker). Cards handed out this week stay put (no flicker when a
   // later drop lands); untouched ones leave with the week, as before. 🧪 Test mode can pin a level (maffl_lab_lvl).
-  var LV_CAP = [5, 10, 999], LV_TOP = ["math", "result", "next", "tier", "awards", "gotw"], REEL_LV = 2;
+  var LV_CAP = [5, 10, 999], LV_TOP = ["ed", "math", "result", "next", "tier", "awards", "gotw"], REEL_LV = 2;
   // 🎯 Playoff weeks (W 9–13 = Weeks 10–14): your race and the biggest game join the best five; What you need too in
   // Weeks 13–14, bumping the tier headline (commish 12/12: "Yes, bump it"). Awards and the Game of the Week vote go to Regular.
-  var LV_TOP_PO = ["math", "result", "next", "div", "big", "tier", "gotw", "awards"], LV_TOP_PO2 = ["math", "result", "next", "div", "need", "big", "gotw", "awards"];
-  var LV_TOP_PS = ["math", "result", "series", "bracket", "next", "tier", "awards", "gotw"]; // 🏁 postseason weeks: your series and the bracket join the best five
-  var LV_TOP_OFF = ["review", "throwback", "pay", "names", "poll", "owner", "tidbit"]; // 🗓️ off-season best-of order
+  var LV_TOP_PO = ["ed", "math", "result", "next", "div", "big", "tier", "gotw", "awards"], LV_TOP_PO2 = ["ed", "math", "result", "next", "div", "need", "big", "gotw", "awards"];
+  var LV_TOP_PS = ["ed", "math", "result", "series", "bracket", "next", "tier", "awards", "gotw"]; // 🏁 postseason weeks: your series and the bracket join the best five
+  var LV_TOP_OFF = ["ed", "review", "throwback", "pay", "names", "poll", "owner", "tidbit"]; // 🗓️ off-season best-of order
   function serOf(x) { return x.id.split(":")[0]; }
   function engWeek(wk) { var e = boxGet("eng", wk), h = Object.keys(boxGet("clr", wk)).length + Object.keys(boxGet("pin", wk)).length;
     return { h: Math.max(h, e.h || 0), d: e.d || 0, l: e.l }; } // l = the level that week ended on (none if the reel wasn't opened)
@@ -2880,7 +2987,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var po = pcPlay() && W.weekNumber <= 13, TOP = offSeason() ? LV_TOP_OFF : psPost() ? LV_TOP_PS : po ? (W.weekNumber >= 12 ? LV_TOP_PO2 : LV_TOP_PO) : LV_TOP;
     var tm = teamOf(ME.owner); if (!offSeason() && (tm.l > tm.w || (tm.tier === "U" && tm.rank > 6))) { // E (UX review 12/14): out of the race, Survivor and credits come sooner
       var ri = TOP.indexOf("result") + 1; TOP = TOP.slice(0, ri).concat(["surv", "credits"], TOP.slice(ri).filter(function (z) { return z !== "surv" && z !== "credits"; })); }
-    var free = function (x) { return /^(alert|deadline|clinch|deal)$/.test(serOf(x)); } /* 🤝 trades: everyone sees them (12/21) */, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
+    var free = function (x) { return /^(alert|deadline|clinch|deal|news)$/.test(serOf(x)); } /* 🤝 trades (12/21), 🚨 breaking news: everyone sees them */, isTop = function (x) { return TOP.indexOf(serOf(x)) >= 0; };
     var counted = function () { return out.filter(function (x) { return !free(x); }).length; };
     if (lv >= 2) out = rest.slice();
     else {
@@ -2983,7 +3090,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     scan(document);
   })();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitFeed(); });
-  function markSeen() { var x = INBOX[pos]; if (!x) { if (pos === INBOX.length && INBOX.length) nudge("inbox0", "You're caught up. How's the new app treating you?"); return; } var sn = seen(); if (!sn[x.id]) { sn[x.id] = 1; store(seenKey(), JSON.stringify(sn)); homeBadge(); drawDeck(true); } }
+  function markSeen() { var x = INBOX[pos]; if (!x) { if (pos === INBOX.length && INBOX.length) nudge("inbox0", "You're caught up. How's the new app treating you?"); return; } var sn = seen(); if (/^(ed|news):/.test(x.id) && !store(edReadKey(x.id))) store(edReadKey(x.id), edDayKey()); if (!sn[x.id]) { sn[x.id] = 1; store(seenKey(), JSON.stringify(sn)); homeBadge(); drawDeck(true); } }
   function cardHTML(x, hk) {
     var cl = clearable().length, nn = INBOX.length - cl;
     if (!x) return '<div class="dcard done-card">' + (cl ? '<div class="zero" style="background:var(--navy)">' + cl + '</div><h3 style="font:700 28px/1.1 var(--display);margin-top:10px">That\'s everything</h3>' +
@@ -2998,9 +3105,9 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     // League cards carry the crest and everyone's reactions; your own cards carry your team tag and no reactions (commish 11/7).
     var quiet = x.alert || /^⏰/.test(c.eb || "") || /^(alert|deadline|clinch)$/.test(serOf(x)); // dates and notices: no emoji row (UX review 12/14)
     var stamp = c.eb && !x.action ? '' : shared ? '<span class="stamp lg"><img src="../maffl-logo-192.png" alt="">' + (x.scope === "U" ? "Upper" : x.scope === "L" ? "Lower" : "League") + '</span>' : x.scope === "me" ? '<span class="stamp me">' + esc(teamOf(ME.owner).team) + '</span>' : '';
-    return '<div class="dcard' + (x.action ? ' actc' : '') + (x.play ? ' playc' : '') + (c.face ? ' facec' : '') + '"' + (shared ? DR("inbox:" + x.id) : '') + '>' +
-      '<div class="dhead"><div class="sec">' + stamp + (x.action ? '<span class="acttag">Needs you</span>' : x.play ? '<span class="playtag">🎯 Play</span>' : x.alert && !c.eb ? '<span class="acttag">Heads up</span>' : '') + '<span class="eb">' + esc(c.eb) + '</span></div>' +
-      (c.face ? '' : '<h3>' + fmtText(c.t) + '</h3>') + '</div>' +
+    return '<div class="dcard' + (x.action ? ' actc' : '') + (x.play ? ' playc' : '') + (c.face ? ' facec' : '') + (c.cls ? ' ' + c.cls : '') + '"' + (shared ? DR("inbox:" + x.id) : '') + '>' +
+      (c.mast ? '' : '<div class="dhead"><div class="sec">' + stamp + (x.action ? '<span class="acttag">Needs you</span>' : x.play ? '<span class="playtag">🎯 Play</span>' : x.alert && !c.eb ? '<span class="acttag">Heads up</span>' : '') + '<span class="eb">' + esc(c.eb) + '</span></div>' +
+      (c.face ? '' : '<h3>' + fmtText(c.t) + '</h3>') + '</div>') +
       '<div class="dbody' + (c.flush ? ' flush' : '') + '">' + (c.face || (c.quiz ? (c.pre || '') + quizBody(c.quiz) : c.body)) + '</div>' +
       (x.action || !shared || quiet ? '' : '<div class="dfoot"><div class="reacts">' + (REACTS[x.series] || REACTS[x.id] || REACTS.you).map(function (e) { return '<button>' + e + '</button>'; }).join("") + '</div><div class="whos"></div></div>') +
       (hk != null && NEEDS.indexOf(x) < 0 ? '<div class="cact"><button class="b" data-hact="pin">⭐ Save</button><button class="b pri" data-hact="clr">✓ Done</button></div>' : '') + '</div>';
@@ -3506,6 +3613,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   // Every League page: [key, icon, name, group, search words, short name]. Adding a page = one line here (plus its page code in
   // renderLeague); it joins League search and the icon grid as one more icon (commish 12/16, "At a glance": no lists, no button wall).
   var LPAGES = [["standings", "📊", "Standings", "now", "seeds divisions records wins losses table", "Standings"], ["post", "🏆", PS_NAME, "now", "playoffs postseason bracket scenarios what if series relegation promotion showdown", "Postseason"],
+    ["news", "🗞️", "The Tuesday Edition", "now", "news edition editions front page stories headlines newspaper pulse breaking", "Edition"],
     ["credits", "💳", "Credit Tracker", "now", "credits races balance leaders", "Credits"], ["dates", "🗓️", "Key Dates", "now", "calendar schedule deadlines dates", "Dates"],
     ["prizes", "💰", "Dues & Prizes", "now", "dues prizes money payouts paid owed earnings", "Dues"],
     ["rules", "📋", "Rules", "how", "rulebook constitution", "Rules"], ["week", "📅", "How a MAFFL week works", "how", "week lineups espn waivers free agents trades game days", "Your week"],
@@ -3570,7 +3678,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
       (page ? '<div class="btns" style="margin-top:14px"><button class="b pri" data-go="match">🗓️ Next season</button></div>' : '');
     return '<ul class="wkrhy' + (page ? ' page' : '') + '">' +
       row("🏈", "Game days (Thursday, Sunday, Monday):", " set your lineup on ESPN before kickoff, then watch your game live here on Match.") +
-      row("📊", "Tuesday: results.", " Scores go final, standings update, and the week\'s stories land on Home.") +
+      row("📊", "Tuesday: results.", " Scores go final, standings update, and The Tuesday Edition lands on Home.") +
       row("🤝", "All week: deals and talk.", " Trades, credit perks and chat happen here.") +
       row("📱", "Always on ESPN:", " lineups, free agents and waivers. Everything else is here.") + '</ul>' +
       (page ? '<div class="btns" style="margin-top:14px"><a class="b" href="' + espnUrl() + '" target="_blank" rel="noopener">Open ESPN</a><button class="b pri" data-go="match">⚔️ My game</button></div>' : '');
@@ -3582,6 +3690,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (k === "rules") return "The whole rulebook";
     if (k === "credits") { var cm = ctModel(ME.tier === "L" ? "L" : "U"), nl = cm ? cm.races.filter(function (r) { return r.k !== "surv" && r.lead && isMe(r.lead.owner); }).length : 0;
       return offSeason() ? "2026 winners" : nl ? "You lead " + nl + " race" + (nl === 1 ? "" : "s") : "Who leads each credit race"; }
+    if (k === "news") return "Every week's front page";
     if (k === "week") return "What happens here and what happens on ESPN";
     if (k === "post") return offSeason() ? "2026 final" : psSoon() ? "Opens in Week 10" : psPost() ? "Bracket & every series" : "Scenarios & What If";
     if (k === "prizes") { var d = lDues(), r = d && d.rows.filter(function (x) { return norm(x.owner) === norm(ME.owner); })[0];
@@ -4484,7 +4593,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     var P = psWeek(), U = S.tier === "U", rows = [], h3, eb, nm = function (t) { return t ? psNm(t, true) : "TBD"; }, nmL = function (t) { return nm(t).replace(/^You$/, "you"); }, meOf = function () { for (var i = 0; i < arguments.length; i++) if (arguments[i] && isMe(arguments[i].owner)) return true; return false; };
     var serRow = function (s) { return psRow(s.e, s.done ? '<b>' + nm(s.w) + '</b> won the ' + s.name + ' ' + Math.max(s.wa, s.wb) + '–' + Math.min(s.wa, s.wb) : s.name + ': ' + (s.n ? psSerLine(s, true) : '<b>' + nm(s.a) + '</b> v <b>' + nm(s.b) + '</b>') + (s.n ? ', Game ' + (s.n + 1) : ''), meOf(s.a, s.b)); };
     if (P >= 18) {
-      eb = "🏆 " + TN[S.tier] + " · " + psYr() + " final"; var moved = [];
+      eb = "🏆 " + (U ? "Upper" : "Lower") + " · " + psYr() + " final"; var moved = [];
       if (U) { var f = S.games[4], t3 = S.games[5]; if (!f.r) return null;
         h3 = (isMe(f.r[0].owner) ? "You won" : nm(f.r[0]) + " won") + " the " + psYr() + " championship";
         rows.push(psRow("🏆", 'Champion: <b>' + nm(f.r[0]) + '</b>', meOf(f.r[0]))); rows.push(psRow("🥈", 'Runner-up: <b>' + nm(f.r[1]) + '</b>', meOf(f.r[1])));
@@ -4774,6 +4883,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
         h += '<div class="pad">';
         if (LEAGUE_SUB === "rules") h += rulesSheet().replace('<div class="sh" style="padding-left:0"><h2>📋 Rulebook</h2></div>', '').replace('id="rq"', 'id="lrq" style="margin-top:10px"').replace('id="rlist"', 'id="lrlist"');
         else if (LEAGUE_SUB === "week") h += weekHTML(true);
+        else if (LEAGUE_SUB === "news") h += edList();
         else if (LEAGUE_SUB === "prizes") h += lPrizes();
         else if (LEAGUE_SUB === "dates") h += lDatesHTML();
         else if (LEAGUE_SUB === "rivals") h += lRivals();
@@ -5614,7 +5724,7 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function openSheet(kind, a, b, push) {
     if (kind === "rivalry" && isMe(b)) { var tmp = a; a = b; b = tmp; } // you're always on the left
     if (!push) stackS = []; stackS.push([kind, a, b]); tap("sheet", kind + (a && typeof a === "string" && a.length < 40 ? ":" + a : ""));
-    $("sb").innerHTML = kind === "player" ? playerSheet(a) : kind === "builder" ? builderSheet() : kind === "perk" ? perkSheet(a) : kind === "settings" ? settingsSheet() : kind === "owner" ? ownerSheet(a) : kind === "rules" ? rulesSheet(a) : kind === "rule" ? ruleSheet(a) : kind === "prizes" ? prizesSheet() : kind === "coach" ? coachSheet() : kind === "vault" ? vaultSheet(a) : kind === "box" ? boxSheet(a, b) : kind === "meaning" ? meaningSheet(a) : kind === "card" ? a : kind === "rivpick" ? rivPickSheet() : '<div class="rivsheet">' + rivalryFrame(a, b, "sheet") + '</div>'; $("sb").scrollTop = 0;
+    $("sb").innerHTML = kind === "player" ? playerSheet(a) : kind === "builder" ? builderSheet() : kind === "perk" ? perkSheet(a) : kind === "settings" ? settingsSheet() : kind === "owner" ? ownerSheet(a) : kind === "rules" ? rulesSheet(a) : kind === "rule" ? ruleSheet(a) : kind === "prizes" ? prizesSheet() : kind === "coach" ? coachSheet() : kind === "edition" ? edSheet(a) : kind === "vault" ? vaultSheet(a) : kind === "box" ? boxSheet(a, b) : kind === "meaning" ? meaningSheet(a) : kind === "card" ? a : kind === "rivpick" ? rivPickSheet() : '<div class="rivsheet">' + rivalryFrame(a, b, "sheet") + '</div>'; $("sb").scrollTop = 0;
     paint($("sb"));
     if (kind === "rules" && $("rq")) { var q = $("rq"); q.oninput = function () { $("rlist").innerHTML = ruleList(q.value); }; }
     $("sback").style.visibility = stackS.length > 1 ? "visible" : "hidden";
@@ -7155,6 +7265,8 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
     if (m.kind === "offer") h += '<div class="cevt">' + esc(bot ? evtLine(m) : "💱 " + (EVT[m.event] || m.event).replace(/^./, function (c) { return c.toUpperCase(); })) + '</div>' + tradeMini(m.offer, latestOf[m.ref] === m.id) + (m.text ? '<div class="ctx" style="margin-top:6px">' + fmtText(m.text) + '</div>' : '');
     else if (m.owner === BOTN && DESK_KINDS[m.kind]) h += deskMsg(m);
     else if (m.kind === "announce" && !m.deleted) h += '<div class="cann"><b>📣 Commish alert</b>' + fmtText(m.text) + '</div>';
+    else if (m.owner === BOTN && m.event === "EDITION" && !m.deleted) { var el = String(m.text || "").split("\n"); // 🗞️ the week's headline, a tap from the full paper
+      h += '<button class="edchat" data-ed="' + esc(String(m.ref || "").split(":")[1] || "") + '"><span class="edn">' + ED_NAME + '</span><span class="edsh">' + fmtText(el[1] || "") + '</span>' + (el[2] ? '<span class="edsb">' + fmtText(el.slice(2).join(" ")) + '</span>' : '') + '<span class="go">Read it ›</span></button>'; }
     else if ((cp = chatPoll(m))) h += cp.closed ? '<div class="ctx">' + fmtText(m.text.split("\n")[0]) + ' <span class="meta">· closed</span></div>' : '<div class="cpollm"><b>📊 ' + esc(cp.q) + '</b>' + (cp.tier ? '<small class="meta"> · ' + (cp.tier === "U" ? "Upper" : "Lower") + ' only</small>' : '') + pollOpts(cp) + '</div>';
     else h += '<div class="ctx">' + (m.deleted ? "Message removed" : fmtText(m.text, m.mentions)) + '</div>' + (!m.deleted && /^mt\|/.test(m.ref || "") ? matchCard(m.ref, m.owner) : '');
     if (m.failed) h += '<div class="cfail"><span>⚠️ ' + esc(m.err || "Didn't send") + '</span><button data-cretry="' + m.id + '">↻ Retry</button><button data-cdrop="' + m.id + '" aria-label="Remove">✕</button></div>';
@@ -7817,11 +7929,22 @@ try { if (localStorage.getItem("maffl_textsize") === "lg") document.documentElem
   function loadDaily() {
     if (!API_URL) return;
     apiGet({ action: "daily" }, true).then(function (r) {
-      if (!r || !r.ok) return; var sig = JSON.stringify([r.snapshot && r.snapshot.at, r.lines && r.lines.at, (r.moves || []).length]), old = DLY && JSON.stringify([DLY.snapshot && DLY.snapshot.at, DLY.lines && DLY.lines.at, (DLY.moves || []).length]);
+      if (!r || !r.ok) return; var sig = JSON.stringify([r.snapshot && r.snapshot.at, r.lines && r.lines.at, (r.moves || []).length, (r.news || []).length]), old = DLY && JSON.stringify([DLY.snapshot && DLY.snapshot.at, DLY.lines && DLY.lines.at, (DLY.moves || []).length, (DLY.news || []).length]);
       try { localStorage.setItem(DAILY_KEY, JSON.stringify(r)); } catch (e) {}
       if (sig === old) return; applyDaily(r); refreshAll();
     }).catch(function () {});
   }
+  // 🗞️ Back after 10+ minutes away: ask for fresh news, and if a newer week (or its edition) was published, load it. An app kept
+  // open from Monday night would otherwise still show last week on Tuesday morning.
+  function edSig(w) { return w ? w.weekNumber + "|" + (w.fromDaily ? "" : ((w.edition || {}).headline || w.headline || "")) : ""; }
+  var AWAY_AT = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { AWAY_AT = Date.now(); return; } if (!ME || !W || !AWAY_AT || Date.now() - AWAY_AT < 6e5) return; AWAY_AT = 0; loadDaily();
+    getText("../weekly.html").then(function (t) { var A = extract(t, "const WEEKS = ") || [], n = A.reduce(function (m, w) { return !m || w.weekNumber > m.weekNumber ? w : m; }, null);
+      if (!n || n.weekNumber < LATEST.weekNumber || edSig(n) === edSig(LATEST)) return;
+      if ($("psheet").classList.contains("on") || CH.open || DK.open) return; // never under something you're using: next time you come back
+      try { if (sessionStorage.getItem("maffl_ed_reload") === edSig(n)) return; sessionStorage.setItem("maffl_ed_reload", edSig(n)); } catch (e) { return; } // once per edition
+      location.reload(); }).catch(function () {}); }); // a full reload: the games, credits and prize files changed with it
   function refreshAll() {
     if (!ME) return; buildTeams(); reME();
     Object.keys(RENDER).forEach(function (k) { if (!guard(k, RENDER[k])) snag(k); }); tab(CUR_TAB);

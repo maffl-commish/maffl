@@ -370,6 +370,9 @@ function tick() {
   try { r.espntest = espnWriteTest_(); } catch (e) {} // one-shot, test league only (APP_DESIGN §10b)
   // 👻 Ghost steps are emailed in desk and live mode (12/11: the desk works the same after REEL went back to live).
   try { need_("daily"); if (DAILY.due()) { if (dailyStuck_()) r.daily = dailyStuckWarn_(); else { r.daily = dailyOnce_("tick"); deskGhostMail_(); } } } catch (e) { r.daily = { ok: false, error: String(e.message || e) }; deskPost_("alert", "Daily run didn't start: " + String(e.message || e).slice(0, 160), "", "DAILY"); }
+  // 🗞️ the week's headline in League chat, once it's published · 🚨 playoff results for the Home card (daily.js, 1/1/2027)
+  try { need_("daily"); if (DAILY.edition) r.edition = DAILY.edition(); } catch (e) { r.edition = "ERROR " + String(e.message || e).slice(0, 80); }
+  try { if (DAILY.news) r.news = DAILY.news(); } catch (e) { r.news = "ERROR " + String(e.message || e).slice(0, 80); }
   try { r.push = pushCheck_(); } catch (e) { r.push = "ERROR " + String(e.message || e).slice(0, 80); } // 🔔 after the daily run, so new Ghost steps count
   return r;
 }

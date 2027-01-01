@@ -239,5 +239,6 @@ old award paid cash (2013–22); never mention a prize, payout or credits for it
 - [ ] Elite 5 order holds up against the stat lines (all-play + PF lead)
 - [ ] `coachOfWeek` copied from OUTPUT 2e (both tiers), if the report has it
 - [ ] §4a: 2+ items on uncovered teams, 2+ Lower items, no team in 3+ items, headline rotated
+- [ ] `edition` written (recipe §4c): 60-character headline, 2–3 lead paragraphs, 4–5 stories, at least one about Lower
 - [ ] `python3 _ops/scripts/check_pulse_week.py W` → ✅ (no ❌ lines)
 - [ ] `grep -n "NEEDS COMMISH\|CONFIRM\|placeholder"` → zero hits in the new week object

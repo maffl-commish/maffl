@@ -359,9 +359,8 @@ DAILY.run = function (why) {
       s.coach = slim; s.races = dRaces_(s, coach); snap.tiers[tier] = s;
       var prevLast = (last.weeks || {})[tier] || 0;
       if (s.last > prevLast && prevLast) { log.push((tier === "U" ? "Upper" : "Lower") + " week " + s.last + " is final");
-        // 📊 the league room gets the week's wrap: Coach of the Week + high score for this tier (commish 11/7)
-        if (!desk && !off) try { var cw = (coach[s.last] || {}).winner, hi = (s.highs || []).filter(function (h) { return h.wk === s.last; })[0], tn = function (id) { return ((s.teams || {})[id] || {}).team || "?"; };
-          post_("league", BOT, "text", "📊 " + (tier === "U" ? "Upper" : "Lower") + " Week " + s.last + " is final." + (cw != null ? "\n🏆 Coach of the Week: " + tn(cw) : "") + (hi ? "\n🚀 High score: " + tn(hi.id) + ", " + hi.pts : ""), "", "", [], ""); } catch (e) {} }
+        // The league room's week post is one headline for the whole league now (🗞️ DAILY.edition, commish 1/1/2027), not one "Week N is final" per tier.
+      }
     } catch (e) { problems.push((tier === "U" ? "Upper" : "Lower") + " scores: " + e.message); }
     if (!desk && !off) try { var m = dMoves_(tier); if (m) log.push(m + " roster move" + (m === 1 ? "" : "s") + " (" + (tier === "U" ? "Upper" : "Lower") + ")"); }
     catch (e) { problems.push((tier === "U" ? "Upper" : "Lower") + " rosters: " + e.message); }
@@ -400,7 +399,7 @@ DAILY.view = function () {
   try { info = JSON.parse(PropertiesService.getScriptProperties().getProperty("LAST_DAILY") || "{}"); } catch (e) {}
   var faab = {}; ["U", "L"].forEach(function (t) { var f = dGet_("faab_" + t); if (f) faab[t] = f.list || []; });
   var hd = {}; try { hd = handles_(); } catch (e) {} // 🏷️ owners' @handles, for the card-lines robot (11/9)
-  return { ok: !!snap, snapshot: snap, handles: hd, moves: dRecentMoves_(7), faab: faab, drops: (dGet_("drops") || []).slice(0, 40), lines: dGet_("lines") || null, run: info };
+  return { ok: !!snap, snapshot: snap, handles: hd, moves: dRecentMoves_(7), faab: faab, drops: (dGet_("drops") || []).slice(0, 40), news: DAILY.newsView(), lines: dGet_("lines") || null, run: info };
 };
 // After a run: ask GitHub to start the card-lines workflow (Claude writes the lines, posts them back via putlines).
 // Uses the GITHUB_TOKEN Script property (contents: write is enough for repository_dispatch).
@@ -441,4 +440,93 @@ DAILY.boardItems = function (tiers) {
   }
   return out;
 };
+// ---- 🗞️ The Tuesday Edition in League chat (commish 1/1/2027: "like reading some sort of newly published thing") -----------------
+// One post a week for the whole league, once: the edition's headline, a tap from the full paper (event EDITION, ref "ed:<week>").
+// It waits for the Tuesday robot to publish that week's `edition` in weekly.html on main; if that hasn't happened 7 hours after the
+// week went final (about noon), it goes out with the daily run's own headline. Runs from the 15-minute tick, off-season too: the title
+// edition lands the same morning the commish switches seasons. Weeks up to ED_DONE are never posted (they got the old per-tier posts).
+var ED_DONE = { season: 2026, wk: 16 }, ED_WAIT_H = 7;
+DAILY.edition = function (now) {
+  if (REEL_MODE !== "live") return null; now = now || Date.now();
+  var wk = dFinalWk_(), st = dGet_("edition") || { season: ED_DONE.season, wk: ED_DONE.wk };
+  if (!wk || wk > 17 || SEASON < st.season || (SEASON === st.season && wk <= st.wk) || (SEASON > st.season && wk > 3)) return null; // > 3: last season's snapshot, not a new week
+  if (!st.seen || st.seen.wk !== wk) { st.seen = { wk: wk, at: now }; dPut_("edition", st); }
+  var r = UrlFetchApp.fetch("https://raw.githubusercontent.com/" + REPO + "/main/weekly.html?t=" + now, { muteHttpExceptions: true });
+  var e = r.getResponseCode() === 200 ? DAILY.editionIn(r.getContentText(), wk) : null;
+  if (!e) { if (now - st.seen.at < ED_WAIT_H * 36e5) return null;
+    var L = dGet_("lines_w" + wk) || {}, T = L.tiers || {}; e = { headline: (T.U || {}).headline || "Week " + wk + " is final", deck: (T.L || {}).headline || "" }; }
+  dPut_("edition", { season: SEASON, wk: wk, at: new Date(now).toISOString() }); // before the post: a failed post is a missing line, never two
+  post_("league", BOT, "text", ("🗞️ The Tuesday Edition · Week " + wk + "\n" + e.headline + (e.deck ? "\n" + e.deck : "")).slice(0, CHAT_MAX), "ed:" + wk, "EDITION", [], "");
+  return wk;
+};
+// The week's headline and deck out of weekly.html's text (strings only, nothing is run).
+DAILY.editionIn = function (html, wk) {
+  var i = html.search(new RegExp("\\n\\s*\"?weekNumber\"?:\\s*" + wk + "\\s*,")); if (i < 0) return null;
+  var rest = html.slice(i + 5), j = rest.search(/\n\s*"?weekNumber"?:\s*\d+\s*,/), w = j < 0 ? rest : rest.slice(0, j), k = w.search(/\n\s*"?edition"?:\s*\{/); if (k < 0) return null;
+  w = w.slice(k); var str = function (key) { var m = new RegExp("[{,]\\s*\"?" + key + "\"?:\\s*(\"(?:[^\"\\\\]|\\\\.)*\")").exec(w); if (!m) return ""; try { return JSON.parse(m[1]); } catch (e) { return ""; } };
+  var h = str("headline"); return h ? { headline: h, deck: str("deck") } : null;
+};
+
+// ---- 🚨 Breaking news (commish 1/1/2027): what got decided in MAFFL's Weeks 15–17, as facts -----------------------------------------
+// Every game that settles something (Wild Card, semifinal, title, 3rd place, the game that ends a best-of-3 series) is published once,
+// the moment it's safe to say: ESPN has it final, or earlier, when the losing side has nobody left to play. Early means every one of
+// its starters' games kicked off 4¼ hours ago or more, a lead of 3+ points (10+ while the winner still has players), and no Double
+// Player Bonus in that game (ESPN's score doesn't have it yet). The app writes the words and shows one card on Home; nothing goes to
+// chat, email or phones. Checks every 30 minutes from Sunday 4 PM to Tuesday noon ET, only while something is undecided.
+var NEWS_FROM = { 2026: 17 }, NEWS_GAME_H = 4.25; // 2026 Weeks 15–16 were told before this existed
+var NEWS_SERIES = { U: [[9, 10, "relegation"], [7, 8, "place7"], [11, 12, "place11"]], L: [[3, 4, "promotion"], [1, 2, "lower"]] };
+DAILY.newsView = function () { var cut = Date.now() - 14 * 864e5; return (dGet_("news") || []).filter(function (n) { return new Date(n.at).getTime() > cut; }).slice(0, 20); };
+// The games of week wk that settle something: [{ key, k, tier, wk, a, b (team ids), sa, sb (series wins before this week) }].
+DAILY.newsPlan = function (tier, wk, B) {
+  var by = {}, out = []; B.S.forEach(function (s) { by[s.seed] = s; });
+  (NEWS_SERIES[tier] || []).forEach(function (x) { var a = by[x[0]], b = by[x[1]]; if (!a || !b) return; var n = {}; n[a.id] = 0; n[b.id] = 0;
+    for (var w = 15; w < wk; w++) { var r = poWinner_(B.L, w, a.id, b.id); if (r && !r.tie) n[r.w]++; }
+    if (n[a.id] > 1 || n[b.id] > 1 || (!n[a.id] && !n[b.id])) return; // already over, or nobody can end it this week
+    out.push({ key: SEASON + ":" + wk + ":" + x[2], k: x[2], tier: tier, wk: wk, a: a.id, b: b.id, sa: n[a.id], sb: n[b.id] }); });
+  var week = (B.P.weeks || []).filter(function (w) { return w.wk === wk; })[0];
+  ((week && week.games) || []).forEach(function (g) { if (g.kind !== "playoff" || g.a == null || g.b == null) return;
+    var k = /Championship/.test(g.label) ? "final" : /3rd place/.test(g.label) ? "third" : /^Semifinal/.test(g.label) ? "semi" : "wc";
+    out.push({ key: SEASON + ":" + wk + ":" + k + ":" + Math.min(g.a, g.b), k: k, tier: tier, wk: wk, a: g.a, b: g.b, sa: null, sb: null }); });
+  return out;
+};
+// Who has won it, if it's safe to say from the live scoreboard. x, y = the two sides of live_()'s game. Returns "x", "y" or null.
+DAILY.newsCall = function (x, y, now) {
+  // (most starters must show a kickoff: when ESPN's NFL schedule can't be read, everyone looks like a bye)
+  var st = function (s) { return (s.players || []).filter(function (p) { return p.slot !== "BE" && p.slot !== "IR"; }); };
+  var done = function (s) { var L = st(s); return L.filter(function (p) { return p.kick; }).length * 2 > L.length && L.every(function (p) { return p.opp === "BYE" || !p.opp || (p.kick && now - p.kick > NEWS_GAME_H * 36e5); }); };
+  var gap = x.pts - y.pts, win = gap > 0 ? x : y, lose = gap > 0 ? y : x, m = Math.abs(gap);
+  if (!(m >= 3) || !done(lose) || (!done(win) && m < 10)) return null;
+  return win === x ? "x" : "y";
+};
+DAILY.news = function (now, force) {
+  if (REEL_MODE !== "live" || season_() === "off") return 0; now = now || Date.now();
+  var d = new Date(now), day = Utilities.formatDate(d, "America/New_York", "EEE"), h = etHour_(d);
+  if (!force && (!((day === "Sun" && h >= 16) || day === "Mon" || (day === "Tue" && h < 12)) || Math.floor(now / 9e5) % 2)) return 0;
+  var T = (dGet_("snapshot") || {}).tiers || {}, cur = Math.max((T.U || {}).week || 0, (T.L || {}).week || 0); if (cur < 15) return 0;
+  var news = dGet_("news") || [], have = {}, plans = dGet_("newsplan") || {}, n = 0, from = NEWS_FROM[SEASON] || 15; news.forEach(function (x) { have[x.key] = 1; });
+  ["U", "L"].forEach(function (tier) {
+    for (var wk = Math.max(from, 15, cur - 1); wk <= Math.min(17, cur); wk++) {
+      var pk = SEASON + ":" + tier + ":" + wk, B = null;
+      if (!plans[pk]) { B = poBuild_(tier); plans[pk] = DAILY.newsPlan(tier, wk, B); dPut_("newsplan", plans); } // kept: seeds can't move under a game that's being played
+      var open = plans[pk].filter(function (g) { return !have[g.key]; }); if (!open.length) continue;
+      B = B || poBuild_(tier); var live = null, tm = {}, dbl = {}; B.L.teams.forEach(function (t) { tm[t.id] = t; });
+      dpbPublic_().forEach(function (p) { if (Number(p.week) === wk) dbl[norm_(p.owner)] = 1; });
+      open.forEach(function (g) {
+        var r = poWinner_(B.L, wk, g.a, g.b), eg = poGame_(B.L, wk, g.a, g.b), w = null, pts = null, early = false;
+        if (r && r.tie) return; // the tiebreak is the commish's call: the edition tells it
+        if (r) { w = r.w; pts = { }; pts[eg.home.t] = eg.home.pts; pts[eg.away.t] = eg.away.pts; }
+        else if (wk === cur && eg && !dbl[norm_(tm[g.a].owner)] && !dbl[norm_(tm[g.b].owner)]) {
+          live = live || live_(tier, 0); if (!live || !live.ok || Number(live.week) !== wk) return;
+          var nm = function (id) { return norm_(tm[id].team); }, m = live.games.filter(function (x) { return x.home && x.away && ((norm_(x.home.team) === nm(g.a) && norm_(x.away.team) === nm(g.b)) || (norm_(x.home.team) === nm(g.b) && norm_(x.away.team) === nm(g.a))); })[0]; if (!m) return;
+          var c = DAILY.newsCall(m.home, m.away, now); if (!c) return; var ws = c === "x" ? m.home : m.away; w = norm_(ws.team) === nm(g.a) ? g.a : g.b; early = true;
+          pts = {}; pts[w] = ws.pts; pts[w === g.a ? g.b : g.a] = (c === "x" ? m.away : m.home).pts; }
+        if (w == null) return; var l = w === g.a ? g.b : g.a, sw = null, sl = null;
+        if (g.sa != null) { sw = (w === g.a ? g.sa : g.sb) + 1; sl = w === g.a ? g.sb : g.sa; if (sw < 2) { if (!early) { have[g.key] = 1; } return; } } // evens the series: nothing settled
+        var who = function (id) { return { team: tm[id].team, owner: tm[id].owner }; };
+        news.unshift({ key: g.key, k: g.k, tier: tier, wk: wk, at: new Date(now).toISOString(), live: early, w: who(w), l: who(l), ws: pts[w], ls: pts[l], sw: sw, sl: sl }); have[g.key] = 1; n++; }); }
+  });
+  if (n) { dPut_("news", news.slice(0, 40)); deskPost_("robot", "🚨 Breaking news on Home: " + news.slice(0, n).map(function (x) { return x.w.team + " beat " + x.l.team + (x.sw ? " " + x.sw + "-" + x.sl : ""); }).join(" · "), "", "OK"); }
+  return n;
+};
+
 DAILY.get = function (k) { return dGet_(k); }; DAILY.put = function (k, v) { dPut_(k, v); }; // the Daily tab, for the core and parts (⭐ elite5_hist)

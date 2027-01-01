@@ -1,6 +1,6 @@
 # Robot recipe — draft the Weekly Pulse from the ESPN pull
 
-VERSION: 0.8 (2026-12-12): §4b Week 14 and the postseason (Weeks 15–17). 0.7 (2026-12-10): §0 5b commish notes (`_ops/pulse_notes/`), covered in §4 and checked by check_pulse_week.py. 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
+VERSION: 0.9 (2027-01-01): §4c The Tuesday Edition, the front page owners read on MAFFL HQ. 0.8 (2026-12-12): §4b Week 14 and the postseason (Weeks 15–17). 0.7 (2026-12-10): §0 5b commish notes (`_ops/pulse_notes/`), covered in §4 and checked by check_pulse_week.py. 0.6 (2026-10-06): check_pulse_week.py must pass (Week 4 shipped without its Coach of the Week); editorial §4a spread the wealth; facts file adds Coverage + Story hooks. 0.5 (2026-10-06): stat corrections are applied to gold by the data job; Claude updates earlier Week objects to match and lists every change. 0.4 (2026-09-30): PR summary carries the full draft in plain English; §7 rehearsal mode. 0.3 (2026-09-30): adds Coach of the Week (OUTPUT 2e). 0.2 (2026-09-29): data steps moved to the workflow's Windows job; Claude writes prose only · Owner: commissioner (Mike) · Used by `.github/workflows/pulse-draft.yml`
 
 You are Claude Code running unattended in GitHub Actions on the draft branch. The workflow's
 Windows job has **already** appended the week to the gold CSVs, run the CE-1 generator and
@@ -153,6 +153,42 @@ the standings, so don't write a bracket into the object. Your job is the prose a
   - A facts line that says **⚠️ NOT IN GOLD** means ESPN didn't have a MAFFL game: don't invent a result; put it
     first under "Needs your OK" in the summary.
 
+## 4c. The Tuesday Edition (`edition`, every week)
+
+**This is what owners actually read.** MAFFL HQ puts it first on everyone's Home as a dated front page, and its headline goes to
+League chat. The fields above feed the cards, scores and back pages. Write this last, when you know the week, and write it like a
+newspaper: short punchy headlines, then the story. Put it right after `subhead` (see the Week 16 object):
+
+```js
+edition: {
+  headline: "It's Mike against Dave for the title",   // ≤ 60 characters: the week's biggest story, no scores, no (Short) tags
+  deck: "One sentence under it.",                     // ≤ 130: the stakes or the twist, not the headline again
+  story: ["…", "…", "…"],                             // the lead story, 2–3 paragraphs, each ≤ 45 words
+  stories: [                                          // 4–5 more, biggest first (the first three show on Home)
+    { kicker: "Relegation Showdown",                  // ≤ 24: what it's about
+      headline: "Reindeer survive!",                  // ≤ 42: what happened, as you'd shout it across a bar
+      body: "2–4 sentences, ≤ 70 words." }
+  ]
+}
+```
+
+- **The whole league, both tiers.** At least one story is about Lower. Lead with what got decided: a title, a series, a clinch, a
+  team going up or down, somebody knocked out. A great score is a story only when nothing bigger happened.
+- **Owners' names carry the headlines** ("Troz is going back up"), team names carry the stories, `Team Name (Short)` on first mention
+  in the story or body. Headlines use the short name alone.
+- **Say what it means, then the numbers:** who stays up, who plays whom next, what it's worth. Two or three numbers a story is plenty.
+- It may retell a result, a news item or a Results note in new words (they live on other pages). Same facts, same sources:
+  the facts file and the ESPN report. No arithmetic of your own, no rule explanations, and no "he", "she", "his" or "her": use the name.
+- Commish notes (§0 5b) belong here too when they're a story.
+- **Week 17, the championship edition** (the last one until next season, and it stays on Home through the switch to off-season):
+  - Headline: the champion, by name ("Dave is the 2026 champion"). The facts file's 🏆 line names the team.
+  - Lead story: the title game, what the season looked like for the winner (record, seed, points), and how long since their last
+    title (the trophy case in Story hooks).
+  - Then: the Lower title; **who changes tiers for 2027** as one story (up: Lower #1, #2 and the Promotion Showdown winner; down: Upper
+    #11, #12 and the Relegation Showdown loser, from the facts file's seeds and series lists); 3rd place and 7th place; the
+    season's last credits (Individual High) if that lead changed or held.
+  - Nothing about "next week". One closing line may look ahead to 2027, with no dates.
+
 ## 5. Self-check (fix, then re-check)
 
 - **Run `python3 _ops/scripts/check_pulse_week.py W` and fix every ❌ line, then run it again.** It reads
@@ -188,6 +224,8 @@ opening the code diff**, so it carries the whole draft as readable text. Use thi
 
 **News reel**
 - 🤯 <each item, exactly as written, grouped under its section name>
+
+**The Tuesday Edition (Home front page):** <headline> / <deck> / <lead story> / then each story as **<kicker>: <headline>** <body>
 
 **Elite 5:** 1. <Team (Short)>: <note> … 5. …
 **Coach of the Week:** <Upper / Lower lines, if any>
